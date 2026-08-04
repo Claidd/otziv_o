@@ -67,6 +67,20 @@ public class WorkerPublicationSessionService {
         return SessionDecision.allowed(toState(session, nagulCount, now));
     }
 
+    /** Pure board-read variant. Expired sessions are represented as closed but
+     * are finalized by the existing scheduler or an explicit activity command. */
+    @Transactional(readOnly = true)
+    public SessionDecision evaluateEntryReadOnly(Worker worker) {
+        ReadOnlySession read = readOnlySession(worker);
+        if (!read.state().enabled() || read.state().active()) {
+            return SessionDecision.allowed(read.state());
+        }
+        if (read.state().nagulBlockingCount() > 0) {
+            return SessionDecision.blocked(NAGUL_BLOCK_MESSAGE, read.state());
+        }
+        return SessionDecision.allowed(read.state());
+    }
+
     @Transactional
     public SessionState recordActivityAndReevaluate(Worker worker) {
         if (!enabled() || worker == null || worker.getId() == null) {
@@ -104,6 +118,40 @@ public class WorkerPublicationSessionService {
         WorkerPublicationSession session = repository.findByWorkerIdForUpdate(worker.getId()).orElse(null);
         session = validateActiveSession(worker, session, now);
         return toState(session, nagulCount(worker, now.toLocalDate()), now);
+    }
+
+    @Transactional(readOnly = true)
+    public SessionState currentStateReadOnly(Worker worker) {
+        return readOnlySession(worker).state();
+    }
+
+    private ReadOnlySession readOnlySession(Worker worker) {
+        if (!enabled() || worker == null || worker.getId() == null) {
+            return new ReadOnlySession(SessionState.disabled());
+        }
+        ZonedDateTime now = now();
+        WorkerPublicationSession session = repository.findByWorkerId(worker.getId()).orElse(null);
+        int nagulCount = nagulCount(worker, now.toLocalDate());
+        if (!isActive(session)) {
+            return new ReadOnlySession(toState(session, nagulCount, now));
+        }
+        WorkerPublicationSessionCloseReason closeReason = expirationReason(session, now);
+        if (closeReason == null && availablePublicationCount(worker, now.toLocalDate()) == 0) {
+            closeReason = nagulCount > 0
+                    ? WorkerPublicationSessionCloseReason.NO_AVAILABLE_PUBLICATIONS
+                    : WorkerPublicationSessionCloseReason.COMPLETED;
+        }
+        if (closeReason == null) {
+            return new ReadOnlySession(toState(session, nagulCount, now));
+        }
+        return new ReadOnlySession(new SessionState(
+                true,
+                false,
+                session.getStartedAt(),
+                null,
+                nagulCount,
+                closeReason.name()
+        ));
     }
 
     @Scheduled(fixedDelayString = "${worker.publication-session.cleanup-delay-ms:300000}")
@@ -318,6 +366,9 @@ public class WorkerPublicationSessionService {
         public static SessionDecision blocked(String message, SessionState state) {
             return new SessionDecision(false, message, state);
         }
+    }
+
+    private record ReadOnlySession(SessionState state) {
     }
 
     public record SessionState(

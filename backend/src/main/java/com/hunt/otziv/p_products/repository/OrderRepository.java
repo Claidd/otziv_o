@@ -2002,6 +2002,20 @@ public interface OrderRepository extends CrudRepository<Order, Long> {
                                                            @Param("liveStatuses") Collection<String> liveStatuses);
 
     @Query("""
+        SELECT o.id
+        FROM Order o
+        JOIN o.status s
+        WHERE o.worker = :worker
+          AND o.waitingForClient = false
+          AND s.title IN :statuses
+        ORDER BY o.id ASC
+    """)
+    List<Long> findActionableOrderIdsByWorkerAndStatuses(
+            @Param("worker") Worker worker,
+            @Param("statuses") Collection<String> statuses
+    );
+
+    @Query("""
         SELECT COALESCE(s.title, ''), COUNT(o.id)
         FROM Order o
         LEFT JOIN o.status s

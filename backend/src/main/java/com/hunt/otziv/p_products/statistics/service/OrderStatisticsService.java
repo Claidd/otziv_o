@@ -126,6 +126,16 @@ public class OrderStatisticsService {
         ));
     }
 
+    public List<Long> findActionableOrderIdsByWorkerAndStatuses(
+            Worker worker,
+            Set<String> statuses
+    ) {
+        if (worker == null || statuses == null || statuses.isEmpty()) {
+            return List.of();
+        }
+        return orderRepository.findActionableOrderIdsByWorkerAndStatuses(worker, statuses);
+    }
+
     public Map<String, Integer> countActionableOrdersByStatusToWorkerChangedOnOrBefore(
             Worker worker,
             Set<String> statuses,

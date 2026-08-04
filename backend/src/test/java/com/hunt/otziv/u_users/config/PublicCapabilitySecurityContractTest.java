@@ -112,6 +112,16 @@ class PublicCapabilitySecurityContractTest {
     }
 
     @Test
+    void onlyTheExactClientPerformancePostIsAnonymous() throws Exception {
+        mockMvc.perform(post("/api/client-performance"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/client-performance"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/client-performance/extra"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void reviewCheckUsesValidBearerButIgnoresExpiredBearer() throws Exception {
         stubJwt("owner-review-token", "OWNER");
         mockMvc.perform(get("/api/review-check/contract-id")
@@ -402,6 +412,10 @@ class PublicCapabilitySecurityContractTest {
         @GetMapping("/ws/logs")
         Map<String, String> liveLogsHandshake() {
             return Map.of("status", "ok");
+        }
+
+        @PostMapping("/api/client-performance")
+        void clientPerformance() {
         }
     }
 }

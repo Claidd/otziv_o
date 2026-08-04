@@ -20,6 +20,8 @@ param(
     [switch]$SkipMobileApkUpload,
     [string]$PreDeployBackupDirectory = "",
     [switch]$NoBuildCache,
+    [ValidateSet("0", "0.001", "0.005", "0.01", "0.02", "0.05", "0.1")]
+    [string]$RumSampleRate = "0",
     [switch]$AllowDirtyWorktree,
     [switch]$Help
 )
@@ -48,6 +50,7 @@ Useful options:
   -SkipMobileApkUpload           Do not include a mobile APK in this deployment.
   -PreDeployBackupDirectory      Local directory for the mandatory encrypted pre-migration DB backup.
   -NoBuildCache                  Build images without Docker cache.
+  -RumSampleRate 0.01            Bake a bounded web RUM sample (default 0/off).
   -AllowDirtyWorktree            Deploy from modified inputs (unsafe emergency override).
 '@ | Write-Host
 }
@@ -542,22 +545,51 @@ if ($Tag -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$') {
     throw 'Tag must be a valid, bounded Docker tag (letters, digits, dot, underscore and dash only).'
 }
 
-if (-not $AllowDirtyWorktree) {
-    $deployInputPaths = @(
-        'backend', 'frontend', 'whatsapp', 'infrastructure',
-        'docker-compose.yaml', 'docker-compose.build.yaml',
-        'Dockerfile.whatsapp', '.dockerignore'
+$deployInputPaths = @(
+    'backend', 'frontend', 'whatsapp', 'infrastructure',
+    'docker-compose.yaml', 'docker-compose.build.yaml',
+    'Dockerfile.whatsapp', '.dockerignore'
+)
+$dirtyDeployInputs = @(& git -C $repoRoot status --porcelain --untracked-files=all -- @deployInputPaths)
+if ($LASTEXITCODE -ne 0) {
+    throw 'Unable to verify deployment source state.'
+}
+
+function Assert-LocalImageLabel {
+    param(
+        [Parameter(Mandatory = $true)][string]$Image,
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][string]$Expected
     )
-    $dirtyDeployInputs = @(& git -C $repoRoot status --porcelain --untracked-files=all -- @deployInputPaths)
+
+    $json = (& docker image inspect $Image | Out-String)
     if ($LASTEXITCODE -ne 0) {
-        throw 'Unable to verify that deployment inputs are clean. Use -AllowDirtyWorktree only for an audited emergency deployment.'
+        throw "Unable to inspect built image provenance: $Image"
     }
+    $inspection = @($json | ConvertFrom-Json)
+    if ($inspection.Count -ne 1) {
+        throw "Unexpected Docker image inspection result: $Image"
+    }
+    $property = $inspection[0].Config.Labels.PSObject.Properties[$Label]
+    $actual = if ($null -eq $property) { '' } else { [string]$property.Value }
+    if ($actual -cne $Expected) {
+        throw "Image $Image label $Label does not match the reviewed release input."
+    }
+}
+if (-not $AllowDirtyWorktree) {
     if ($dirtyDeployInputs.Count -gt 0) {
         throw "Deployment inputs contain uncommitted changes. Commit/review them first, or use -AllowDirtyWorktree for an audited emergency deployment:`n$($dirtyDeployInputs -join [Environment]::NewLine)"
     }
 } else {
     Write-Warning 'Deploying from a dirty worktree by explicit override. The resulting images may not be reproducible from Git.'
 }
+
+$gitRevision = (& git -C $repoRoot rev-parse --verify HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $gitRevision -notmatch '^[0-9a-f]{40}$') {
+    throw 'Unable to resolve the exact Git revision for image provenance.'
+}
+$buildTime = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+$buildDirty = if ($dirtyDeployInputs.Count -gt 0) { 'true' } else { 'false' }
 
 $envResolverPath = Join-Path $repoRoot "infrastructure\scripts\Resolve-OtzivEnvFile.ps1"
 if (-not (Test-Path -LiteralPath $envResolverPath)) {
@@ -682,6 +714,7 @@ if ($null -ne $localDeployBackupKeyBase64) {
 Write-Host "Building and pushing:"
 Write-Host "  APP_IMAGE=$appImage"
 Write-Host "  WEB_IMAGE=$webImage"
+Write-Host "  WEB_RUM_SAMPLE_RATE=$RumSampleRate"
 if ($EnableExternalReviewWorker) {
     Write-Host "  EXTERNAL_REVIEW_WORKER_IMAGE=$externalReviewWorkerImage (enabled)"
 } else {
@@ -700,6 +733,11 @@ if ($DockerLogin) {
 $env:APP_IMAGE = $appImage
 $env:WEB_IMAGE = $webImage
 $env:EXTERNAL_REVIEW_WORKER_IMAGE = $externalReviewWorkerImage
+$env:OTZIV_GIT_REVISION = $gitRevision
+$env:OTZIV_BUILD_TIME = $buildTime
+$env:OTZIV_BUILD_VERSION = $Tag
+$env:OTZIV_BUILD_DIRTY = $buildDirty
+$env:OTZIV_RUM_SAMPLE_RATE = $RumSampleRate
 
 if (-not $SkipBuildPush) {
     $buildArgs = @("compose", "-f", $buildCompose, "build")
@@ -711,6 +749,18 @@ if (-not $SkipBuildPush) {
         $buildArgs += "external-review-worker"
     }
     Invoke-External -FilePath "docker" -Arguments $buildArgs
+    Assert-LocalImageLabel -Image $appImage -Label 'org.opencontainers.image.revision' -Expected $gitRevision
+    Assert-LocalImageLabel -Image $appImage -Label 'org.opencontainers.image.version' -Expected $Tag
+    Assert-LocalImageLabel -Image $appImage -Label 'io.otziv.image.dirty' -Expected $buildDirty
+    Assert-LocalImageLabel -Image $webImage -Label 'org.opencontainers.image.revision' -Expected $gitRevision
+    Assert-LocalImageLabel -Image $webImage -Label 'org.opencontainers.image.version' -Expected $Tag
+    Assert-LocalImageLabel -Image $webImage -Label 'io.otziv.image.dirty' -Expected $buildDirty
+    Assert-LocalImageLabel -Image $webImage -Label 'io.otziv.rum.sample-rate' -Expected $RumSampleRate
+    if ($EnableExternalReviewWorker) {
+        Assert-LocalImageLabel -Image $externalReviewWorkerImage -Label 'org.opencontainers.image.revision' -Expected $gitRevision
+        Assert-LocalImageLabel -Image $externalReviewWorkerImage -Label 'org.opencontainers.image.version' -Expected $Tag
+        Assert-LocalImageLabel -Image $externalReviewWorkerImage -Label 'io.otziv.image.dirty' -Expected $buildDirty
+    }
     Write-Host "Pushing application image..."
     Invoke-External -FilePath "docker" -Arguments @("push", $appImage)
     Write-Host "Pushing web image..."
@@ -880,6 +930,9 @@ chmod 600 $remoteBundleForUploadQuoted
     $externalReviewWorkerImageQuoted = ConvertTo-BashSingleQuoted $externalReviewWorkerImage
     $remoteEnvFileQuoted = ConvertTo-BashSingleQuoted $RemoteEnvFile
     $deployTagQuoted = ConvertTo-BashSingleQuoted $Tag
+    $gitRevisionQuoted = ConvertTo-BashSingleQuoted $gitRevision
+    $rumSampleRateQuoted = ConvertTo-BashSingleQuoted $RumSampleRate
+    $buildDirtyQuoted = ConvertTo-BashSingleQuoted $buildDirty
     $vpsHostQuoted = ConvertTo-BashSingleQuoted $VpsHost
     $remoteDeployLockTokenQuoted = ConvertTo-BashSingleQuoted $remoteDeployLockToken
     $uploadedEnv = if ($SkipEnvUpload) { "0" } else { "1" }
@@ -1196,6 +1249,9 @@ external_review_worker_image=$externalReviewWorkerImageQuoted
 deploy_external_review_worker=$deployExternalReviewWorker
 env_file=$remoteEnvFileQuoted
 deploy_tag=$deployTagQuoted
+expected_git_revision=$gitRevisionQuoted
+expected_rum_sample_rate=$rumSampleRateQuoted
+expected_build_dirty=$buildDirtyQuoted
 vps_host=$vpsHostQuoted
 uploaded_env=$uploadedEnv
 uploaded_mobile_release=$uploadedMobileRelease
@@ -1528,6 +1584,50 @@ assert_running_service_image() {
     exit 1
   fi
   echo "Verified `$service_name is running the expected image ID."
+}
+
+assert_image_revision() {
+  image="`$1"
+  actual="`$(docker image inspect "`$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
+  if [ "`$actual" != "`$expected_git_revision" ]; then
+    echo "Image revision label mismatch for `$image." >&2
+    exit 1
+  fi
+  version="`$(docker image inspect "`$image" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
+  dirty="`$(docker image inspect "`$image" --format '{{ index .Config.Labels "io.otziv.image.dirty" }}')"
+  if [ "`$version" != "`$deploy_tag" ] || [ "`$dirty" != "`$expected_build_dirty" ]; then
+    echo "Image release labels mismatch for `$image." >&2
+    exit 1
+  fi
+}
+
+assert_web_release_metadata() {
+  image="`$1"
+  sample_label="`$(docker image inspect "`$image" --format '{{ index .Config.Labels "io.otziv.rum.sample-rate" }}')"
+  if [ "`$sample_label" != "`$expected_rum_sample_rate" ]; then
+    echo "Web image RUM sample label mismatch." >&2
+    exit 1
+  fi
+  docker run --rm --network none \
+    -e EXPECTED_REVISION="`$expected_git_revision" \
+    -e EXPECTED_SAMPLE_RATE="`$expected_rum_sample_rate" \
+    --entrypoint sh "`$image" -ec '
+      html=/usr/share/nginx/html/index.html
+      grep -F "<meta name=\"otziv-build-sha\" content=\"`$EXPECTED_REVISION\">" "`$html" >/dev/null
+      grep -F "<meta name=\"otziv-rum-sample-rate\" content=\"`$EXPECTED_SAMPLE_RATE\">" "`$html" >/dev/null
+    '
+}
+
+assert_running_backend_revision() {
+  actual="`$(compose exec -T app printenv OTZIV_GIT_REVISION)"
+  version="`$(compose exec -T app printenv OTZIV_BUILD_VERSION)"
+  dirty="`$(compose exec -T app printenv OTZIV_BUILD_DIRTY)"
+  if [ "`$actual" != "`$expected_git_revision" ] \
+      || [ "`$version" != "`$deploy_tag" ] \
+      || [ "`$dirty" != "`$expected_build_dirty" ]; then
+    echo "Running backend revision does not match the selected image provenance." >&2
+    exit 1
+  fi
 }
 
 ensure_generated_link_secret() {
@@ -2199,7 +2299,7 @@ normalize_public_bind_mount_permissions() {
 }
 
 ensure_nginx_certs() {
-  mkdir -p data/nginx/certs data/nginx/www data/nginx/logs
+  mkdir -p data/nginx/certs data/nginx/www
 
   if [ ! -f data/nginx/certs/fullchain.pem ] && [ -f data/nginx/o-ogo.crt ]; then
     cp data/nginx/o-ogo.crt data/nginx/certs/fullchain.pem
@@ -2384,6 +2484,12 @@ if [ "`$deploy_external_review_worker" = "1" ]; then
 else
   compose pull app nginx
 fi
+assert_image_revision "`$app_image"
+assert_image_revision "`$web_image"
+assert_web_release_metadata "`$web_image"
+if [ "`$deploy_external_review_worker" = "1" ]; then
+  assert_image_revision "`$external_review_worker_image"
+fi
 if ! docker ps --format '{{.Names}}' | grep -Fxq my-mysql; then
   echo "MySQL stopped after the verified pre-deploy backup; refusing to start Flyway." >&2
   exit 1
@@ -2413,6 +2519,7 @@ fi
 recreate_service_with_retry app
 wait_service_healthy app 1200
 assert_running_service_image app "`$app_image"
+assert_running_backend_revision
 if [ "`$deploy_external_review_worker" != "1" ]; then
   # Keep an old worker available until the replacement backend has started
   # with the hard switch disabled. A failed app rollout then preserves the

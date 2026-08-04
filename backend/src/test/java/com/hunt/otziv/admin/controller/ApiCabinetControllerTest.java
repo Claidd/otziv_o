@@ -49,10 +49,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -109,15 +112,17 @@ class ApiCabinetControllerTest {
     private ApiCabinetController controller;
     private Principal principal;
     private Authentication authentication;
+    private SimpleMeterRegistry meterRegistry;
 
     @BeforeEach
     void setUp() {
+        meterRegistry = new SimpleMeterRegistry();
         controller = new ApiCabinetController(
                 personalService,
                 userService,
                 managerService,
                 workerService,
-                new PerformanceMetrics(new SimpleMeterRegistry()),
+                new PerformanceMetrics(meterRegistry),
                 new ConcurrentMapCacheManager(),
                 analyticsAggregateStatsService,
                 analyticsAggregateScoreService,
@@ -131,6 +136,7 @@ class ApiCabinetControllerTest {
                 workerNetworkViolationService,
                 teamPatternAnalysisService
         );
+        ReflectionTestUtils.setField(controller, "workerProgressSnapshotReadEnabled", true);
         principal = () -> "alex";
         authentication = new UsernamePasswordAuthenticationToken(
                 "alex",
@@ -226,6 +232,7 @@ class ApiCabinetControllerTest {
 
     @Test
     void managerTeamContainsOnlyAssignedOperationalRolesAndWorkerProgress() {
+        ReflectionTestUtils.setField(controller, "workerProgressSnapshotReadEnabled", false);
         User managerUser = user(10L, "Manager One");
         Manager manager = Manager.builder().id(100L).user(managerUser).build();
         WorkersListDTO worker = WorkersListDTO.builder()
@@ -366,12 +373,72 @@ class ApiCabinetControllerTest {
         when(personalService.getWorkerReviews(user, DATE)).thenReturn(workerStats(100));
         when(staffDailyProgressService.progressEnabled()).thenReturn(true);
         when(workerService.getWorkerByUserId(10L)).thenReturn(worker);
-        when(staffDailyProgressService.workerProgressByWorkers(List.of(worker), DATE))
+        when(staffDailyProgressService.workerProgressSnapshotByWorkerIds(List.of(77L), DATE))
                 .thenReturn(Map.of(77L, progress));
 
         ApiCabinetController.CabinetProfileResponse response = controller.profile(principal, DATE, true);
 
         assertSame(progress, response.dailyProgress());
+        verify(staffDailyProgressService, never()).workerProgressByWorkers(
+                org.mockito.ArgumentMatchers.anyCollection(),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        );
+        verify(staffDailyProgressService, never()).workerProgressBySubjects(
+                org.mockito.ArgumentMatchers.anyCollection(),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        );
+        Set<String> segments = meterRegistry.find("otziv.service.segment.duration")
+                .timers()
+                .stream()
+                .filter(timer -> "cabinet.profile".equals(timer.getId().getTag("component")))
+                .map(timer -> timer.getId().getTag("segment"))
+                .collect(java.util.stream.Collectors.toSet());
+        assertEquals(Set.of("scope", "base", "progress_snapshot"), segments);
+        assertFalse(meterRegistry.getMeters().stream()
+                .flatMap(meter -> meter.getId().getTags().stream())
+                .anyMatch(tag -> tag.getValue().contains("alex") || tag.getValue().contains("77")));
+    }
+
+    @Test
+    void profileMarksMissingWorkerSnapshotHiddenAndUpdating() {
+        User user = user(10L, "Worker One");
+        Worker worker = Worker.builder().id(77L).user(user).build();
+        when(userService.findByUserName("alex")).thenReturn(Optional.of(user));
+        when(workerService.getWorkerByUserId(10L)).thenReturn(worker);
+        when(personalService.getWorkerReviews(user, DATE)).thenReturn(workerStats(100));
+        when(staffDailyProgressService.progressEnabled()).thenReturn(true);
+        when(staffDailyProgressService.workerProgressSnapshotByWorkerIds(List.of(77L), DATE))
+                .thenReturn(Map.of());
+
+        ApiCabinetController.CabinetProfileResponse response = controller.profile(principal, DATE, true);
+
+        assertFalse(response.dailyProgress().visible());
+        assertTrue(response.dailyProgress().updating());
+        assertEquals(0, response.dailyProgress().percent());
+        assertFalse(response.dailyProgress().reached100());
+    }
+
+    @Test
+    void profileCachesBaseButReadsFreshProgressSnapshotOnEveryRequest() {
+        User user = user(10L, "Worker One");
+        Worker worker = Worker.builder().id(77L).user(user).build();
+        DailyWorkProgressResponse first = DailyWorkProgressResponse.hidden("WORKER", DATE);
+        DailyWorkProgressResponse second = first.withUpdating(true);
+        when(userService.findByUserName("alex")).thenReturn(Optional.of(user));
+        when(workerService.getWorkerByUserId(10L)).thenReturn(worker);
+        when(personalService.getWorkerReviews(user, DATE)).thenReturn(workerStats(100));
+        when(staffDailyProgressService.progressEnabled()).thenReturn(true);
+        when(staffDailyProgressService.workerProgressSnapshotByWorkerIds(List.of(77L), DATE))
+                .thenReturn(Map.of(77L, first), Map.of(77L, second));
+
+        controller.profile(principal, DATE, false);
+        ApiCabinetController.CabinetProfileResponse response = controller.profile(principal, DATE, false);
+
+        assertSame(second, response.dailyProgress());
+        assertTrue(response.dailyProgress().updating());
+        verify(personalService).getWorkerReviews(user, DATE);
+        verify(staffDailyProgressService, times(2))
+                .workerProgressSnapshotByWorkerIds(List.of(77L), DATE);
     }
 
     @Test
@@ -436,12 +503,12 @@ class ApiCabinetControllerTest {
         when(userService.findByUserName("alex")).thenReturn(Optional.of(managerUser));
         when(personalService.getWorkerReviews(managerUser, DATE)).thenReturn(workerStats(0));
         when(managerService.getManagerByUserId(10L)).thenReturn(manager);
-        when(personalService.gerWorkersToManager(manager)).thenReturn(List.of(worker));
+        when(workerService.getAllWorkersToManager(manager)).thenReturn(List.of(
+                Worker.builder().id(300L).build()
+        ));
         when(staffDailyProgressService.progressEnabled()).thenReturn(true);
-        when(staffDailyProgressService.workerProgressBySubjects(
-                org.mockito.ArgumentMatchers.anyCollection(),
-                org.mockito.ArgumentMatchers.eq(DATE)
-        )).thenReturn(Map.of(300L, workerProgress));
+        when(staffDailyProgressService.workerProgressSnapshotByWorkerIds(List.of(300L), DATE))
+                .thenReturn(Map.of(300L, workerProgress));
         when(staffDailyProgressService.aggregateTeamProgressResponses(
                 org.mockito.ArgumentMatchers.anyCollection(),
                 org.mockito.ArgumentMatchers.eq(List.of(300L)),
@@ -456,6 +523,40 @@ class ApiCabinetControllerTest {
         );
 
         assertSame(teamProgress, response.teamDailyProgress());
+        verify(staffDailyProgressService, never()).workerProgressBySubjects(
+                org.mockito.ArgumentMatchers.anyCollection(),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        );
+    }
+
+    @Test
+    void profileCacheScopeChangesWithLiveManagerAssignments() {
+        User managerUser = user(10L, "Manager One");
+        Manager manager = Manager.builder().id(100L).user(managerUser).build();
+        Authentication managerAuthentication = new UsernamePasswordAuthenticationToken(
+                "alex",
+                "n/a",
+                List.of(new SimpleGrantedAuthority("ROLE_MANAGER"))
+        );
+        when(userService.findByUserName("alex")).thenReturn(Optional.of(managerUser));
+        when(managerService.getManagerByUserId(10L)).thenReturn(manager);
+        when(workerService.getAllWorkersToManager(manager)).thenReturn(
+                List.of(Worker.builder().id(300L).build()),
+                List.of(Worker.builder().id(301L).build())
+        );
+        when(personalService.getWorkerReviews(managerUser, DATE)).thenReturn(workerStats(0));
+        when(staffDailyProgressService.progressEnabled()).thenReturn(true);
+        when(staffDailyProgressService.workerProgressSnapshotByWorkerIds(
+                org.mockito.ArgumentMatchers.anyCollection(),
+                org.mockito.ArgumentMatchers.eq(DATE)
+        )).thenReturn(Map.of());
+
+        controller.profile(managerAuthentication, DATE, false);
+        controller.profile(managerAuthentication, DATE, false);
+
+        verify(personalService, times(2)).getWorkerReviews(managerUser, DATE);
+        verify(staffDailyProgressService).workerProgressSnapshotByWorkerIds(List.of(300L), DATE);
+        verify(staffDailyProgressService).workerProgressSnapshotByWorkerIds(List.of(301L), DATE);
     }
 
     @Test

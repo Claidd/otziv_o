@@ -2,6 +2,7 @@ import '@angular/compiler';
 import type { UrlSegment } from '@angular/router';
 import { reviewShortLinkMatcher, routes } from './app.routes';
 import { roleGuard } from './core/role.guard';
+import { homeEntryGuard } from './core/home-entry.guard';
 
 describe('routes', () => {
   const route = (path: string) => routes.find((candidate) => candidate.path === path);
@@ -48,6 +49,10 @@ describe('routes', () => {
 
   it('does not expose the retired legacy migration route', () => {
     expect(route('legacy-migration')).toBeUndefined();
+  });
+
+  it('redirects privileged root navigation before loading the Home bundle', () => {
+    expect(route('')?.canActivate).toEqual([homeEntryGuard]);
   });
 
   it('keeps review edit route public', () => {

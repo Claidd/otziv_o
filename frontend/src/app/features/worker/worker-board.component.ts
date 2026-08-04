@@ -1,7 +1,7 @@
 import { Component, HostListener, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   ManagerApi,
@@ -123,6 +123,8 @@ type WorkerBoardState = {
   styleUrl: './worker-board.component.scss'
 })
 export class WorkerBoardComponent implements OnDestroy {
+  private boardLoadSubscription: Subscription | null = null;
+  private flowSyncPromise: Promise<void> | null = null;
   private readonly workerApi = inject(WorkerApi);
   private readonly managerApi = inject(ManagerApi);
   private readonly metricSnapshotApi = inject(MetricSnapshotApi);
@@ -371,6 +373,8 @@ export class WorkerBoardComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.boardLoadEpoch += 1;
+    this.boardLoadSubscription?.unsubscribe();
+    this.boardLoadSubscription = null;
     this.clearSearchTimer();
     this.clearBoardNoticeTimer();
     this.clearPublishCredentialWaitTimer();
@@ -383,14 +387,32 @@ export class WorkerBoardComponent implements OnDestroy {
     this.closeReviewEdit();
   }
 
+  @HostListener('document:visibilitychange')
+  @HostListener('window:online')
+  resumeProgressRefreshWhenAvailable(): void {
+    if (document.visibilityState === 'visible'
+      && navigator.onLine
+      && this.board()?.dailyProgress?.updating === true) {
+      this.scheduleProgressRefresh(true);
+      return;
+    }
+    this.clearProgressRefreshTimer();
+  }
+
+  @HostListener('window:offline')
+  pauseProgressRefreshWhenOffline(): void {
+    this.clearProgressRefreshTimer();
+  }
+
   loadBoard(section: WorkerBoardSectionQuery = this.boardSectionForLoad()): void {
     const requestId = ++this.boardLoadEpoch;
+    this.boardLoadSubscription?.unsubscribe();
     this.storeBoardState();
     this.loading.set(true);
     this.error.set(null);
     this.hideBoardNotice();
 
-    this.workerApi.getBoard({
+    this.boardLoadSubscription = this.workerApi.getBoard({
       section,
       keyword: this.keyword(),
       pageNumber: this.pageNumber(),
@@ -402,10 +424,12 @@ export class WorkerBoardComponent implements OnDestroy {
         if (requestId !== this.boardLoadEpoch) {
           return;
         }
+        this.synchronizeFlowStateIfRequired(board);
         this.board.set(board);
         this.scheduleProgressRefresh(board.dailyProgress?.updating === true);
         this.selectedWorkerId.set(board.selectedWorkerId ?? null);
         this.loading.set(false);
+        this.boardLoadSubscription = null;
 
         let reloadRedirectedSectionWithoutSearch = false;
         if (!this.isRiskSection() && board.section !== this.activeSection()) {
@@ -439,9 +463,25 @@ export class WorkerBoardComponent implements OnDestroy {
         const message = this.errorMessage(err, 'Не удалось загрузить раздел специалиста');
         this.error.set(message);
         this.loading.set(false);
+        this.boardLoadSubscription = null;
         this.toastService.error('Специалист не загрузился', message);
       }
     });
+  }
+
+  private synchronizeFlowStateIfRequired(board: WorkerBoard): void {
+    if (board.flowSyncRequired !== true || this.flowSyncPromise !== null) {
+      return;
+    }
+    const pending = firstValueFrom(this.workerApi.synchronizeFlowState())
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.flowSyncPromise === pending) {
+          this.flowSyncPromise = null;
+        }
+      });
+    this.flowSyncPromise = pending;
   }
 
   private scheduleProgressRefresh(updating: boolean): void {
@@ -453,8 +493,16 @@ export class WorkerBoardComponent implements OnDestroy {
     if (this.progressRefreshAttempts >= 8) {
       return;
     }
+    if (document.visibilityState !== 'visible' || !navigator.onLine) {
+      // Visibility/online events resume polling. Do not keep waking a hidden
+      // tab or an offline device every eight seconds.
+      return;
+    }
     this.progressRefreshTimer = window.setTimeout(() => {
       this.progressRefreshTimer = null;
+      if (document.visibilityState !== 'visible' || !navigator.onLine) {
+        return;
+      }
       this.progressRefreshAttempts++;
       this.loadBoard();
     }, 8_000);

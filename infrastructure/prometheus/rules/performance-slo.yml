@@ -1,0 +1,211 @@
+groups:
+  - name: otziv-performance-slo
+    interval: 30s
+    rules:
+      - alert: OtzivReadP95Above80ms
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(http_server_requests_seconds_bucket{uri!~"/actuator.*",method=~"GET|HEAD"}[5m])) by (le)
+          ) > 0.08
+          and
+          sum(increase(http_server_requests_seconds_count{uri!~"/actuator.*",method=~"GET|HEAD"}[15m])) >= 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sampled READ P95 is above 80 ms"
+          description: "READ P95 exceeded 80 ms for 15 minutes with at least 100 requests."
+
+      - alert: OtzivHttp5xxRateHigh
+        expr: |
+          (
+            sum(increase(http_server_requests_seconds_count{uri!~"/actuator.*",status=~"5.."}[15m]))
+            /
+            clamp_min(
+              sum(increase(http_server_requests_seconds_count{uri!~"/actuator.*"}[15m])),
+              1
+            )
+          ) > 0.01
+          and
+          sum(increase(http_server_requests_seconds_count{uri!~"/actuator.*"}[15m])) >= 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sampled HTTP 5xx rate is above 1%"
+          description: "At least 100 non-actuator requests were observed in 15 minutes and more than 1% returned 5xx. Stop performance rollout advancement."
+
+      - alert: OtzivRumShareWithin80msLow
+        expr: |
+          (
+            sum(increase(otziv_client_navigation_events_total{duration_bucket=~"lt_60_ms|60_80_ms"}[15m]))
+            /
+            sum(increase(otziv_client_navigation_events_total[15m]))
+          ) < 0.90
+          and
+          sum(increase(otziv_client_navigation_events_total[15m])) >= 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Less than 90% of sampled client navigations are within 80 ms"
+          description: "The bounded RUM counter has at least 100 events and the <=80 ms share is below 90%."
+
+      - alert: OtzivWorkerProgressProjectionNotReady
+        expr: |
+          absent(otziv_worker_progress_snapshot_ready)
+          or
+          otziv_worker_progress_snapshot_ready < 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Worker progress snapshots are not ready"
+          description: "Keep snapshot-backed reads in the compatibility stage until current-day coverage is complete and fresh. A missing readiness metric fails closed."
+
+      - alert: OtzivCommonBillingDuplicateReconciliationQuarantined
+        expr: |
+          absent(otziv_common_billing_duplicate_reconciliation_quarantined)
+          or
+          otziv_common_billing_duplicate_reconciliation_quarantined != 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Common-billing duplicate reconciliation needs attention"
+          description: "One or more deterministic failures are deferred, or the quarantine metric is unavailable. Investigate before manually releasing a resource."
+
+      - alert: OtzivManagerControlSummaryCacheHitShareLow
+        expr: |
+          absent(otziv_manager_control_summary_cache_requests_total{outcome="hit"})
+          or
+          absent(otziv_manager_control_summary_cache_requests_total{outcome="miss"})
+          or
+          (
+            (
+              sum(increase(otziv_manager_control_summary_cache_requests_total{outcome="hit"}[15m]))
+              /
+              clamp_min(
+                sum(increase(otziv_manager_control_summary_cache_requests_total{outcome=~"hit|miss"}[15m])),
+                1
+              )
+            ) < 0.50
+            and
+            sum(increase(otziv_manager_control_summary_cache_requests_total{outcome=~"hit|miss"}[15m])) >= 100
+          )
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control summary-cache hit share is below 50%"
+          description: "The metric family is missing, or at least 100 enabled-cache requests were observed in 15 minutes and fewer than 50% were cache hits. Disable the summary cache if it does not improve the canary."
+
+      - alert: OtzivManagerControlReadModelFallbackShareHigh
+        expr: |
+          (
+            sum(increase(otziv_manager_control_read_model_requests_total{outcome=~"partial_fallback|live_fallback"}[15m]))
+            /
+            clamp_min(
+              sum(increase(otziv_manager_control_read_model_requests_total{outcome=~"hit|partial_fallback|live_fallback"}[15m])),
+              1
+            )
+          ) > 0.10
+          and
+          sum(increase(otziv_manager_control_read_model_requests_total{outcome=~"hit|partial_fallback|live_fallback"}[15m])) >= 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control read-model fallback share is above 10%"
+          description: "At least 100 read-model requests were observed in 15 minutes and more than 10% required a partial or live fallback. Stop the canary and keep the live compatibility path enabled."
+
+      - alert: OtzivManagerControlRefreshQueueNotReady
+        expr: |
+          absent(otziv_manager_control_refresh_ready)
+          or
+          (
+            min(otziv_manager_control_refresh_ready) < 1
+            and
+            sum(increase(otziv_manager_control_refresh_jobs_total{outcome=~"submitted|coalesced"}[30m])) >= 1
+          )
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control refresh queue is not ready"
+          description: "The readiness series is missing, or the exercised queue has remained unready for five minutes. Keep background refresh disabled for clients."
+
+      - alert: OtzivManagerControlRefreshOldestActiveTooOld
+        expr: |
+          max(otziv_manager_control_refresh_oldest_active_age_seconds) > 900
+          and
+          (
+            max(otziv_manager_control_refresh_pending) > 0
+            or
+            max(otziv_manager_control_refresh_in_progress) > 0
+          )
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control refresh work is older than 15 minutes"
+          description: "At least one active refresh job has exceeded the 900-second readiness bound. Stop the canary and investigate recovery before retrying."
+
+      - alert: OtzivManagerControlReadModelCasRejected
+        expr: sum(increase(otziv_manager_control_read_model_cas_rejected_total[15m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control read-model CAS rejection observed"
+          description: "A stale read-model publication was rejected. Treat any increase as a canary blocker and inspect concurrent refresh ownership."
+
+      - alert: OtzivManagerControlReadModelWriteFailed
+        expr: sum(increase(otziv_manager_control_read_model_write_failed_total[15m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control read-model write failed"
+          description: "A read-model publication failed. Keep or restore live reads until the database failure is understood."
+
+      - alert: OtzivManagerControlRefreshLeaseLost
+        expr: sum(increase(otziv_manager_control_refresh_jobs_total{outcome="lease_lost"}[15m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control refresh lease was lost"
+          description: "A refresh worker lost its lease. Block rollout advancement and verify fencing/recovery before enabling background refresh."
+
+      - alert: OtzivManagerControlRefreshExecutionFailed
+        expr: sum(increase(otziv_manager_control_refresh_jobs_total{outcome=~"failed|executor_rejected"}[15m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manager-control refresh execution failed"
+          description: "A refresh failed or its bounded executor rejected work. Stop rollout advancement until capacity and retry recovery are healthy."
+
+      - alert: OtzivHostMemoryHeadroomLow
+        expr: node_memory_MemAvailable_bytes{job="node"} < 1073741824
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host available memory is below 1 GiB"
+          description: "Do not advance the MySQL buffer-pool stage while this alert is active."
+
+      - alert: OtzivMysqlBufferPoolMissRatioHigh
+        expr: |
+          rate(mysql_global_status_innodb_buffer_pool_reads{job="mysql"}[5m])
+          /
+          clamp_min(rate(mysql_global_status_innodb_buffer_pool_read_requests{job="mysql"}[5m]), 1)
+          > 0.01
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MySQL InnoDB buffer-pool miss ratio is above 1%"
+          description: "Compare with READ latency and memory headroom before any sizing decision."

@@ -4,9 +4,11 @@ import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { mobileEnvironment } from './mobile-environment';
+import { QueryCacheService } from './query-cache.service';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
+  const queryCache = inject(QueryCacheService);
   const router = inject(Router);
   const apiBaseUrl = mobileEnvironment.apiBaseUrl;
   const requestPath = pathFromRequestUrl(request.url, apiBaseUrl) ?? '';
@@ -48,6 +50,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       }
     })).pipe(
       catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse) {
+          queryCache.clearForSecurityStatus(error.status, error);
+        }
         if (error instanceof HttpErrorResponse && error.status === 401) {
           // A stale/revoked cached session must not break the public link.
           // Retry once without Authorization and do not refresh/logout/redirect.
@@ -80,6 +85,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       }));
     }),
     catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse) {
+        queryCache.clearForSecurityStatus(error.status, error);
+      }
       if (error instanceof HttpErrorResponse && error.status === 401) {
         return from(auth.refreshTokens()).pipe(
           switchMap((refreshed) => {

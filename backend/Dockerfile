@@ -7,6 +7,20 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp clean package -DskipTests
 
 FROM eclipse-temurin:26-jre-jammy@sha256:3e83fe06950ab45b8fee3c8fccdbb3dc0cc203c4518babdd9e8957c31284c9d5
+ARG OTZIV_GIT_REVISION=unknown
+ARG OTZIV_BUILD_TIME=unknown
+ARG OTZIV_BUILD_VERSION=unknown
+ARG OTZIV_BUILD_DIRTY=false
+ENV OTZIV_GIT_REVISION="${OTZIV_GIT_REVISION}" \
+    OTZIV_BUILD_TIME="${OTZIV_BUILD_TIME}" \
+    OTZIV_BUILD_VERSION="${OTZIV_BUILD_VERSION}" \
+    OTZIV_BUILD_DIRTY="${OTZIV_BUILD_DIRTY}"
+RUN case "$OTZIV_GIT_REVISION" in \
+      unknown) ;; \
+      *[!0-9a-f]*|'') echo "Invalid OTZIV_GIT_REVISION" >&2; exit 1 ;; \
+      *) test "${#OTZIV_GIT_REVISION}" -eq 40 || { echo "Git revision must be exact" >&2; exit 1; } ;; \
+    esac \
+    && case "$OTZIV_BUILD_DIRTY" in true|false) ;; *) exit 1 ;; esac
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl default-mysql-client openssl \
     && rm -rf /var/lib/apt/lists/*

@@ -8,7 +8,7 @@ import {
   IonRefresherContent,
   RefresherCustomEvent
 } from '@ionic/angular/standalone';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subject, Subscription, firstValueFrom, takeUntil } from 'rxjs';
 import {
   ApiService,
   DailyWorkProgress,
@@ -1588,6 +1588,9 @@ type CredentialWaitSection = 'publish' | 'nagul';
   `]
 })
 export class WorkerPage implements OnInit, OnDestroy {
+  private readonly boardLoadCancellation = new Subject<void>();
+  private flowSyncPromise: Promise<void> | null = null;
+  private reloadBoardOnEnter = false;
   private routeSubscription?: Subscription;
   private lastMobileNavKey = '';
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1710,11 +1713,30 @@ export class WorkerPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter(): void {
-    this.applyMobileNavIntent(false);
+    const shouldReload = this.reloadBoardOnEnter;
+    this.reloadBoardOnEnter = false;
+    const loadedFromIntent = this.applyMobileNavIntent(false);
+    if (shouldReload && !loadedFromIntent) {
+      void this.load();
+      return;
+    }
+    if (!loadedFromIntent) {
+      this.scheduleProgressRefresh(this.board()?.dailyProgress?.updating === true);
+    }
+  }
+
+  ionViewDidLeave(): void {
+    this.reloadBoardOnEnter = this.loading();
+    this.loadEpoch += 1;
+    this.boardLoadCancellation.next();
+    this.clearProgressRefreshTimer();
+    this.loading.set(false);
   }
 
   ngOnDestroy(): void {
     this.loadEpoch += 1;
+    this.boardLoadCancellation.next();
+    this.boardLoadCancellation.complete();
     this.routeSubscription?.unsubscribe();
     this.clearSearchTimer();
     this.clearNoticeTimer();
@@ -2307,6 +2329,23 @@ export class WorkerPage implements OnInit, OnDestroy {
     }
     this.publishCredentialWaitNow.set(Date.now());
     this.refreshPublishCredentialWaitTimer();
+  }
+
+  @HostListener('document:visibilitychange')
+  @HostListener('window:online')
+  resumeProgressRefreshWhenAvailable(): void {
+    if (document.visibilityState === 'visible'
+      && navigator.onLine
+      && this.board()?.dailyProgress?.updating === true) {
+      this.scheduleProgressRefresh(true);
+      return;
+    }
+    this.clearProgressRefreshTimer();
+  }
+
+  @HostListener('window:offline')
+  pauseProgressRefreshWhenOffline(): void {
+    this.clearProgressRefreshTimer();
   }
 
   botBrowserUrlById(botId: number): string {
@@ -3073,6 +3112,7 @@ export class WorkerPage implements OnInit, OnDestroy {
   }
 
   private async load(section: WorkerBoardSectionQuery = this.activeSection()): Promise<void> {
+    this.boardLoadCancellation.next();
     const requestId = ++this.loadEpoch;
     this.storeListState();
     this.loading.set(true);
@@ -3085,10 +3125,14 @@ export class WorkerPage implements OnInit, OnDestroy {
         pageSize: this.pageSize(),
         sortDirection: this.sortDirection(),
         workerId: this.selectedWorkerId()
-      }));
+      }).pipe(takeUntil(this.boardLoadCancellation)), { defaultValue: null });
+      if (!board) {
+        return;
+      }
       if (requestId !== this.loadEpoch) {
         return;
       }
+      this.synchronizeFlowStateIfRequired(board);
       this.board.set(board);
       this.scheduleProgressRefresh(board.dailyProgress?.updating === true);
       this.selectedWorkerId.set(board.selectedWorkerId ?? null);
@@ -3114,6 +3158,21 @@ export class WorkerPage implements OnInit, OnDestroy {
     }
   }
 
+  private synchronizeFlowStateIfRequired(board: WorkerBoard): void {
+    if (board.flowSyncRequired !== true || this.flowSyncPromise !== null) {
+      return;
+    }
+    const pending = firstValueFrom(this.api.synchronizeWorkerFlowState())
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.flowSyncPromise === pending) {
+          this.flowSyncPromise = null;
+        }
+      });
+    this.flowSyncPromise = pending;
+  }
+
   private scheduleProgressRefresh(updating: boolean): void {
     this.clearProgressRefreshTimer();
     if (!updating) {
@@ -3123,8 +3182,16 @@ export class WorkerPage implements OnInit, OnDestroy {
     if (this.progressRefreshAttempts >= 8) {
       return;
     }
+    if (document.visibilityState !== 'visible' || !navigator.onLine) {
+      // Resume is event-driven; avoid an endless background timer loop while
+      // the native view is hidden or the device is offline.
+      return;
+    }
     this.progressRefreshTimer = setTimeout(() => {
       this.progressRefreshTimer = null;
+      if (document.visibilityState !== 'visible' || !navigator.onLine) {
+        return;
+      }
       this.progressRefreshAttempts++;
       void this.load();
     }, 8_000);

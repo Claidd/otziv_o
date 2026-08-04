@@ -51,7 +51,6 @@ mkdir -p \
   data/certbot/conf \
   data/mysql_backup \
   data/nginx/certs \
-  data/nginx/logs \
   data/nginx/www
 
 if [[ ! -s data/nginx/certs/fullchain.pem || ! -s data/nginx/certs/privkey.pem ]]; then

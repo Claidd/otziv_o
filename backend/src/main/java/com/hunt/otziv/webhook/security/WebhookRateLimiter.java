@@ -20,6 +20,7 @@ public class WebhookRateLimiter {
     private final Duration window;
     private final Cache<String, Bucket> buckets;
     private final Cache<String, Bucket> customWindowBuckets;
+    private final Cache<String, Bucket> requiredGlobalBuckets;
 
     @Autowired
     public WebhookRateLimiter(
@@ -51,6 +52,13 @@ public class WebhookRateLimiter {
                 .expireAfterAccess(Duration.ofHours(2))
                 .ticker(ticker == null ? Ticker.systemTicker() : ticker)
                 .build();
+        this.requiredGlobalBuckets = Caffeine.newBuilder()
+                // Global public-endpoint keys are a tiny, fixed allowlist and
+                // must not share eviction pressure with untrusted client keys.
+                .maximumSize(32)
+                .expireAfterAccess(Duration.ofHours(2))
+                .ticker(ticker == null ? Ticker.systemTicker() : ticker)
+                .build();
     }
 
     public boolean tryAcquire(String key) {
@@ -68,6 +76,41 @@ public class WebhookRateLimiter {
         );
     }
 
+    /**
+     * Acquires from a bounded custom bucket even when the legacy shared
+     * webhook switch is disabled. Anonymous telemetry must never become an
+     * unbounded public ingestion API because an unrelated flag was changed.
+     */
+    public boolean tryAcquireRequired(String key, int requestLimit, Duration requestWindow) {
+        return tryAcquireCustom(
+                key,
+                Instant.now(),
+                Math.max(1, requestLimit),
+                requestWindow == null || requestWindow.isNegative() || requestWindow.isZero()
+                        ? Duration.ofMinutes(10)
+                        : requestWindow,
+                true
+        );
+    }
+
+    /**
+     * Absolute public-endpoint quota isolated from high-cardinality client
+     * buckets, so client-key churn cannot reset the global security boundary.
+     */
+    public boolean tryAcquireRequiredGlobal(String key, int requestLimit, Duration requestWindow) {
+        Duration safeWindow = requestWindow == null || requestWindow.isNegative() || requestWindow.isZero()
+                ? Duration.ofMinutes(10)
+                : requestWindow;
+        return tryAcquire(
+                requiredGlobalBuckets,
+                key,
+                Instant.now(),
+                Math.max(1, requestLimit),
+                safeWindow,
+                true
+        );
+    }
+
     public long retryAfterSeconds() {
         return Math.max(1L, window.toSeconds());
     }
@@ -81,10 +124,27 @@ public class WebhookRateLimiter {
     }
 
     boolean tryAcquireCustom(String key, Instant now, int requestLimit, Duration requestWindow) {
+        return tryAcquireCustom(key, now, requestLimit, requestWindow, false);
+    }
+
+    boolean tryAcquireCustom(
+            String key,
+            Instant now,
+            int requestLimit,
+            Duration requestWindow,
+            boolean required
+    ) {
         Duration safeWindow = requestWindow == null || requestWindow.isNegative() || requestWindow.isZero()
                 ? Duration.ofMinutes(10)
                 : requestWindow;
-        return tryAcquire(customWindowBuckets, key, now, Math.max(1, requestLimit), safeWindow);
+        return tryAcquire(
+                customWindowBuckets,
+                key,
+                now,
+                Math.max(1, requestLimit),
+                safeWindow,
+                required
+        );
     }
 
     private boolean tryAcquire(
@@ -94,7 +154,18 @@ public class WebhookRateLimiter {
             int requestLimit,
             Duration requestWindow
     ) {
-        if (!enabled) {
+        return tryAcquire(targetBuckets, key, now, requestLimit, requestWindow, false);
+    }
+
+    private boolean tryAcquire(
+            Cache<String, Bucket> targetBuckets,
+            String key,
+            Instant now,
+            int requestLimit,
+            Duration requestWindow,
+            boolean required
+    ) {
+        if (!enabled && !required) {
             return true;
         }
 

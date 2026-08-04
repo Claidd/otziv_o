@@ -1,0 +1,244 @@
+{
+  "title": "Otziv: infrastructure and SLO gates",
+  "uid": "otziv-infra-slo",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["otziv", "performance", "infra", "manager-control"],
+  "templating": {
+    "list": [
+      {
+        "name": "min_samples",
+        "type": "custom",
+        "query": "50,100,250,500",
+        "current": { "text": "100", "value": "100" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Infra exporters ready (gate)",
+      "description": "Enable the infra-metrics profile only after preflight. Gate is green only when node, cAdvisor and MySQL jobs are all up.",
+      "targets": [
+        { "expr": "min(up{job=~\"node|cadvisor|mysql\"}) or vector(0)", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 }
+    },
+    {
+      "type": "stat",
+      "title": "READ P95 <= 80 ms (sample gate)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) by (le)) and (sum(increase(http_server_requests_seconds_count{uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) >= $min_samples)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.08 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 }
+    },
+    {
+      "type": "stat",
+      "title": "RUM <= 80 ms share (sample gate)",
+      "description": "Default-off. Hidden until the selected interval contains min_samples allowlisted events.",
+      "targets": [
+        {
+          "expr": "(sum(increase(otziv_client_navigation_events_total{duration_bucket=~\"lt_60_ms|60_80_ms\"}[$__range])) / sum(increase(otziv_client_navigation_events_total[$__range]))) and (sum(increase(otziv_client_navigation_events_total[$__range])) >= $min_samples)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 0.9 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 }
+    },
+    {
+      "type": "stat",
+      "title": "Firing performance gates",
+      "targets": [
+        { "expr": "count(ALERTS{alertstate=\"firing\",alertname=~\"Otziv.*\"}) or vector(0)", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Host memory headroom and swap-in",
+      "targets": [
+        { "expr": "node_memory_MemAvailable_bytes{job=\"node\"}", "legendFormat": "MemAvailable", "refId": "A" },
+        { "expr": "rate(node_vmstat_pswpin{job=\"node\"}[5m]) * 4096", "legendFormat": "swap-in bytes/s", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Top raw cgroup working sets",
+      "description": "Docker metadata is intentionally not mounted; legend may be a raw cgroup ID.",
+      "targets": [
+        { "expr": "topk(10, container_memory_working_set_bytes{job=\"cadvisor\",id!=\"/\"})", "legendFormat": "{{id}}", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "MySQL buffer pool size and miss ratio",
+      "targets": [
+        { "expr": "mysql_global_variables_innodb_buffer_pool_size{job=\"mysql\"}", "legendFormat": "pool bytes", "refId": "A" },
+        { "expr": "rate(mysql_global_status_innodb_buffer_pool_reads{job=\"mysql\"}[5m]) / clamp_min(rate(mysql_global_status_innodb_buffer_pool_read_requests{job=\"mysql\"}[5m]), 1)", "legendFormat": "miss ratio", "refId": "B" }
+      ],
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Bounded RUM events by duration bucket",
+      "targets": [
+        { "expr": "sum by (duration_bucket,platform) (rate(otziv_client_navigation_events_total[5m]))", "legendFormat": "{{platform}} {{duration_bucket}}", "refId": "A" }
+      ],
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 }
+    },
+    {
+      "type": "stat",
+      "title": "Manager-control read-model fallback share (sample gate)",
+      "description": "Visible only after min_samples read-model requests in 15 minutes. Partial and live fallbacks are both misses of the complete fast path.",
+      "targets": [
+        {
+          "expr": "(sum(increase(otziv_manager_control_read_model_requests_total{outcome=~\"partial_fallback|live_fallback\"}[15m])) / clamp_min(sum(increase(otziv_manager_control_read_model_requests_total{outcome=~\"hit|partial_fallback|live_fallback\"}[15m])), 1)) and (sum(increase(otziv_manager_control_read_model_requests_total{outcome=~\"hit|partial_fallback|live_fallback\"}[15m])) >= $min_samples)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 0, "y": 21, "w": 8, "h": 5 }
+    },
+    {
+      "type": "stat",
+      "title": "Manager-control refresh queue ready",
+      "description": "-1 means the series is missing, 0 means not ready, and 1 is the only rollout-ready value. The server async flag and client background-refresh control remain default-off until this gate is green.",
+      "targets": [
+        { "expr": "min(otziv_manager_control_refresh_ready) or vector(-1)", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 8, "y": 21, "w": 8, "h": 5 }
+    },
+    {
+      "type": "stat",
+      "title": "Manager-control safety events (15m)",
+      "description": "Every value must be zero. Missing series fail the rollout gate; do not interpret No data as zero.",
+      "targets": [
+        { "expr": "sum(increase(otziv_manager_control_read_model_cas_rejected_total[15m]))", "legendFormat": "CAS rejected", "refId": "A" },
+        { "expr": "sum(increase(otziv_manager_control_read_model_write_failed_total[15m]))", "legendFormat": "write failed", "refId": "B" },
+        { "expr": "sum(increase(otziv_manager_control_refresh_jobs_total{outcome=\"lease_lost\"}[15m]))", "legendFormat": "lease lost", "refId": "C" },
+        { "expr": "sum(increase(otziv_manager_control_refresh_jobs_total{outcome=~\"failed|executor_rejected\"}[15m]))", "legendFormat": "execution failed", "refId": "D" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 16, "y": 21, "w": 8, "h": 5 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Manager-control refresh queue depth",
+      "description": "Negative values mean queue health is unavailable and fail the rollout gate.",
+      "targets": [
+        { "expr": "max(otziv_manager_control_refresh_pending)", "legendFormat": "pending", "refId": "A" },
+        { "expr": "max(otziv_manager_control_refresh_in_progress)", "legendFormat": "in progress", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "gridPos": { "x": 0, "y": 26, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Manager-control refresh queue ages",
+      "description": "Oldest active work must remain at or below 900 seconds. After the canary is exercised, last successful refresh age must stay bounded and non-negative.",
+      "targets": [
+        { "expr": "max(otziv_manager_control_refresh_oldest_active_age_seconds)", "legendFormat": "oldest active", "refId": "A" },
+        { "expr": "max(otziv_manager_control_refresh_last_success_age_seconds)", "legendFormat": "last success", "refId": "B" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 900 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 12, "y": 26, "w": 12, "h": 8 }
+    }
+  ]
+}

@@ -415,6 +415,7 @@ public class CommonBillingService {
     private final CommonInvoicePublicationBlockerService publicationBlockerService;
     private final ObjectProvider<OrderPublicationApprovalService> publicationApprovalServiceProvider;
     private final R0ObservabilityMetrics observabilityMetrics;
+    private final CommonBillingReconciliationFailureStore reconciliationFailureStore;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -470,7 +471,7 @@ public class CommonBillingService {
                 .toList();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<OrderDTOList> managerBoardCards(
             String boardStatus,
             String keyword,
@@ -491,6 +492,7 @@ public class CommonBillingService {
         String normalizedKeyword = normalize(keyword).toLowerCase(Locale.ROOT);
         boolean ascending = "asc".equalsIgnoreCase(sortDirection);
 
+        Map<Long, BadReviewTaskSummary> badReviewSummaries = badReviewSummaries(itemsByInvoice.values());
         return invoices.stream()
                 .filter(invoice -> visibleToManager(invoice, itemsByInvoice.getOrDefault(invoice.getId(), List.of()), visibleManagerIds))
                 .filter(invoice -> matchesBoardStatus(invoice, itemsByInvoice.getOrDefault(invoice.getId(), List.of()), normalizedStatus))
@@ -499,8 +501,7 @@ public class CommonBillingService {
                 .sorted(boardInvoiceComparator(ascending))
                 .map(invoice -> {
                     List<CommonInvoiceOrder> items = itemsByInvoice.getOrDefault(invoice.getId(), List.of());
-                    refreshInvoiceAmounts(invoice, items);
-                    return toManagerBoardCard(invoice, items);
+                    return toManagerBoardCard(invoice, items, badReviewSummaries);
                 })
                 .toList();
     }
@@ -513,7 +514,7 @@ public class CommonBillingService {
         return Set.copyOf(invoiceOrderRepository.findLinkedOrderIds(orderIds, BOARD_INVOICE_STATUSES));
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public int countLinkedBoardOrdersMatching(
             String orderStatus,
             String keyword,
@@ -544,7 +545,7 @@ public class CommonBillingService {
                 .count();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Map<String, Integer> countManagerBoardCards(Set<Long> visibleManagerIds) {
         List<CommonInvoice> invoices = normalizedBoardInvoices();
         if (invoices.isEmpty()) {
@@ -562,7 +563,7 @@ public class CommonBillingService {
         return counts;
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Map<String, Integer> countLinkedManagerBoardOrders(Set<Long> visibleManagerIds) {
         List<CommonInvoice> invoices = normalizedBoardInvoices();
         if (invoices.isEmpty()) {
@@ -584,7 +585,7 @@ public class CommonBillingService {
     }
 
     /** Loads only the requested board page after SQL filtering and counting. */
-    @Transactional
+    @Transactional(readOnly = true)
     public ManagerBoardPage managerBoardPage(
             String boardStatus,
             String keyword,
@@ -599,7 +600,6 @@ public class CommonBillingService {
         String normalizedStatus = normalize(boardStatus);
         String normalizedKeyword = normalize(keyword).toLowerCase(Locale.ROOT);
 
-        normalizeBoardInvoiceDuplicates();
         CommonInvoiceBoardQueryRepository.PageSelection selection = invoiceBoardQueryRepository.findPage(
                 normalizedStatus,
                 normalizedKeyword,
@@ -631,24 +631,191 @@ public class CommonBillingService {
                         itemsByInvoiceId.getOrDefault(invoice.getId(), List.of())
                 ))
                 .toList();
+        Map<Long, BadReviewTaskSummary> badReviewSummaries = badReviewSummaries(
+                selectedCards.stream().map(BoardInvoiceView::items).toList()
+        );
         List<OrderDTOList> cards = selectedCards.stream()
-                .map(view -> {
-                    refreshInvoiceAmounts(view.invoice(), view.items());
-                    return toManagerBoardCard(view.invoice(), view.items());
-                })
+                .map(view -> toManagerBoardCard(view.invoice(), view.items(), badReviewSummaries))
                 .toList();
         return new ManagerBoardPage(cards, selection.totalCards(), selection.linkedOrderCount());
     }
 
     /** Aggregates both common cards and linked orders in SQL. */
-    @Transactional
+    @Transactional(readOnly = true)
     public ManagerBoardMetrics managerBoardMetrics(Set<Long> visibleManagerIds) {
-        normalizeBoardInvoiceDuplicates();
         CommonInvoiceBoardQueryRepository.BoardMetrics metrics = invoiceBoardQueryRepository.metrics(
                 visibleManagerIds,
                 LocalDateTime.now().minusHours(CommonInvoicePublicationBlockerService.ATTENTION_AFTER_HOURS)
         );
         return new ManagerBoardMetrics(metrics.cardCounts(), metrics.linkedOrderCounts());
+    }
+
+    /**
+     * Bounded maintenance entry point for the leased background scheduler.
+     * Discovery is read-only; every mutation is revalidated under the existing
+     * canonical Order -> Account -> Invoice locks in a fresh transaction.
+     */
+    public BoardReconciliationResult reconcileManagerBoardState(int requestedLimit) {
+        return reconcileManagerBoardState(requestedLimit, 0L);
+    }
+
+    /** Shared database health read used by every scheduler replica before lease acquisition. */
+    public long quarantinedDuplicateAccountCount() {
+        return quarantinedDuplicateAccountCountSafely();
+    }
+
+    public BoardReconciliationResult reconcileManagerBoardState(int requestedLimit, long rotationCursor) {
+        int limit = Math.max(1, Math.min(100, requestedLimit));
+        List<String> attachableStatusNames = ATTACHABLE_INVOICE_STATUSES.stream()
+                .map(Enum::name)
+                .sorted()
+                .toList();
+        long duplicateCandidateCount = invoiceRepository.countDuplicateCurrentInvoiceAccounts(
+                attachableStatusNames
+        );
+        long duplicatePageCount = Math.max(1L, (duplicateCandidateCount + limit - 1L) / limit);
+        int duplicatePageNumber = (int) Math.min(
+                Integer.MAX_VALUE,
+                Math.floorMod(rotationCursor, duplicatePageCount)
+        );
+        List<Long> duplicateAccountIds = invoiceRepository.findDuplicateCurrentInvoiceAccountIds(
+                ATTACHABLE_INVOICE_STATUSES,
+                PageRequest.of(duplicatePageNumber, limit)
+        );
+        int normalizedAccounts = 0;
+        if (duplicateAccountIds != null) {
+            for (Long accountId : duplicateAccountIds) {
+                if (accountId == null) {
+                    continue;
+                }
+                if (!shouldAttemptDuplicateAccount(accountId)) {
+                    continue;
+                }
+                boolean normalized;
+                try {
+                    normalized = Boolean.TRUE.equals(writeTransaction(
+                            () -> normalizeDuplicateInvoiceAccounts(List.of(accountId))
+                    ));
+                } catch (RuntimeException failure) {
+                    // One concurrently changing account must not roll back the
+                    // rest of the bounded batch or block amount/status repair.
+                    log.warn("Не удалось фоново объединить дубли общих счетов accountId={}", accountId, failure);
+                    recordDuplicateAccountFailureSafely(accountId, failure);
+                    continue;
+                }
+                if (normalized) {
+                    normalizedAccounts++;
+                }
+                clearDuplicateAccountFailureSafely(accountId);
+            }
+        }
+
+        long candidateCount = invoiceRepository.countByStatusIn(BOARD_INVOICE_STATUSES);
+        long pageCount = Math.max(1L, (candidateCount + limit - 1L) / limit);
+        int pageNumber = (int) Math.min(
+                Integer.MAX_VALUE,
+                Math.floorMod(rotationCursor, pageCount)
+        );
+        List<Long> invoiceIds = invoiceRepository.findBoardInvoiceIdsForReconciliation(
+                BOARD_INVOICE_STATUSES,
+                PageRequest.of(pageNumber, limit)
+        );
+        int refreshedInvoices = 0;
+        if (invoiceIds != null) {
+            for (Long invoiceId : invoiceIds) {
+                try {
+                    Boolean refreshed = writeTransaction(() -> reconcileBoardInvoice(invoiceId));
+                    if (Boolean.TRUE.equals(refreshed)) {
+                        refreshedInvoices++;
+                    }
+                } catch (RuntimeException failure) {
+                    // A single conflicting invoice must not starve the bounded
+                    // batch. It remains eligible for the next leased run.
+                    log.warn("Не удалось фоново сверить общий счет {}", invoiceId, failure);
+                }
+            }
+        }
+        return new BoardReconciliationResult(
+                normalizedAccounts,
+                refreshedInvoices,
+                quarantinedDuplicateAccountCountSafely()
+        );
+    }
+
+    private boolean shouldAttemptDuplicateAccount(Long accountId) {
+        try {
+            return reconciliationFailureStore.shouldAttemptDuplicateAccount(accountId);
+        } catch (RuntimeException bookkeepingFailure) {
+            // Failure tracking is a safety aid, never a reason to starve the
+            // bounded repair page. The outer scheduler lease still limits load.
+            log.warn(
+                    "Не удалось прочитать состояние фоновой сверки общих счетов; failureType={}",
+                    bookkeepingFailure.getClass().getSimpleName()
+            );
+            return true;
+        }
+    }
+
+    private void recordDuplicateAccountFailureSafely(Long accountId, RuntimeException failure) {
+        try {
+            reconciliationFailureStore.recordDuplicateAccountFailure(
+                    accountId,
+                    failure.getClass().getSimpleName(),
+                    !isTransientReconciliationFailure(failure)
+            );
+        } catch (RuntimeException bookkeepingFailure) {
+            log.warn(
+                    "Не удалось записать состояние фоновой сверки общих счетов; failureType={}",
+                    bookkeepingFailure.getClass().getSimpleName()
+            );
+        }
+    }
+
+    private void clearDuplicateAccountFailureSafely(Long accountId) {
+        try {
+            reconciliationFailureStore.clearDuplicateAccountFailure(accountId);
+        } catch (RuntimeException bookkeepingFailure) {
+            // Normalization already committed in its own transaction. A
+            // bookkeeping failure must not relabel that successful mutation.
+            log.warn(
+                    "Не удалось очистить состояние фоновой сверки общих счетов; failureType={}",
+                    bookkeepingFailure.getClass().getSimpleName()
+            );
+        }
+    }
+
+    private long quarantinedDuplicateAccountCountSafely() {
+        try {
+            return reconciliationFailureStore.countQuarantinedDuplicateAccounts();
+        } catch (RuntimeException bookkeepingFailure) {
+            log.warn(
+                    "Не удалось измерить quarantine фоновой сверки общих счетов; failureType={}",
+                    bookkeepingFailure.getClass().getSimpleName()
+            );
+            return -1L;
+        }
+    }
+
+    private boolean isTransientReconciliationFailure(Throwable failure) {
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof org.springframework.dao.TransientDataAccessException
+                    || current instanceof org.springframework.transaction.TransactionTimedOutException) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    private boolean reconcileBoardInvoice(Long invoiceId) {
+        CommonInvoice invoice = lockedInvoice(invoiceId).orElse(null);
+        if (invoice == null || !BOARD_INVOICE_STATUSES.contains(invoice.getStatus())) {
+            return false;
+        }
+        List<CommonInvoiceOrder> items = invoiceOrderRepository.findByInvoiceIdWithOrders(invoiceId);
+        refreshInvoiceAmounts(invoice, items == null ? List.of() : items);
+        return true;
     }
 
     @Transactional
@@ -4128,30 +4295,9 @@ public class CommonBillingService {
     }
 
     private List<CommonInvoice> normalizedBoardInvoices() {
-        List<CommonInvoice> invoices = invoiceRepository.findBoardInvoices(BOARD_INVOICE_STATUSES);
-        if (!hasDuplicateAttachableInvoices(invoices)) {
-            return invoices;
-        }
-        Set<Long> duplicateAccountIds = invoices.stream()
-                .filter(invoice -> invoice.getAccount() != null && invoice.getAccount().getId() != null)
-                .filter(invoice -> ATTACHABLE_INVOICE_STATUSES.contains(invoice.getStatus()))
-                .collect(Collectors.groupingBy(
-                        invoice -> invoice.getAccount().getId(),
-                        Collectors.counting()
-                ))
-                .entrySet()
-                .stream()
-                .filter(entry -> entry.getValue() > 1)
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toCollection(TreeSet::new));
-        boolean normalized = normalizeDuplicateInvoiceAccounts(duplicateAccountIds);
-        return normalized ? invoiceRepository.findBoardInvoices(BOARD_INVOICE_STATUSES) : invoices;
-    }
-
-    private void normalizeBoardInvoiceDuplicates() {
-        normalizeDuplicateInvoiceAccounts(new TreeSet<>(
-                invoiceRepository.findAccountIdsWithDuplicateCurrentInvoices(ATTACHABLE_INVOICE_STATUSES)
-        ));
+        // Board reads never repair state. Duplicate and amount/status repair is
+        // performed by reconcileManagerBoardState under a cross-node lease.
+        return invoiceRepository.findBoardInvoices(BOARD_INVOICE_STATUSES);
     }
 
     private boolean normalizeDuplicateInvoiceAccounts(Collection<Long> duplicateAccountIds) {
@@ -5952,9 +6098,13 @@ public class CommonBillingService {
         );
     }
 
-    private OrderDTOList toManagerBoardCard(CommonInvoice invoice, List<CommonInvoiceOrder> items) {
+    private OrderDTOList toManagerBoardCard(
+            CommonInvoice invoice,
+            List<CommonInvoiceOrder> items,
+            Map<Long, BadReviewTaskSummary> badReviewSummaries
+    ) {
         CommonInvoiceSummaryResponse summary = toInvoiceSummary(invoice, items);
-        BadReviewTaskSummary badReviewSummary = aggregateBadReviewSummary(items);
+        BadReviewTaskSummary badReviewSummary = aggregateBadReviewSummary(items, badReviewSummaries);
         Company company = chatCompany(invoice, items);
         Manager invoiceManager = manager(invoice, items);
         LocalDate changed = invoice.getUpdatedAt() == null ? LocalDate.now() : invoice.getUpdatedAt().toLocalDate();
@@ -6007,7 +6157,28 @@ public class CommonBillingService {
                 .build();
     }
 
-    private BadReviewTaskSummary aggregateBadReviewSummary(List<CommonInvoiceOrder> items) {
+    private Map<Long, BadReviewTaskSummary> badReviewSummaries(
+            Collection<List<CommonInvoiceOrder>> invoiceItems
+    ) {
+        List<Long> orderIds = invoiceItems == null ? List.of() : invoiceItems.stream()
+                .filter(Objects::nonNull)
+                .flatMap(Collection::stream)
+                .map(CommonInvoiceOrder::getOrder)
+                .filter(order -> order != null && order.getId() != null)
+                .map(Order::getId)
+                .distinct()
+                .toList();
+        if (orderIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, BadReviewTaskSummary> summaries = badReviewTaskService.getSummaryByOrderIds(orderIds);
+        return summaries == null ? Map.of() : summaries;
+    }
+
+    private BadReviewTaskSummary aggregateBadReviewSummary(
+            List<CommonInvoiceOrder> items,
+            Map<Long, BadReviewTaskSummary> summaries
+    ) {
         List<Long> orderIds = items == null ? List.of() : items.stream()
                 .map(CommonInvoiceOrder::getOrder)
                 .filter(order -> order != null && order.getId() != null)
@@ -6016,7 +6187,6 @@ public class CommonBillingService {
         if (orderIds.isEmpty()) {
             return BadReviewTaskSummary.empty();
         }
-        Map<Long, BadReviewTaskSummary> summaries = badReviewTaskService.getSummaryByOrderIds(orderIds);
         if (summaries == null || summaries.isEmpty()) {
             return BadReviewTaskSummary.empty();
         }
@@ -6026,7 +6196,8 @@ public class CommonBillingService {
         int canceled = 0;
         BigDecimal doneSum = BigDecimal.ZERO;
         BigDecimal pendingSum = BigDecimal.ZERO;
-        for (BadReviewTaskSummary summary : summaries.values()) {
+        for (Long orderId : orderIds) {
+            BadReviewTaskSummary summary = summaries.get(orderId);
             if (summary == null) {
                 continue;
             }
@@ -6038,6 +6209,11 @@ public class CommonBillingService {
             pendingSum = pendingSum.add(summary.pendingSum());
         }
         return new BadReviewTaskSummary(total, pending, done, canceled, doneSum, pendingSum);
+    }
+
+    private BadReviewTaskSummary aggregateBadReviewSummary(List<CommonInvoiceOrder> items) {
+        List<CommonInvoiceOrder> safeItems = items == null ? List.of() : items;
+        return aggregateBadReviewSummary(safeItems, badReviewSummaries(List.of(safeItems)));
     }
 
     private Comparator<CommonInvoice> boardInvoiceComparator(boolean ascending) {
@@ -7775,6 +7951,13 @@ public class CommonBillingService {
             cardCounts = cardCounts == null ? Map.of() : Map.copyOf(cardCounts);
             linkedOrderCounts = linkedOrderCounts == null ? Map.of() : Map.copyOf(linkedOrderCounts);
         }
+    }
+
+    public record BoardReconciliationResult(
+            int normalizedAccounts,
+            int refreshedInvoices,
+            long quarantinedDuplicateAccounts
+    ) {
     }
 
     private record BoardInvoiceView(

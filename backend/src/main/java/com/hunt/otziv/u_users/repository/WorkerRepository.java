@@ -7,6 +7,7 @@ import com.hunt.otziv.u_users.model.Worker;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,6 +22,27 @@ public interface WorkerRepository extends CrudRepository<Worker, Long> {
         String getFio();
         String getUsername();
     }
+
+    @Query("""
+            SELECT COUNT(DISTINCT w.id)
+            FROM Worker w
+            JOIN w.user u
+            JOIN u.roles r
+            WHERE u.active = true
+              AND r.name = 'ROLE_WORKER'
+            """)
+    long countActiveWorkersForGateReconciliation();
+
+    @Query("""
+            SELECT DISTINCT w.id
+            FROM Worker w
+            JOIN w.user u
+            JOIN u.roles r
+            WHERE u.active = true
+              AND r.name = 'ROLE_WORKER'
+            ORDER BY w.id ASC
+            """)
+    List<Long> findActiveWorkerIdsForGateReconciliation(Pageable pageable);
 
     Optional<Worker> findById(Long id);
 

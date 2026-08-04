@@ -100,6 +100,21 @@ class ClientMessageOrderStatusServiceTest {
     }
 
     @Test
+    void readOnlyBoardEnrichmentReportsMissingStateWithoutPerOrderRepair() {
+        OrderDTOList order = order(19L, 6L, null);
+        order.setStatus("Опубликовано");
+        order.setDayToChangeStatusAgo(2);
+        when(stateRepository.findByOrderIdIn(anyCollection())).thenReturn(List.of());
+
+        service.enrichOrderListReadOnly(List.of(order));
+
+        assertNotNull(order.getClientMessageStatus());
+        assertEquals("payment_invoice_retry_missing", order.getClientMessageStatus().errorCode());
+        verify(stateRepository).findByOrderIdIn(List.of(19L));
+        verify(scheduledClientMessageService, never()).recoverMissingClientMessageStateForOrderId(any());
+    }
+
+    @Test
     void bindingCheckReturnsImmediatelyAfterCompanyLeavesBan() {
         OrderDTOList order = order(18L, 5L, "https://chat.whatsapp.com/invite-code");
         order.setCompanyStatus("В работе");

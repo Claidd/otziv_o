@@ -275,13 +275,33 @@ public class StaffDailyProgressService {
             Collection<Worker> workers,
             LocalDate date
     ) {
-        if (!progressEnabled() || workers == null || workers.isEmpty()) {
+        if (workers == null || workers.isEmpty()) {
             return Map.of();
         }
-        LocalDate safeDate = safeDate(date);
         List<Long> workerIds = workers.stream()
                 .filter(Objects::nonNull)
                 .map(Worker::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        return workerProgressSnapshotByWorkerIds(workerIds, date);
+    }
+
+    /**
+     * Reads prepared progress strictly for worker ids that the caller has
+     * already authorized. Keeping the authorization boundary at the caller
+     * avoids loading worker graphs only to execute the snapshot query.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, DailyWorkProgressResponse> workerProgressSnapshotByWorkerIds(
+            Collection<Long> authorizedWorkerIds,
+            LocalDate date
+    ) {
+        if (authorizedWorkerIds == null || authorizedWorkerIds.isEmpty() || !progressEnabled()) {
+            return Map.of();
+        }
+        LocalDate safeDate = safeDate(date);
+        List<Long> workerIds = authorizedWorkerIds.stream()
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
@@ -304,22 +324,50 @@ public class StaffDailyProgressService {
         ));
 
         // A fresh workload projection is the authoritative source for today's
-        // completed/eligible totals. Keep the remaining efficiency fields from
-        // the persisted daily snapshot.
-        workerIds.forEach(workerId -> result.putIfAbsent(workerId, emptyWorkerProgress(safeDate)));
+        // completed/eligible totals. It may only enrich workers for which a
+        // persisted daily snapshot exists. Treating an absent snapshot as an
+        // empty completed day used to render a misleading 100% value.
         if (safeDate.equals(progressToday())
                 && appSettingService.getBoolean(WORKLOAD_SHADOW_OBSERVATION_ENABLED, true)) {
             CurrentProgress current = workloadShadowProgressReadService
                     .findCurrentProgressWithState(workerIds, safeDate);
             if (current != null && current.updating()) {
-                return markProgressUpdating(result);
+                return withMissingSnapshotMarkers(markProgressUpdating(result), workerIds, safeDate);
             }
-            return applyWorkloadProgress(
-                    result,
-                    current == null ? Map.of() : current.progress(),
-                    true
+            Map<Long, Progress> workload = current == null ? Map.of() : current.progress();
+            Map<Long, DailyWorkProgressResponse> prepared = new LinkedHashMap<>(result);
+            workload.forEach((workerId, progress) -> {
+                if (workerId != null && progress != null && !prepared.containsKey(workerId)) {
+                    prepared.put(workerId, emptyVisibleWorkerProgress(safeDate));
+                }
+            });
+            return withMissingSnapshotMarkers(
+                    applyWorkloadProgress(prepared, workload, true),
+                    workerIds,
+                    safeDate
             );
         }
+        return withMissingSnapshotMarkers(result, workerIds, safeDate);
+    }
+
+    private Map<Long, DailyWorkProgressResponse> withMissingSnapshotMarkers(
+            Map<Long, DailyWorkProgressResponse> prepared,
+            Collection<Long> workerIds,
+            LocalDate date
+    ) {
+        Map<Long, DailyWorkProgressResponse> result = new LinkedHashMap<>(
+                prepared == null ? Map.of() : prepared
+        );
+        LocalDate safeDate = safeDate(date);
+        DailyWorkProgressResponse marker = DailyWorkProgressResponse
+                .hidden(ROLE_WORKER, safeDate)
+                // A historical gap is stable: ordinary GETs intentionally do
+                // not rebuild old lifecycle state, so an endless spinner would
+                // be misleading. Today's projector can still repair its gap.
+                .withUpdating(safeDate.equals(progressToday()));
+        workerIds.stream()
+                .filter(Objects::nonNull)
+                .forEach(workerId -> result.putIfAbsent(workerId, marker));
         return Map.copyOf(result);
     }
 
@@ -391,6 +439,19 @@ public class StaffDailyProgressService {
         );
     }
 
+    /**
+     * Bounded background projection entry point. Unlike report generation it
+     * deliberately skips the monthly aggregate rebuild; the scheduler may call
+     * this several times per minute and monthly aggregation has its own cadence.
+     */
+    @Transactional
+    public int materializeDailySnapshots(
+            Collection<WorkerProgressSubject> workers,
+            LocalDate date
+    ) {
+        return workerProgressBySubjectsInternal(workers, safeDate(date), null, true, false).size();
+    }
+
     private Map<Long, DailyWorkProgressResponse> markProgressUpdating(
             Map<Long, DailyWorkProgressResponse> progress
     ) {
@@ -410,6 +471,22 @@ public class StaffDailyProgressService {
             LocalDate date,
             LocalDateTime ignoreOpenedAtOrAfter,
             boolean persist
+    ) {
+        return workerProgressBySubjectsInternal(
+                workers,
+                date,
+                ignoreOpenedAtOrAfter,
+                persist,
+                persist
+        );
+    }
+
+    private Map<Long, DailyWorkProgressResponse> workerProgressBySubjectsInternal(
+            Collection<WorkerProgressSubject> workers,
+            LocalDate date,
+            LocalDateTime ignoreOpenedAtOrAfter,
+            boolean persist,
+            boolean rebuildMonthlyAggregate
     ) {
         if (!progressEnabled() || workers == null || workers.isEmpty()) {
             return Map.of();
@@ -462,10 +539,35 @@ public class StaffDailyProgressService {
                 saveDaily(worker, response);
             }
         }
-        if (persist) {
+        if (persist && rebuildMonthlyAggregate) {
             rebuildMonthly(safeDate.withDayOfMonth(1), false);
         }
         return result;
+    }
+
+    private DailyWorkProgressResponse emptyVisibleWorkerProgress(LocalDate date) {
+        return new DailyWorkProgressResponse(
+                true,
+                ROLE_WORKER,
+                safeDate(date),
+                0,
+                0,
+                0,
+                0,
+                false,
+                null,
+                null,
+                0,
+                0,
+                0,
+                null,
+                null,
+                0,
+                0,
+                0,
+                0,
+                0
+        );
     }
 
     private Map<Long, DailyWorkProgressResponse> applyWorkloadProgress(
@@ -638,7 +740,12 @@ public class StaffDailyProgressService {
                 .filter(DailyWorkProgressResponse::visible)
                 .toList();
         if (visible.isEmpty()) {
-            return DailyWorkProgressResponse.hidden(roleType == null ? ROLE_WORKER : roleType, safeDate);
+            boolean updating = progress.stream()
+                    .filter(Objects::nonNull)
+                    .anyMatch(DailyWorkProgressResponse::updating);
+            return DailyWorkProgressResponse
+                    .hidden(roleType == null ? ROLE_WORKER : roleType, safeDate)
+                    .withUpdating(updating);
         }
 
         long completed = visible.stream().mapToLong(DailyWorkProgressResponse::completed).sum();
@@ -730,7 +837,9 @@ public class StaffDailyProgressService {
                 visible.stream().mapToInt(DailyWorkProgressResponse::checkedDays).sum(),
                 visible.stream().mapToInt(DailyWorkProgressResponse::reached100Days).sum(),
                 visible.stream().allMatch(DailyWorkProgressResponse::closedPeriod)
-        ).withUpdating(visible.stream().anyMatch(DailyWorkProgressResponse::updating));
+        ).withUpdating(progress.stream()
+                .filter(Objects::nonNull)
+                .anyMatch(DailyWorkProgressResponse::updating));
     }
 
     private DailyWorkProgressResponse monthlyResponse(LocalDate monthStart, Map<String, Object> row) {

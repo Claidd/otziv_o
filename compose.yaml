@@ -10,6 +10,10 @@ volumes:
   alloy_data:
   frontend_node_modules:
 
+secrets:
+  mysql_exporter_cnf:
+    file: ${MYSQLD_EXPORTER_CNF_FILE:-./data/monitoring/mysqld-exporter.cnf}
+
 services:
   mysql:
     # Match production and avoid an implicit upgrade through the latest tag.
@@ -259,6 +263,79 @@ services:
     networks:
       - internal_net
 
+  node-exporter:
+    image: prom/node-exporter@sha256:863b62ff9f392b6f472e22b4b670ad1cabb66b3042502ebd4b2cd192733e1bce
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.loadavg
+      - --collector.meminfo
+      - --collector.stat
+      - --collector.time
+      - --collector.uname
+      - --collector.vmstat
+    volumes:
+      - /proc/meminfo:/host/proc/meminfo:ro
+      - /proc/stat:/host/proc/stat:ro
+      - /proc/loadavg:/host/proc/loadavg:ro
+      - /proc/vmstat:/host/proc/vmstat:ro
+      - /sys/devices/system/cpu:/host/sys/devices/system/cpu:ro
+    networks:
+      - internal_net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor@sha256:2981fb05889903af160f67c3b26066ca063229a50f956fc62c9952b0299fc9c7
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: "65534:65534"
+    command:
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --disable_metrics=disk,diskIO,hugetlb,memory_numa,network,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    networks:
+      - internal_net
+
+  mysql-exporter:
+    image: prom/mysqld-exporter@sha256:8aa1986020c8d84e253482cd519826132b9e887233a6d2b34a8971b0edaabee7
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command:
+      - --config.my-cnf=/run/secrets/mysql_exporter_cnf
+      - --mysqld.address=mysql:3306
+      - --no-collect.info_schema.processlist
+      - --no-collect.perf_schema.eventsstatements
+      - --no-collect.mysql.user
+    secrets:
+      - mysql_exporter_cnf
+    depends_on:
+      mysql:
+        condition: service_started
+    networks:
+      - internal_net
+
   prometheus:
     image: prom/prometheus@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
     profiles: ["observability"]
@@ -267,6 +344,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/rules:/etc/prometheus/rules:ro
     networks:
       - internal_net
 

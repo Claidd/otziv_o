@@ -28,6 +28,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class WorkerPublicationSessionServiceTest {
@@ -94,6 +96,20 @@ class WorkerPublicationSessionServiceTest {
         assertTrue(decision.allowed());
         assertTrue(decision.state().active());
         verify(repository).save(any(WorkerPublicationSession.class));
+    }
+
+    @Test
+    void readOnlyEntryDoesNotOpenAvailablePublicationSession() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Irkutsk"));
+        when(repository.findByWorkerId(42L)).thenReturn(Optional.empty());
+        when(boardCount(ReviewBoardMode.VIGUL, today.plusDays(60))).thenReturn(0L);
+
+        WorkerPublicationSessionService.SessionDecision decision = service.evaluateEntryReadOnly(worker);
+
+        assertTrue(decision.allowed());
+        assertFalse(decision.state().active());
+        verify(repository, never()).save(any(WorkerPublicationSession.class));
+        verifyNoInteractions(entityManager);
     }
 
     @Test

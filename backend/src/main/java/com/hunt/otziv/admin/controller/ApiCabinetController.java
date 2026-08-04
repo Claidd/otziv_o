@@ -76,7 +76,10 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/cabinet")
 public class ApiCabinetController {
     private static final ZoneId CABINET_ZONE = ZoneId.of("Asia/Irkutsk");
-
+    private static final String PROFILE_COMPONENT = "cabinet.profile";
+    private static final String PROFILE_SCOPE_SEGMENT = "scope";
+    private static final String PROFILE_BASE_SEGMENT = "base";
+    private static final String PROFILE_PROGRESS_SEGMENT = "progress_snapshot";
 
     private static final List<String> BUSINESS_ROLE_PRIORITY = List.of(
             "ROLE_ADMIN",
@@ -104,9 +107,17 @@ public class ApiCabinetController {
     private final StaffDailyProgressService staffDailyProgressService;
     private final WorkerNetworkViolationService workerNetworkViolationService;
     private final TeamPatternAnalysisService teamPatternAnalysisService;
+    private final com.github.benmanes.caffeine.cache.Cache<String, Boolean> profileRefreshThrottle =
+            com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+                    .maximumSize(10_000)
+                    .expireAfterWrite(java.time.Duration.ofSeconds(2))
+                    .build();
 
     @Value("${otziv.analytics.aggregates.read-enabled:false}")
     private boolean aggregateAnalyticsReadEnabled;
+
+    @Value("${worker.progress.snapshot-read-enabled:false}")
+    private boolean workerProgressSnapshotReadEnabled;
 
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated()")
@@ -116,24 +127,41 @@ public class ApiCabinetController {
             @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date,
             @RequestParam(value = "refresh", defaultValue = "false") boolean refresh
     ) {
-        return performanceMetrics.recordEndpoint("cabinet.profile", () -> {
+        return performanceMetrics.recordEndpoint(PROFILE_COMPONENT, () -> {
             LocalDate selectedDate = selectedDate(date);
-
-            return cached(
-                    CacheConfig.CABINET_PROFILE,
-                    cabinetKey("profile", principal.getName(), selectedDate, aggregateAnalyticsReadEnabled),
-                    refresh,
-                    () -> {
-                        User user = currentUser(principal);
-                        return new CabinetProfileResponse(
-                                selectedDate,
-                                personalService.getUserLK(principal),
-                                workerStats(selectedDate, user),
-                                managerPerformance(selectedDate, user, principal),
-                                workerDailyProgress(selectedDate, user),
-                                managerTeamDailyProgress(selectedDate, user, principal)
-                        );
-                    }
+            CabinetProfileScope scope = performanceMetrics.recordSegment(
+                    PROFILE_COMPONENT,
+                    PROFILE_SCOPE_SEGMENT,
+                    () -> cabinetProfileScope(principal)
+            );
+            String cacheKey = cabinetProfileCacheKey(scope, selectedDate);
+            boolean effectiveRefresh = refresh && allowProfileRefresh(cacheKey);
+            CabinetProfileBase base = performanceMetrics.recordSegment(
+                    PROFILE_COMPONENT,
+                    PROFILE_BASE_SEGMENT,
+                    () -> cached(
+                            CacheConfig.CABINET_PROFILE,
+                            cacheKey,
+                            effectiveRefresh,
+                            () -> new CabinetProfileBase(
+                                    personalService.getUserLK(principal),
+                                    workerStats(selectedDate, scope.user()),
+                                    managerPerformance(selectedDate, scope.user(), principal)
+                            )
+                    )
+            );
+            CabinetProfileProgress progress = performanceMetrics.recordSegment(
+                    PROFILE_COMPONENT,
+                    PROFILE_PROGRESS_SEGMENT,
+                    () -> cabinetProfileProgress(selectedDate, scope)
+            );
+            return new CabinetProfileResponse(
+                    selectedDate,
+                    base.user(),
+                    base.workerZp(),
+                    base.managerPerformance(),
+                    progress.worker(),
+                    progress.team()
             );
         });
     }
@@ -254,7 +282,15 @@ public class ApiCabinetController {
 
             TeamResponse response = cached(
                     CacheConfig.CABINET_TEAM,
-                    cabinetKey("team", principal.getName(), role, selectedDate, selectedMonth, aggregateAnalyticsReadEnabled),
+                    cabinetKey(
+                            "team",
+                            principal.getName(),
+                            role,
+                            selectedDate,
+                            selectedMonth,
+                            aggregateAnalyticsReadEnabled,
+                            workerProgressSnapshotReadEnabled
+                    ),
                     refresh,
                     () -> {
                         User user = currentUser(principal);
@@ -425,6 +461,127 @@ public class ApiCabinetController {
         return (month == null ? selectedDate : month).withDayOfMonth(1);
     }
 
+    private CabinetProfileScope cabinetProfileScope(Principal principal) {
+        User user = currentUser(principal);
+        Long userId = user.getId();
+        Worker worker = userId == null ? null : workerService.getWorkerByUserId(userId);
+        Long workerId = worker == null ? null : worker.getId();
+        boolean managerRole = principal instanceof Authentication authentication
+                && hasAnyRole(authentication, "ROLE_MANAGER");
+        Manager manager = managerRole && userId != null
+                ? managerService.getManagerByUserId(userId)
+                : null;
+        List<Worker> managerWorkers = manager == null
+                ? List.of()
+                : workerService.getAllWorkersToManager(manager);
+        List<Long> teamWorkerIds = managerWorkers == null
+                ? List.of()
+                : managerWorkers.stream()
+                        .filter(Objects::nonNull)
+                        .map(Worker::getId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .sorted()
+                        .toList();
+        Map<Long, StaffDailyProgressService.WorkerProgressSubject> workerSubjectsById = new LinkedHashMap<>();
+        java.util.stream.Stream.concat(
+                        java.util.stream.Stream.ofNullable(worker),
+                        managerWorkers == null ? java.util.stream.Stream.empty() : managerWorkers.stream()
+                )
+                .filter(Objects::nonNull)
+                .filter(item -> item.getId() != null)
+                .forEach(item -> workerSubjectsById.putIfAbsent(
+                        item.getId(),
+                        new StaffDailyProgressService.WorkerProgressSubject(
+                                item.getId(),
+                                item.getUser() == null ? null : item.getUser().getId(),
+                                workerName(item)
+                        )
+                ));
+        String authorities = principal instanceof Authentication authentication
+                ? authentication.getAuthorities().stream()
+                        .filter(Objects::nonNull)
+                        .map(GrantedAuthority::getAuthority)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .sorted()
+                        .collect(Collectors.joining(","))
+                : "ROLE_USER";
+        return new CabinetProfileScope(
+                user,
+                workerId,
+                manager == null ? null : manager.getId(),
+                teamWorkerIds,
+                List.copyOf(workerSubjectsById.values()),
+                managerRole,
+                authorities
+        );
+    }
+
+    private String cabinetProfileCacheKey(CabinetProfileScope scope, LocalDate selectedDate) {
+        String workerScope = scope.teamWorkerIds().stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
+        return cabinetKey(
+                "profile-base",
+                scope.user().getId(),
+                scope.workerId(),
+                scope.managerId(),
+                scope.authorities(),
+                workerScope,
+                selectedDate,
+                aggregateAnalyticsReadEnabled
+        );
+    }
+
+    private boolean allowProfileRefresh(String cacheKey) {
+        // Cache#get(key, loader) provides single-flight loading for the configured
+        // cache implementations. This short guard also prevents repeated refresh
+        // requests from evicting a value while another request is rebuilding it.
+        return profileRefreshThrottle.asMap().putIfAbsent(cacheKey, Boolean.TRUE) == null;
+    }
+
+    private CabinetProfileProgress cabinetProfileProgress(
+            LocalDate selectedDate,
+            CabinetProfileScope scope
+    ) {
+        if (!staffDailyProgressService.progressEnabled()) {
+            return CabinetProfileProgress.empty();
+        }
+
+        List<Long> authorizedWorkerIds = java.util.stream.Stream.concat(
+                        java.util.stream.Stream.ofNullable(scope.workerId()),
+                        scope.teamWorkerIds().stream()
+                )
+                .distinct()
+                .toList();
+        Map<Long, DailyWorkProgressResponse> snapshot = workerProgressSnapshotReadEnabled
+                ? staffDailyProgressService.workerProgressSnapshotByWorkerIds(authorizedWorkerIds, selectedDate)
+                : staffDailyProgressService.workerProgressBySubjects(scope.workerSubjects(), selectedDate);
+        DailyWorkProgressResponse workerProgress = scope.workerId() == null
+                ? null
+                : snapshot.getOrDefault(
+                        scope.workerId(),
+                        DailyWorkProgressResponse.hidden("WORKER", selectedDate).withUpdating(true)
+                );
+        DailyWorkProgressResponse teamProgress = null;
+        if (scope.managerRole()) {
+            List<DailyWorkProgressResponse> teamRows = scope.teamWorkerIds().stream()
+                    .map(workerId -> snapshot.getOrDefault(
+                            workerId,
+                            DailyWorkProgressResponse.hidden("WORKER", selectedDate).withUpdating(true)
+                    ))
+                    .toList();
+            teamProgress = staffDailyProgressService.aggregateTeamProgressResponses(
+                    teamRows,
+                    scope.teamWorkerIds(),
+                    selectedDate,
+                    "WORKER_TEAM"
+            );
+        }
+        return new CabinetProfileProgress(workerProgress, teamProgress);
+    }
+
     private <T> T cached(String cacheName, String key, boolean refresh, Supplier<T> valueLoader) {
         Cache cache = cacheManager.getCache(cacheName);
         if (cache == null) {
@@ -570,10 +727,15 @@ public class ApiCabinetController {
                                 firstNonBlank(worker.getFio(), worker.getLogin())
                         )
                 ));
-        Map<Long, DailyWorkProgressResponse> workerProgress = staffDailyProgressService.workerProgressBySubjects(
-                workerSubjectsById.values(),
-                selectedDate
-        );
+        Map<Long, DailyWorkProgressResponse> workerProgress = workerProgressSnapshotReadEnabled
+                ? staffDailyProgressService.workerProgressSnapshotByWorkerIds(
+                        workerSubjectsById.keySet(),
+                        selectedDate
+                )
+                : staffDailyProgressService.workerProgressBySubjects(
+                        workerSubjectsById.values(),
+                        selectedDate
+                );
         response.workers().forEach(worker ->
                 worker.setDailyProgress(workerProgress.get(worker.getId()))
         );
@@ -924,58 +1086,6 @@ public class ApiCabinetController {
                 .orElse(null);
     }
 
-    private DailyWorkProgressResponse workerDailyProgress(LocalDate selectedDate, User user) {
-        if (user == null || user.getId() == null || !staffDailyProgressService.progressEnabled()) {
-            return null;
-        }
-
-        Worker worker = workerService.getWorkerByUserId(user.getId());
-        if (worker == null || worker.getId() == null) {
-            return null;
-        }
-
-        return staffDailyProgressService.workerProgressByWorkers(List.of(worker), selectedDate)
-                .get(worker.getId());
-    }
-
-    private DailyWorkProgressResponse managerTeamDailyProgress(
-            LocalDate selectedDate,
-            User user,
-            Principal principal
-    ) {
-        if (user == null
-                || user.getId() == null
-                || !(principal instanceof Authentication authentication)
-                || !hasAnyRole(authentication, "ROLE_MANAGER")
-                || !staffDailyProgressService.progressEnabled()) {
-            return null;
-        }
-
-        Manager manager = managerService.getManagerByUserId(user.getId());
-        List<WorkersListDTO> workers = personalService.gerWorkersToManager(manager);
-        List<StaffDailyProgressService.WorkerProgressSubject> subjects = workers.stream()
-                .filter(worker -> worker.getId() != null)
-                .map(worker -> new StaffDailyProgressService.WorkerProgressSubject(
-                        worker.getId(),
-                        worker.getUserId(),
-                        firstNonBlank(worker.getFio(), worker.getLogin())
-                ))
-                .toList();
-        Map<Long, DailyWorkProgressResponse> progress = staffDailyProgressService.workerProgressBySubjects(
-                subjects,
-                selectedDate
-        );
-        List<Long> workerIds = subjects.stream()
-                .map(StaffDailyProgressService.WorkerProgressSubject::workerId)
-                .toList();
-        return staffDailyProgressService.aggregateTeamProgressResponses(
-                progress.values(),
-                workerIds,
-                selectedDate,
-                "WORKER_TEAM"
-        );
-    }
-
     public record CabinetProfileResponse(
             LocalDate date,
             UserLKDTO user,
@@ -984,6 +1094,38 @@ public class ApiCabinetController {
             DailyWorkProgressResponse dailyProgress,
             DailyWorkProgressResponse teamDailyProgress
     ) {
+    }
+
+    private record CabinetProfileBase(
+            UserLKDTO user,
+            UserStatDTO workerZp,
+            ManagerPerformanceScoreResponse managerPerformance
+    ) {
+    }
+
+    private record CabinetProfileProgress(
+            DailyWorkProgressResponse worker,
+            DailyWorkProgressResponse team
+    ) {
+        static CabinetProfileProgress empty() {
+            return new CabinetProfileProgress(null, null);
+        }
+    }
+
+    private record CabinetProfileScope(
+            User user,
+            Long workerId,
+            Long managerId,
+            List<Long> teamWorkerIds,
+            List<StaffDailyProgressService.WorkerProgressSubject> workerSubjects,
+            boolean managerRole,
+            String authorities
+    ) {
+        CabinetProfileScope {
+            teamWorkerIds = teamWorkerIds == null ? List.of() : List.copyOf(teamWorkerIds);
+            workerSubjects = workerSubjects == null ? List.of() : List.copyOf(workerSubjects);
+            authorities = authorities == null ? "" : authorities;
+        }
     }
 
     public record CabinetUserInfoResponse(

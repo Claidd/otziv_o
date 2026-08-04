@@ -150,6 +150,12 @@ if ([string]::IsNullOrWhiteSpace($RemoteEnvFile) -or $RemoteEnvFile.Contains("/"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $scriptRoot "..\..\..")).Path
 $buildCompose = Join-Path $repoRoot "docker-compose.build.yaml"
+$gitRevision = (& git -C $repoRoot rev-parse --verify HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $gitRevision -notmatch '^[0-9a-f]{40}$') {
+    throw 'Unable to resolve the exact Git revision for image provenance.'
+}
+$buildTime = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+$buildDirty = if (@(& git -C $repoRoot status --porcelain --untracked-files=all).Count -gt 0) { 'true' } else { 'false' }
 $appImage = "${DockerHubNamespace}/${AppRepository}:${Tag}"
 $webImage = "${DockerHubNamespace}/${WebRepository}:${Tag}"
 $remote = "${VpsUser}@${VpsHost}"
@@ -179,6 +185,10 @@ Write-Host "  WEB_IMAGE=$webImage"
 
 $env:APP_IMAGE = $appImage
 $env:WEB_IMAGE = $webImage
+$env:OTZIV_GIT_REVISION = $gitRevision
+$env:OTZIV_BUILD_TIME = $buildTime
+$env:OTZIV_BUILD_VERSION = $Tag
+$env:OTZIV_BUILD_DIRTY = $buildDirty
 
 $buildArgs = @("compose", "-f", $buildCompose, "build")
 if ($NoBuildCache) {
@@ -347,7 +357,7 @@ set_env() {
 }
 
 ensure_nginx_certs() {
-  mkdir -p data/nginx/certs data/nginx/www data/nginx/logs
+  mkdir -p data/nginx/certs data/nginx/www
 
   if [ ! -f data/nginx/certs/fullchain.pem ] && [ -f data/nginx/o-ogo.crt ]; then
     cp data/nginx/o-ogo.crt data/nginx/certs/fullchain.pem

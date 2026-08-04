@@ -1,7 +1,7 @@
 import { Component, HostListener, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { CompanyDeepReportLaunchService } from '../../core/company-deep-report-launch.service';
 import { CompanyCreateResult, CompanyCreateSource } from '../../core/company-create.api';
@@ -128,6 +128,7 @@ type ChatBotLinkPoll = {
   styleUrl: './manager-board.component.scss'
 })
 export class ManagerBoardComponent implements OnDestroy {
+  private boardLoadSubscription: Subscription | null = null;
   private readonly historyStateKey = MANAGER_HISTORY_STATE_KEY;
   private readonly managerApi = inject(ManagerApi);
   private readonly paymentsApi = inject(PaymentsApi);
@@ -306,6 +307,8 @@ export class ManagerBoardComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.boardLoadEpoch += 1;
+    this.boardLoadSubscription?.unsubscribe();
+    this.boardLoadSubscription = null;
     this.clearSearchTimer();
     for (const timer of this.chatBotLinkPollTimers.values()) {
       window.clearTimeout(timer);
@@ -335,10 +338,11 @@ export class ManagerBoardComponent implements OnDestroy {
 
   loadBoard(): void {
     const requestId = ++this.boardLoadEpoch;
+    this.boardLoadSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
 
-    this.managerApi.getBoard({
+    this.boardLoadSubscription = this.managerApi.getBoard({
       section: this.activeSection(),
       status: this.activeStatus(),
       keyword: this.keyword(),
@@ -355,6 +359,7 @@ export class ManagerBoardComponent implements OnDestroy {
         }
         this.board.set(board);
         this.loading.set(false);
+        this.boardLoadSubscription = null;
       },
       error: (err) => {
         if (requestId !== this.boardLoadEpoch) {
@@ -363,6 +368,7 @@ export class ManagerBoardComponent implements OnDestroy {
         const message = this.errorMessage(err, 'Не удалось загрузить раздел менеджера');
         this.error.set(message);
         this.loading.set(false);
+        this.boardLoadSubscription = null;
         this.toastService.error('Менеджер не загрузился', message);
       }
     });

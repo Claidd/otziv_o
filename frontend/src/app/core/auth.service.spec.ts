@@ -4,7 +4,12 @@ import { AuthService, hasKeycloakAuthenticationCallback, safeAuthTarget } from '
 const keycloak = vi.hoisted(() => ({
   authenticated: true,
   token: 'access-token' as string | undefined,
-  tokenParsed: { exp: 4_102_444_800 },
+  tokenParsed: { exp: 4_102_444_800 } as {
+    exp: number;
+    sub?: string;
+    auth_epoch?: number;
+    realm_access?: { roles: string[] };
+  },
   init: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
@@ -39,6 +44,56 @@ describe('AuthService revoked-session recovery', () => {
     keycloak.login.mockReset().mockResolvedValue(undefined);
     keycloak.clearToken.mockReset();
     keycloak.updateToken.mockReset().mockResolvedValue(false);
+    keycloak.init.mockReset().mockResolvedValue(false);
+    keycloak.loadUserProfile.mockReset().mockResolvedValue({ username: 'manager' });
+    keycloak.hasRealmRole.mockReset().mockReturnValue(true);
+    keycloak.tokenParsed = {
+      exp: 4_102_444_800,
+      sub: 'subject-1',
+      auth_epoch: 5,
+      realm_access: { roles: ['MANAGER'] }
+    };
+  });
+
+  it('finishes security bootstrap before the non-security profile request', async () => {
+    let resolveProfile!: (profile: { username: string }) => void;
+    keycloak.init.mockResolvedValue(true);
+    keycloak.loadUserProfile.mockReturnValue(new Promise((resolve) => {
+      resolveProfile = resolve;
+    }));
+    const auth = new TestAuthService();
+
+    await auth.init();
+
+    expect(auth.status()).toBe('authenticated');
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(auth.hasRealmRole('MANAGER')).toBe(true);
+    expect(auth.cacheScope()).toMatchObject({
+      subject: 'subject-1',
+      authEpoch: 5,
+      roles: ['MANAGER']
+    });
+    expect(auth.profile()).toBeNull();
+    resolveProfile({ username: 'manager' });
+    await vi.waitFor(() => expect(auth.profile()?.username).toBe('manager'));
+    await auth.logout();
+  });
+
+  it('does not apply a late profile after logout', async () => {
+    let resolveProfile!: (profile: { username: string }) => void;
+    keycloak.init.mockResolvedValue(true);
+    keycloak.loadUserProfile.mockReturnValue(new Promise((resolve) => {
+      resolveProfile = resolve;
+    }));
+    const auth = new TestAuthService();
+    await auth.init();
+
+    await auth.logout();
+    resolveProfile({ username: 'stale-manager' });
+    await Promise.resolve();
+
+    expect(auth.profile()).toBeNull();
+    expect(auth.status()).toBe('anonymous');
   });
 
   it('ends the Keycloak SSO session once before restarting a revoked login', async () => {

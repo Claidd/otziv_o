@@ -2,6 +2,7 @@ export type AuthStatus = 'initializing' | 'anonymous' | 'authenticated' | 'refre
 
 export interface AuthUser {
   subject: string;
+  authEpoch?: string | number;
   preferredUsername: string;
   email?: string;
   name?: string;

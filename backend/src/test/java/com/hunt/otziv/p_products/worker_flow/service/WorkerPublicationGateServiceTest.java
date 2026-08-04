@@ -26,6 +26,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -89,7 +92,23 @@ class WorkerPublicationGateServiceTest {
         when(userService.findByUserName("worker")).thenReturn(Optional.of(user));
         when(workerService.getWorkerByUserId(77L)).thenReturn(worker);
         when(orderService.countActionableOrdersByStatusToWorker(worker)).thenReturn(Map.of());
-        when(publicationSessionService.evaluateEntry(eq(worker), anyBoolean())).thenReturn(
+        lenient().when(orderService.findActionableOrderIdsByWorkerAndStatuses(
+                eq(worker),
+                org.mockito.ArgumentMatchers.anySet()
+        )).thenReturn(List.of());
+        lenient().when(workerFlowLockService.syncPublicationLock(
+                org.mockito.ArgumentMatchers.anyString(),
+                eq(88L),
+                anyBoolean(),
+                anyBoolean(),
+                org.mockito.ArgumentMatchers.anyList()
+        )).thenReturn(false);
+        lenient().when(publicationSessionService.evaluateEntry(eq(worker), anyBoolean())).thenReturn(
+                WorkerPublicationSessionService.SessionDecision.allowed(
+                        WorkerPublicationSessionService.SessionState.disabled()
+                )
+        );
+        lenient().when(publicationSessionService.evaluateEntryReadOnly(worker)).thenReturn(
                 WorkerPublicationSessionService.SessionDecision.allowed(
                         WorkerPublicationSessionService.SessionState.disabled()
                 )
@@ -107,7 +126,6 @@ class WorkerPublicationGateServiceTest {
         when(reviewRecoveryTaskService.countDueTasksToWorker(worker, overdueCutoff)).thenReturn(0, 0, 0);
         when(badReviewTaskService.countDueTasksToWorker(worker, today)).thenReturn(2, 0, 0);
         when(badReviewTaskService.countDueTasksToWorker(worker, overdueCutoff)).thenReturn(1, 0, 0);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false)).thenReturn(false);
         when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, true)).thenReturn(true);
         when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, false)).thenReturn(true);
         when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, false, false)).thenReturn(false);
@@ -141,7 +159,6 @@ class WorkerPublicationGateServiceTest {
 
     @Test
     void nagulSessionDecisionRedirectsPublicationToNagul() {
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false)).thenReturn(false);
         when(publicationSessionService.evaluateEntry(worker, true)).thenReturn(
                 WorkerPublicationSessionService.SessionDecision.blocked(
                         "Сначала выполните выгул",
@@ -158,5 +175,56 @@ class WorkerPublicationGateServiceTest {
         assertTrue(block.isPresent());
         assertEquals(WorkerPublicationGateService.SECTION_NAGUL, block.get().section());
         assertEquals("Сначала выполните выгул", block.get().message());
+    }
+
+    @Test
+    void readOnlyRedirectDoesNotWriteFlowOrSessionState() {
+        when(orderService.countActionableOrdersByStatusToWorker(worker))
+                .thenReturn(Map.of("Коррекция", 1));
+        when(orderService.countActionableOrdersByStatusToWorkerChangedOnOrBefore(
+                eq(worker),
+                org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        )).thenReturn(Map.of("Коррекция", 1));
+
+        Optional<WorkerPublicationGateService.PublicationBlock> block = service.redirectForReadOnly(
+                principal,
+                workerAuth,
+                WorkerPublicationGateService.SECTION_PUBLISH
+        );
+
+        assertTrue(block.isPresent());
+        verify(workerFlowLockService, never()).syncPublicationLock(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(),
+                anyBoolean(),
+                anyBoolean()
+        );
+        verify(publicationSessionService, never()).evaluateEntry(eq(worker), anyBoolean());
+    }
+
+    @Test
+    void scheduledStickyLockSurvivesOrderEditUntilFlowIsEmpty() {
+        when(orderService.countActionableOrdersByStatusToWorker(worker))
+                .thenReturn(Map.of("Коррекция", 1));
+        when(orderService.countActionableOrdersByStatusToWorkerChangedOnOrBefore(
+                eq(worker),
+                org.mockito.ArgumentMatchers.anySet(),
+                org.mockito.ArgumentMatchers.any(LocalDate.class)
+        )).thenReturn(Map.of("Коррекция", 1), Map.of());
+        when(orderService.findActionableOrderIdsByWorkerAndStatuses(eq(worker), org.mockito.ArgumentMatchers.anySet()))
+                .thenReturn(List.of(101L));
+        when(workerFlowLockService.isPublicationLocked("worker:88")).thenReturn(true);
+
+        service.synchronizeWorker(worker);
+        Optional<WorkerPublicationGateService.PublicationBlock> afterEdit = service.redirectForReadOnly(
+                principal,
+                workerAuth,
+                WorkerPublicationGateService.SECTION_ALL
+        );
+
+        verify(workerFlowLockService).syncPublicationLock("worker:88", 88L, true, true, List.of(101L));
+        assertTrue(afterEdit.isPresent());
+        assertEquals(WorkerPublicationGateService.SECTION_CORRECT, afterEdit.get().section());
     }
 }

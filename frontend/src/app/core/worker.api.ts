@@ -157,6 +157,7 @@ export interface WorkerBoard {
   credentialPreparation?: WorkerCredentialPreparation | null;
   publicationSession?: WorkerPublicationSession | null;
   dailyProgress?: DailyWorkProgress | null;
+  flowSyncRequired?: boolean;
   accessRestriction?: WorkerAccessRestriction | null;
 }
 
@@ -210,6 +211,10 @@ export class WorkerApi {
     const requestParams = query.workerId ? params.set('workerId', String(query.workerId)) : params;
 
     return this.http.get<WorkerBoard>(`${appEnvironment.apiBaseUrl}/api/worker/board`, { params: requestParams });
+  }
+
+  synchronizeFlowState(): Observable<void> {
+    return this.http.post<void>(`${appEnvironment.apiBaseUrl}/api/worker/flow-state/sync`, {});
   }
 
   getOverdueOrders(): Observable<ManagerOverdueOrders> {

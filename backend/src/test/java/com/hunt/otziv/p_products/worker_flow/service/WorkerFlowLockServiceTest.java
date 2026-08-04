@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -91,6 +92,81 @@ class WorkerFlowLockServiceTest {
         assertTrue(locked);
         assertEquals(88L, existingLock.getWorkerId());
         verify(repository).save(existingLock);
+    }
+
+    @Test
+    void drainedGenerationIsClearedEvenWhenFreshOrdersAlreadyArrived() {
+        WorkerFlowLockService service = service();
+        WorkerFlowLock oldGeneration = WorkerFlowLock.builder()
+                .lockKey("worker:88")
+                .workerId(88L)
+                .generationOrderIds(Set.of(10L))
+                .build();
+        when(repository.findByLockKeyForUpdate("worker:88")).thenReturn(Optional.of(oldGeneration));
+
+        boolean locked = service.syncPublicationLock(
+                "worker:88",
+                88L,
+                true,
+                false,
+                Set.of(11L)
+        );
+
+        assertFalse(locked);
+        verify(repository).delete(oldGeneration);
+        verify(repository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void legacyStickyLockIsSeededFromCurrentCanonicalGeneration() {
+        WorkerFlowLockService service = service();
+        WorkerFlowLock legacyLock = WorkerFlowLock.builder()
+                .lockKey("worker:88")
+                .workerId(88L)
+                .generationOrderIds(Set.of())
+                .build();
+        when(repository.findByLockKeyForUpdate("worker:88")).thenReturn(Optional.of(legacyLock));
+
+        boolean locked = service.syncPublicationLock(
+                "worker:88",
+                88L,
+                true,
+                false,
+                Set.of(11L, 12L)
+        );
+
+        assertTrue(locked);
+        assertEquals(Set.of(11L, 12L), legacyLock.getGenerationOrderIds());
+        verify(repository).save(legacyLock);
+        verify(repository, never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void stickyLockTracksOnlyOrdersFromTheTriggerGeneration() {
+        WorkerFlowLockService service = service();
+        WorkerFlowLock inserted = WorkerFlowLock.builder()
+                .lockKey("worker:88")
+                .workerId(88L)
+                .generationOrderIds(new java.util.LinkedHashSet<>())
+                .build();
+        when(repository.insertIfAbsent(
+                org.mockito.ArgumentMatchers.eq("worker:88"),
+                org.mockito.ArgumentMatchers.eq(88L),
+                org.mockito.ArgumentMatchers.any()
+        )).thenReturn(1);
+        when(repository.findByLockKeyForUpdate("worker:88")).thenReturn(Optional.of(inserted));
+
+        boolean locked = service.syncPublicationLock(
+                "worker:88",
+                88L,
+                true,
+                true,
+                Set.of(12L, 10L)
+        );
+
+        assertTrue(locked);
+        verify(repository).save(inserted);
+        assertEquals(Set.of(10L, 12L), inserted.getGenerationOrderIds());
     }
 
     private WorkerFlowLockService service() {

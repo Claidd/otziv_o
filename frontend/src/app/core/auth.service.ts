@@ -2,6 +2,8 @@ import { Injectable, signal } from '@angular/core';
 import Keycloak, { KeycloakProfile, KeycloakTokenParsed } from 'keycloak-js';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { appEnvironment } from './app-environment';
+import { QueryCacheService } from './query-cache.service';
+import type { ScopedAuthContext } from './scoped-query-cache';
 
 export type AuthStatus = 'initializing' | 'anonymous' | 'authenticated' | 'refreshing' | 'expired' | 'error';
 
@@ -13,6 +15,8 @@ export class AuthService {
   private refreshPromise: Promise<boolean> | null = null;
   private redirectingToLogin = false;
   private browserResumeHandlersRegistered = false;
+  private profileLoadGeneration = 0;
+  private sessionGeneration = 0;
 
   readonly status = signal<AuthStatus>('initializing');
   readonly error = signal<string | null>(null);
@@ -20,6 +24,8 @@ export class AuthService {
   readonly profile = signal<KeycloakProfile | null>(null);
   readonly tokenParsed = signal<KeycloakTokenParsed | undefined>(undefined);
   readonly expiresAt = signal<Date | null>(null);
+
+  constructor(private readonly queryCache: QueryCacheService = new QueryCacheService()) {}
 
   async init(): Promise<void> {
     if (this.initialized) {
@@ -43,7 +49,7 @@ export class AuthService {
       this.initialized = true;
 
       if (authenticated) {
-        await this.setAuthenticatedState();
+        this.setAuthenticatedState();
       } else if (returnedFromAuthentication) {
         this.error.set(
           'Сайт получил возврат после ввода пароля, но не смог сохранить сессию. '
@@ -124,6 +130,22 @@ export class AuthService {
 
   hasAnyRealmRole(roles: readonly string[]): boolean {
     return roles.some((role) => this.hasRealmRole(role));
+  }
+
+  cacheScope(): ScopedAuthContext | null {
+    const token = this.keycloak.tokenParsed as (KeycloakTokenParsed & Record<string, unknown>) | undefined;
+    const subject = typeof token?.sub === 'string' ? token.sub : null;
+    if (!this.isAuthenticated() || !token || !subject) {
+      return null;
+    }
+    const realmAccess = token['realm_access'] as { roles?: string[] } | undefined;
+    return {
+      subject,
+      authEpoch: token['auth_epoch'] as string | number | null | undefined
+        ?? token['authEpoch'] as string | number | null | undefined,
+      roles: realmAccess?.roles ?? [],
+      sessionGeneration: this.sessionGeneration
+    };
   }
 
   async refreshToken(minValiditySeconds = 60): Promise<boolean> {
@@ -235,17 +257,30 @@ export class AuthService {
     await this.refreshToken(30);
   }
 
-  private async setAuthenticatedState(): Promise<void> {
+  private setAuthenticatedState(): void {
     this.authenticated.set(true);
     this.syncTokenState();
     this.error.set(null);
     this.status.set('authenticated');
     this.startRefreshLoop();
 
+    const generation = ++this.profileLoadGeneration;
+    const subject = this.keycloak.tokenParsed?.sub;
+    void this.loadUserProfile(generation, subject);
+  }
+
+  private async loadUserProfile(generation: number, subject: string | undefined): Promise<void> {
     try {
-      this.profile.set(await this.keycloak.loadUserProfile());
+      const profile = await this.keycloak.loadUserProfile();
+      if (generation === this.profileLoadGeneration
+        && this.keycloak.authenticated
+        && this.keycloak.tokenParsed?.sub === subject) {
+        this.profile.set(profile);
+      }
     } catch {
-      this.profile.set(null);
+      if (generation === this.profileLoadGeneration) {
+        this.profile.set(null);
+      }
     }
   }
 
@@ -263,6 +298,9 @@ export class AuthService {
   }
 
   private clearSession(status: AuthStatus): void {
+    this.profileLoadGeneration += 1;
+    this.sessionGeneration += 1;
+    this.queryCache.clear();
     this.authenticated.set(false);
     this.profile.set(null);
     this.tokenParsed.set(undefined);

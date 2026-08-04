@@ -131,6 +131,12 @@ public class ApiWorkerBoardController {
     );
     private static final int MAX_PAGE_SIZE = 50;
     private static final String OWNER_CONTROL_ALL_MANAGERS = "ALL_MANAGERS";
+    private static final String WORKER_BOARD_COMPONENT = "worker.board";
+    private static final String WORKER_BOARD_SCOPE_SEGMENT = "scope";
+    private static final String WORKER_BOARD_METRICS_SEGMENT = "metrics";
+    private static final String WORKER_BOARD_ORDERS_SEGMENT = "orders";
+    private static final String WORKER_BOARD_REVIEWS_SEGMENT = "reviews";
+    private static final String WORKER_BOARD_PROGRESS_SEGMENT = "progress_snapshot";
 
     private final OrderService orderService;
     private final OrderBoardQueryService orderBoardQueryService;
@@ -170,12 +176,16 @@ public class ApiWorkerBoardController {
             Principal principal,
             Authentication authentication
     ) {
-        return performanceMetrics.recordEndpoint("worker.board", () -> {
+        return performanceMetrics.recordEndpoint(WORKER_BOARD_COMPONENT, () -> {
             String normalizedSection = normalizeSection(section);
             String message = "";
             boolean warning = false;
             List<WorkerMetricResponse> metrics = null;
-            WorkerSelection workerSelection = resolveWorkerSelection(principal, authentication, workerId);
+            WorkerSelection workerSelection = performanceMetrics.recordSegment(
+                    WORKER_BOARD_COMPONENT,
+                    WORKER_BOARD_SCOPE_SEGMENT,
+                    () -> resolveWorkerSelection(principal, authentication, workerId)
+            );
             Worker selectedWorker = workerSelection.selectedWorker();
             WorkerRiskAccessPolicy.Status accessRestriction = workerRiskAccessPolicy.status(principal.getName());
             if (accessRestriction == null) {
@@ -202,12 +212,17 @@ public class ApiWorkerBoardController {
                         null,
                         null,
                         null,
+                        false,
                         accessRestriction
                 );
             }
 
             if (isCurrentSectionRequest(section)) {
-                metrics = buildMetrics(principal, authentication, selectedWorker);
+                metrics = performanceMetrics.recordSegment(
+                        WORKER_BOARD_COMPONENT,
+                        WORKER_BOARD_METRICS_SEGMENT,
+                        () -> buildMetrics(principal, authentication, selectedWorker)
+                );
                 normalizedSection = currentWorkSection(metrics);
             } else {
                 WorkerFlowRedirect redirect = workerFlowRedirect(principal, authentication, normalizedSection);
@@ -225,16 +240,37 @@ public class ApiWorkerBoardController {
             String normalizedSortDirection = normalizeSortDirection(sortDirection);
             String trimmedKeyword = keyword == null ? "" : keyword.trim();
 
-            Page<OrderDTOList> orders = isOrderSection(normalizedSection)
-                    ? loadOrders(principal, authentication, selectedWorker, normalizedSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection)
-                    : emptyPage(safePageNumber, safePageSize);
+            String responseSection = normalizedSection;
+            Page<OrderDTOList> orders = performanceMetrics.recordSegment(
+                    WORKER_BOARD_COMPONENT,
+                    WORKER_BOARD_ORDERS_SEGMENT,
+                    () -> isOrderSection(responseSection)
+                            ? loadOrders(principal, authentication, selectedWorker, responseSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection)
+                            : emptyPage(safePageNumber, safePageSize)
+            );
             if (hasOnlyWorkerRole(authentication)) {
                 orders.forEach(this::removeFinancialData);
             }
 
-            PageResponse<WorkerReviewResponse> reviews = isReviewSection(normalizedSection)
-                    ? loadReviewResponses(principal, authentication, selectedWorker, normalizedSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection)
-                    : emptyReviewResponsePage(safePageNumber, safePageSize);
+            PageResponse<WorkerReviewResponse> reviews = performanceMetrics.recordSegment(
+                    WORKER_BOARD_COMPONENT,
+                    WORKER_BOARD_REVIEWS_SEGMENT,
+                    () -> isReviewSection(responseSection)
+                            ? loadReviewResponses(principal, authentication, selectedWorker, responseSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection)
+                            : emptyReviewResponsePage(safePageNumber, safePageSize)
+            );
+            List<WorkerMetricResponse> responseMetrics = metrics != null
+                    ? metrics
+                    : performanceMetrics.recordSegment(
+                            WORKER_BOARD_COMPONENT,
+                            WORKER_BOARD_METRICS_SEGMENT,
+                            () -> buildMetrics(principal, authentication, selectedWorker)
+                    );
+            DailyWorkProgressResponse dailyProgress = performanceMetrics.recordSegment(
+                    WORKER_BOARD_COMPONENT,
+                    WORKER_BOARD_PROGRESS_SEGMENT,
+                    () -> workerDailyProgress(principal, authentication, selectedWorker)
+            );
 
             return new WorkerBoardResponse(
                     normalizedSection,
@@ -242,7 +278,7 @@ public class ApiWorkerBoardController {
                     toPageResponse(orders),
                     reviews,
                     List.of(),
-                    metrics != null ? metrics : buildMetrics(principal, authentication, selectedWorker),
+                    responseMetrics,
                     promoTextService.getAllPromoTexts(),
                     buildPermissions(authentication),
                     workerSelection.options(),
@@ -251,11 +287,19 @@ public class ApiWorkerBoardController {
                     message,
                     warning,
                     activeCredentialPreparation(authentication, normalizedSection),
-                    workerPublicationGateService.sessionState(principal, authentication),
-                    workerDailyProgress(principal, authentication, selectedWorker),
+                    workerPublicationGateService.sessionStateReadOnly(principal, authentication),
+                    dailyProgress,
+                    warning && hasOnlyWorkerRole(authentication),
                     accessRestriction
             );
         });
+    }
+
+    @PostMapping("/flow-state/sync")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'MANAGER', 'WORKER')")
+    public void synchronizeFlowState(Principal principal, Authentication authentication) {
+        workerPublicationGateService.synchronizeState(principal, authentication);
     }
 
     @GetMapping("/overdue-orders")
@@ -1503,10 +1547,6 @@ public class ApiWorkerBoardController {
                 .toList();
     }
 
-    private List<WorkerMetricResponse> buildMetrics(Principal principal, Authentication authentication) {
-        return buildMetrics(principal, authentication, null);
-    }
-
     private List<WorkerMetricResponse> buildMetrics(
             Principal principal,
             Authentication authentication,
@@ -1517,7 +1557,11 @@ public class ApiWorkerBoardController {
         // wait for a client remain visible in "New"/"Correction", so they must be
         // included here as well. Actionable counts are still used separately for
         // the publication flow lock below.
-        Map<String, Integer> orderCounts = countVisibleOrderMetrics(principal, authentication, selectedWorker);
+        boolean restrictedWorker = hasOnlyWorkerRole(authentication);
+        Worker currentWorker = restrictedWorker ? resolveWorker(principal) : null;
+        Map<String, Integer> orderCounts = currentWorker == null
+                ? countVisibleOrderMetrics(principal, authentication, selectedWorker)
+                : visibleOrderMetricsForWorker(currentWorker);
         Map<String, Integer> reviewCounts = selectedWorker != null
                 ? Map.of(
                         SECTION_PUBLISH, reviewService.countOrdersByWorkerAndStatusPublish(selectedWorker, LocalDate.now()),
@@ -1540,17 +1584,11 @@ public class ApiWorkerBoardController {
         metrics.add(reviewMetric(reviewCounts, "Публикация", SECTION_PUBLISH, "published_with_changes", "green"));
         metrics.add(new WorkerMetricResponse("Плохие", badTaskCount, "money_off", "gray", SECTION_BAD));
         metrics.add(orderMetric(orderCounts, "Все", SECTION_ALL, "dashboard", "blue"));
-        syncWorkerFlowLockFromMetrics(
-                principal,
-                authentication,
-                countOrderMetrics(principal, authentication, selectedWorker)
-        );
-
         if (selectedWorker != null) {
             return metrics;
         }
 
-        Map<String, Integer> deltas = metricSnapshotService.deltas(
+        Map<String, Integer> deltas = metricSnapshotService.deltasReadOnly(
                 principal,
                 UserMetricSnapshotService.PAGE_WORKER,
                 metrics.stream()
@@ -1568,15 +1606,6 @@ public class ApiWorkerBoardController {
                         0
                 )))
                 .toList();
-    }
-
-    private void syncWorkerFlowLockFromMetrics(
-            Principal principal,
-            Authentication authentication,
-            Map<String, Integer> orderCounts
-    ) {
-        int flowOrders = countStatus(orderCounts, ORDER_STATUS_NEW) + countStatus(orderCounts, ORDER_STATUS_CORRECT);
-        workerPublicationGateService.syncFromMetrics(principal, authentication, flowOrders);
     }
 
     private int countBadReviewTasks(Principal principal, Authentication authentication) {
@@ -1628,37 +1657,9 @@ public class ApiWorkerBoardController {
         return new WorkerMetricResponse(label, countStatus(counts, status), icon, tone, section);
     }
 
-    private Map<String, Integer> countOrderMetrics(Principal principal, Authentication authentication) {
-        return countOrderMetrics(principal, authentication, null);
-    }
-
-    private Map<String, Integer> countOrderMetrics(
-            Principal principal,
-            Authentication authentication,
-            Worker selectedWorker
-    ) {
-        if (selectedWorker != null) {
-            return withPaidStatusCount(
-                    orderService.countActionableOrdersByStatusToWorker(selectedWorker),
-                    orderService.countOrdersByWorkerAndStatus(selectedWorker, ORDER_STATUS_PAID)
-            );
-        }
-        if (hasRole(authentication, "ADMIN")) {
-            return orderService.countActionableOrdersByStatus();
-        }
-        if (hasRole(authentication, "OWNER")) {
-            return orderService.countActionableOrdersByStatusToOwner(resolveOwnerManagers(principal));
-        }
-        if (hasRole(authentication, "MANAGER")) {
-            Manager manager = resolveManager(principal);
-            return withPaidStatusCount(
-                    orderService.countActionableOrdersByStatusToManager(manager),
-                    orderService.getAllOrderDTOByStatusToManager(manager, ORDER_STATUS_PAID)
-            );
-        }
-        Worker worker = resolveWorker(principal);
+    private Map<String, Integer> visibleOrderMetricsForWorker(Worker worker) {
         return withPaidStatusCount(
-                orderService.countActionableOrdersByStatusToWorker(worker),
+                orderService.countOrdersByStatusToWorker(worker),
                 orderService.countOrdersByWorkerAndStatus(worker, ORDER_STATUS_PAID)
         );
     }
@@ -2625,7 +2626,7 @@ public class ApiWorkerBoardController {
     }
 
     private WorkerFlowRedirect workerFlowRedirect(Principal principal, Authentication authentication, String requestedSection) {
-        return workerPublicationGateService.redirectFor(principal, authentication, requestedSection)
+        return workerPublicationGateService.redirectForReadOnly(principal, authentication, requestedSection)
                 .map(block -> new WorkerFlowRedirect(block.section(), block.message()))
                 .orElse(null);
     }
@@ -3067,6 +3068,7 @@ public class ApiWorkerBoardController {
             WorkerCredentialPreparationResponse credentialPreparation,
             WorkerPublicationSessionService.SessionState publicationSession,
             DailyWorkProgressResponse dailyProgress,
+            boolean flowSyncRequired,
             WorkerRiskAccessPolicy.Status accessRestriction
     ) {
     }

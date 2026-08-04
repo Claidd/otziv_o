@@ -53,4 +53,22 @@ class RequestValidationFilterTest {
         assertThat(response.getStatus()).isEqualTo(413);
         verify(chain, never()).doFilter(request, response);
     }
+
+    @Test
+    void rejectsOversizedExactAndMatrixClientPerformancePayloadsBeforeJsonParsing() throws Exception {
+        for (String path : new String[]{
+                "/api/client-performance",
+                "/api/client-performance;source=matrix"
+        }) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            request.setContentType("application/json");
+            request.setContent(new byte[2_049]);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(response.getStatus()).isEqualTo(413);
+            verify(chain, never()).doFilter(request, response);
+        }
+    }
 }

@@ -6,6 +6,12 @@ x-default-logging: &default-logging
     max-size: "20m"
     max-file: "5"
 
+x-nginx-logging: &nginx-logging
+  driver: local
+  options:
+    max-size: "5m"
+    max-file: "3"
+
 networks:
   internal_net:
     driver: bridge
@@ -25,6 +31,11 @@ volumes:
   grafana_data:
   prometheus_data:
   sent_hashes:
+
+secrets:
+  mysql_exporter_cnf:
+    # Preflighted root:65532 mode-0440 file; never commit it or pass its password via env/CLI.
+    file: ${MYSQLD_EXPORTER_CNF_FILE:-./data/monitoring/mysqld-exporter.cnf}
 
 services:
   mysql:
@@ -184,6 +195,23 @@ services:
       WEBHOOK_RATE_LIMIT_MAX_FORWARDED_HEADER_LENGTH: ${WEBHOOK_RATE_LIMIT_MAX_FORWARDED_HEADER_LENGTH:-2048}
       REGISTRATION_RATE_LIMIT_MAX_REQUESTS: ${REGISTRATION_RATE_LIMIT_MAX_REQUESTS:-10}
       REGISTRATION_RATE_LIMIT_WINDOW: ${REGISTRATION_RATE_LIMIT_WINDOW:-PT10M}
+      CLIENT_PERFORMANCE_ENABLED: ${CLIENT_PERFORMANCE_ENABLED:-false}
+      CLIENT_PERFORMANCE_RATE_LIMIT_MAX_REQUESTS: ${CLIENT_PERFORMANCE_RATE_LIMIT_MAX_REQUESTS:-300}
+      CLIENT_PERFORMANCE_RATE_LIMIT_PER_CLIENT_MAX_REQUESTS: ${CLIENT_PERFORMANCE_RATE_LIMIT_PER_CLIENT_MAX_REQUESTS:-30}
+      CLIENT_PERFORMANCE_RATE_LIMIT_WINDOW: ${CLIENT_PERFORMANCE_RATE_LIMIT_WINDOW:-PT1M}
+      OTZIV_HTTP_METRICS_HISTOGRAM_ENABLED: ${OTZIV_HTTP_METRICS_HISTOGRAM_ENABLED:-true}
+      OTZIV_HTTP_METRICS_SLO: ${OTZIV_HTTP_METRICS_SLO:-50ms,60ms,80ms,100ms,150ms,200ms,250ms,500ms,1s,2s,5s}
+      WORKER_PROGRESS_PROJECTION_ENABLED: ${WORKER_PROGRESS_PROJECTION_ENABLED:-true}
+      WORKER_PROGRESS_PROJECTION_ZONE: ${WORKER_PROGRESS_PROJECTION_ZONE:-Asia/Irkutsk}
+      WORKER_PROGRESS_PROJECTION_INITIAL_DELAY: ${WORKER_PROGRESS_PROJECTION_INITIAL_DELAY:-PT5S}
+      WORKER_PROGRESS_PROJECTION_FIXED_DELAY: ${WORKER_PROGRESS_PROJECTION_FIXED_DELAY:-PT1M}
+      WORKER_PROGRESS_PROJECTION_BATCH_SIZE: ${WORKER_PROGRESS_PROJECTION_BATCH_SIZE:-25}
+      WORKER_PROGRESS_PROJECTION_MAX_BATCHES: ${WORKER_PROGRESS_PROJECTION_MAX_BATCHES:-4}
+      WORKER_PROGRESS_PROJECTION_MAX_RUN_TIME: ${WORKER_PROGRESS_PROJECTION_MAX_RUN_TIME:-PT25S}
+      WORKER_PROGRESS_PROJECTION_STALE_AFTER: ${WORKER_PROGRESS_PROJECTION_STALE_AFTER:-PT2M}
+      WORKER_PROGRESS_PROJECTION_LEASE_DURATION: ${WORKER_PROGRESS_PROJECTION_LEASE_DURATION:-PT2M}
+      WORKER_PROGRESS_PROJECTION_READINESS_MAX_AGE: ${WORKER_PROGRESS_PROJECTION_READINESS_MAX_AGE:-PT3M}
+      WORKER_PROGRESS_SNAPSHOT_READ_ENABLED: ${WORKER_PROGRESS_SNAPSHOT_READ_ENABLED:-false}
       PERFORMER_REGISTRATION_PENDING_TTL: ${PERFORMER_REGISTRATION_PENDING_TTL:-PT48H}
       PERFORMER_REGISTRATION_EXPIRY_SCAN_MS: ${PERFORMER_REGISTRATION_EXPIRY_SCAN_MS:-900000}
       LEAD_INTEGRATION_LEGACY_BEARER_ENABLED: ${LEAD_INTEGRATION_LEGACY_BEARER_ENABLED:-false}
@@ -241,7 +269,8 @@ services:
       OTZIV_APP_LOG_LEVEL: ${OTZIV_APP_LOG_LEVEL:-INFO}
       OTZIV_SPRING_LOG_LEVEL: ${OTZIV_SPRING_LOG_LEVEL:-WARN}
       OTZIV_CATALINA_LOG_LEVEL: ${OTZIV_CATALINA_LOG_LEVEL:-WARN}
-      OTZIV_SQL_SLOW_LOG_LEVEL: ${OTZIV_SQL_SLOW_LOG_LEVEL:-WARN}
+      # Hibernate emits SQL_SLOW at INFO; bind-value loggers remain hard-disabled in prod config.
+      OTZIV_SQL_SLOW_LOG_LEVEL: ${OTZIV_SQL_SLOW_LOG_LEVEL:-INFO}
       OTZIV_HIBERNATE_STATISTICS: ${OTZIV_HIBERNATE_STATISTICS:-false}
       OTZIV_HIBERNATE_STATISTICS_LOG_LEVEL: ${OTZIV_HIBERNATE_STATISTICS_LOG_LEVEL:-OFF}
       OTZIV_CABINET_CACHE_TTL: ${OTZIV_CABINET_CACHE_TTL:-PT3H}
@@ -737,7 +766,7 @@ services:
     image: ${WEB_IMAGE:?WEB_IMAGE must be an immutable release tag or digest}
     container_name: frontend
     restart: unless-stopped
-    logging: *default-logging
+    logging: *nginx-logging
     pids_limit: ${NGINX_PIDS_LIMIT:-256}
     mem_limit: ${NGINX_MEMORY_LIMIT:-512m}
     cpus: ${NGINX_CPU_LIMIT:-1.0}
@@ -747,7 +776,6 @@ services:
     volumes:
       - ./data/nginx/certs:/etc/nginx/certs:ro
       - ./data/nginx/www:/var/www/certbot
-      - ./data/nginx/logs:/var/log/nginx
     healthcheck:
       test: ["CMD-SHELL", "nginx -t"]
       interval: 30s
@@ -799,6 +827,91 @@ services:
       retries: 3
       start_period: 10s
 
+  node-exporter:
+    image: prom/node-exporter@sha256:863b62ff9f392b6f472e22b4b670ad1cabb66b3042502ebd4b2cd192733e1bce
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    user: "65534:65534"
+    logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: ${NODE_EXPORTER_PIDS_LIMIT:-128}
+    mem_limit: ${NODE_EXPORTER_MEMORY_LIMIT:-128m}
+    cpus: ${NODE_EXPORTER_CPU_LIMIT:-0.25}
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.loadavg
+      - --collector.meminfo
+      - --collector.stat
+      - --collector.time
+      - --collector.uname
+      - --collector.vmstat
+    volumes:
+      - /proc/meminfo:/host/proc/meminfo:ro
+      - /proc/stat:/host/proc/stat:ro
+      - /proc/loadavg:/host/proc/loadavg:ro
+      - /proc/vmstat:/host/proc/vmstat:ro
+      - /sys/devices/system/cpu:/host/sys/devices/system/cpu:ro
+    networks:
+      - internal_net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor@sha256:2981fb05889903af160f67c3b26066ca063229a50f956fc62c9952b0299fc9c7
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: "65534:65534"
+    pids_limit: ${CADVISOR_PIDS_LIMIT:-256}
+    mem_limit: ${CADVISOR_MEMORY_LIMIT:-256m}
+    cpus: ${CADVISOR_CPU_LIMIT:-0.5}
+    command:
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --disable_metrics=disk,diskIO,hugetlb,memory_numa,network,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    networks:
+      - internal_net
+
+  mysql-exporter:
+    image: prom/mysqld-exporter@sha256:8aa1986020c8d84e253482cd519826132b9e887233a6d2b34a8971b0edaabee7
+    profiles: ["infra-metrics"]
+    restart: unless-stopped
+    user: "65532:65532"
+    logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: ${MYSQL_EXPORTER_PIDS_LIMIT:-128}
+    mem_limit: ${MYSQL_EXPORTER_MEMORY_LIMIT:-128m}
+    cpus: ${MYSQL_EXPORTER_CPU_LIMIT:-0.25}
+    command:
+      - --config.my-cnf=/run/secrets/mysql_exporter_cnf
+      - --mysqld.address=mysql:3306
+      - --no-collect.info_schema.processlist
+      - --no-collect.perf_schema.eventsstatements
+      - --no-collect.mysql.user
+    secrets:
+      - mysql_exporter_cnf
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - internal_net
+
   prometheus:
     image: prom/prometheus@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
     container_name: prometheus
@@ -813,6 +926,7 @@ services:
       - --web.enable-lifecycle
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/-/ready"]

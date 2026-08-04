@@ -4,9 +4,11 @@ import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { OPTIONAL_AUTH_TOKEN, SKIP_AUTH_REDIRECT_ON_401, SKIP_AUTH_TOKEN } from './auth-http-context';
 import { AuthService } from './auth.service';
+import { QueryCacheService } from './query-cache.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
+  const queryCache = inject(QueryCacheService);
   const router = inject(Router, { optional: true });
   const shouldAttachToken = req.url.startsWith('/api') && !req.context.get(SKIP_AUTH_TOKEN);
   const optionalAuth = req.context.get(OPTIONAL_AUTH_TOKEN);
@@ -35,6 +37,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }));
     }),
     catchError((error) => {
+      if (error instanceof HttpErrorResponse) {
+        queryCache.clearForSecurityStatus(error.status, error);
+      }
       if (optionalAuth && optionalTokenAttached && isUnauthorized(error)) {
         // The capability carried by the URL remains valid independently of a
         // stale/revoked login. Retry once without Authorization and let the

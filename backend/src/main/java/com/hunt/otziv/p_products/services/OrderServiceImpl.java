@@ -386,6 +386,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public List<Long> findActionableOrderIdsByWorkerAndStatuses(Worker worker, Set<String> statuses) {
+        return orderStatisticsService.findActionableOrderIdsByWorkerAndStatuses(worker, statuses);
+    }
+
+    @Override
     public Map<String, Integer> countActionableOrdersByStatusToWorkerChangedOnOrBefore(
             Worker worker,
             Set<String> statuses,

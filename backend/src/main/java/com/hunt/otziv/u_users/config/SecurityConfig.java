@@ -190,6 +190,7 @@ public class SecurityConfig {
 
     private void configureApiAuthorization(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
         auth.requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll();
+        auth.requestMatchers(HttpMethod.POST, "/api/client-performance").permitAll();
         auth.requestMatchers("/logs", "/logs/**", "/ws/logs").hasAnyRole("ADMIN", "OWNER");
         auth.requestMatchers("/api/auth", "/api/auth/**").permitAll();
         auth.requestMatchers(HttpMethod.GET, "/api/mobile-update", "/api/mobile-update/**").permitAll();

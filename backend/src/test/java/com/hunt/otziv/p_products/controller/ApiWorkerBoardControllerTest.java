@@ -48,6 +48,7 @@ import com.hunt.otziv.worker_activity.dto.WorkerCredentialPreparationResponse;
 import com.hunt.otziv.worker_activity.service.WorkerActivityService;
 import com.hunt.otziv.worker_activity.model.WorkerCredentialPreparationScope;
 import com.hunt.otziv.worker_activity.service.WorkerCredentialPreparationService;
+import com.hunt.otziv.worker_performance.dto.DailyWorkProgressResponse;
 import com.hunt.otziv.worker_performance.service.StaffDailyProgressService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
@@ -240,9 +241,19 @@ class ApiWorkerBoardControllerTest {
         lenient().when(publicationSessionService.currentState(any(Worker.class))).thenReturn(
                 WorkerPublicationSessionService.SessionState.disabled()
         );
+        lenient().when(publicationSessionService.evaluateEntryReadOnly(any(Worker.class))).thenReturn(
+                WorkerPublicationSessionService.SessionDecision.allowed(
+                        WorkerPublicationSessionService.SessionState.disabled()
+                )
+        );
+        lenient().when(publicationSessionService.currentStateReadOnly(any(Worker.class))).thenReturn(
+                WorkerPublicationSessionService.SessionState.disabled()
+        );
         lenient().when(credentialPreparationService.blockUntilReady(any(), any(), any(), any(), anyInt()))
                 .thenReturn(Optional.empty());
         lenient().when(orderService.countActionableOrdersByStatusToWorker(worker)).thenReturn(Map.of());
+        lenient().when(orderService.findActionableOrderIdsByWorkerAndStatuses(eq(worker), anySet()))
+                .thenReturn(List.of());
         lenient().when(orderService.countOrdersByStatusToWorker(worker)).thenReturn(Map.of());
         lenient().when(orderService.countActionableOrdersByStatusToWorkerChangedOnOrBefore(
                 eq(worker),
@@ -258,7 +269,7 @@ class ApiWorkerBoardControllerTest {
         )).thenReturn(Map.of());
         lenient().when(badReviewTaskService.countDueTasksToWorker(eq(worker), any(LocalDate.class))).thenReturn(0);
         lenient().when(reviewRecoveryTaskService.countDueTasksToWorker(eq(worker), any(LocalDate.class))).thenReturn(0);
-        lenient().when(metricSnapshotService.deltas(
+        lenient().when(metricSnapshotService.deltasReadOnly(
                 eq(principal),
                 eq(UserMetricSnapshotService.PAGE_WORKER),
                 anyList()
@@ -605,9 +616,6 @@ class ApiWorkerBoardControllerTest {
 
     @Test
     void workerCanOpenNagulWhenNewAndCorrectionHaveOrders() {
-        when(orderService.countActionableOrdersByStatusToWorker(worker))
-                .thenReturn(Map.of("Новый", 3, "Коррекция", 2));
-
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("nagul");
 
         assertEquals("nagul", response.section());
@@ -625,8 +633,6 @@ class ApiWorkerBoardControllerTest {
 
     @Test
     void workerCanOpenBadTasksWhenEarlierStepsHaveWork() {
-        when(orderService.countActionableOrdersByStatusToWorker(worker))
-                .thenReturn(Map.of("Новый", 3, "Коррекция", 2));
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("bad");
@@ -647,8 +653,6 @@ class ApiWorkerBoardControllerTest {
 
     @Test
     void workerCanOpenRecoveryTasksBeforePublication() {
-        when(orderService.countActionableOrdersByStatusToWorker(worker))
-                .thenReturn(Map.of("Новый", 3, "Коррекция", 2));
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("recovery");
@@ -669,9 +673,6 @@ class ApiWorkerBoardControllerTest {
 
     @Test
     void recoveryTaskKeepsCompanyAndCityWhenReviewDtoFallsBackAfterBotChange() {
-        when(orderService.countActionableOrdersByStatusToWorker(worker))
-                .thenReturn(Map.of("Новый", 3, "Коррекция", 2));
-
         City city = new City();
         city.setTitle("Иркутск");
         Company company = new Company();
@@ -867,16 +868,16 @@ class ApiWorkerBoardControllerTest {
                 anySet(),
                 any(LocalDate.class)
         )).thenReturn(Map.of("Коррекция", 1));
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, true)).thenReturn(true);
-
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
         assertEquals("new", response.section());
         assertTrue(response.warning());
         assertTrue(response.message().contains("без изменений"));
         assertTrue(response.message().contains("ждут клиента"));
+        assertTrue(response.flowSyncRequired());
         verify(orderBoardQueryService).getAllOrderDTOAndKeywordByWorker(worker, "", "Новый", 0, 10, "desc");
         verify(reviewService, never()).hasActiveNagulReviews(principal);
+        verify(workerFlowLockService, never()).syncPublicationLock(anyString(), any(), anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -888,8 +889,6 @@ class ApiWorkerBoardControllerTest {
                 anySet(),
                 any(LocalDate.class)
         )).thenReturn(Map.of("Коррекция", 1));
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, true)).thenReturn(true);
-
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
         assertEquals("correct", response.section());
@@ -907,11 +906,6 @@ class ApiWorkerBoardControllerTest {
                 .thenReturn(1);
         when(reviewRecoveryTaskService.countDueTasksToWorker(eq(worker), eq(LocalDate.now().minusDays(3))))
                 .thenReturn(1);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false))
-                .thenReturn(false);
-        when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, true))
-                .thenReturn(true);
-
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
         assertEquals("recovery", response.section());
@@ -937,11 +931,6 @@ class ApiWorkerBoardControllerTest {
                 .thenReturn(1);
         when(badReviewTaskService.countDueTasksToWorker(eq(worker), eq(LocalDate.now().minusDays(3))))
                 .thenReturn(1);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false))
-                .thenReturn(false);
-        when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, true))
-                .thenReturn(true);
-
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
         assertEquals("bad", response.section());
@@ -967,7 +956,7 @@ class ApiWorkerBoardControllerTest {
                 .thenReturn(1);
         when(badReviewTaskService.countDueTasksToWorker(eq(worker), eq(LocalDate.now().minusDays(3))))
                 .thenReturn(1);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false))
+        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false, List.of()))
                 .thenReturn(false);
         when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, true))
                 .thenReturn(true);
@@ -1018,7 +1007,7 @@ class ApiWorkerBoardControllerTest {
                 .thenReturn(0);
         when(reviewRecoveryTaskService.countDueTasksToWorker(eq(worker), eq(LocalDate.now().minusDays(3))))
                 .thenReturn(0);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false))
+        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false, List.of()))
                 .thenReturn(false);
         when(workerFlowLockService.syncPublicationLock("worker:88:special-tasks", 88L, true, false))
                 .thenReturn(false);
@@ -1034,8 +1023,6 @@ class ApiWorkerBoardControllerTest {
     void correctionMetricIncludesOrderWaitingForClient() {
         when(orderService.countOrdersByStatusToWorker(worker))
                 .thenReturn(Map.of("Коррекция", 1));
-        when(orderService.countActionableOrdersByStatusToWorker(worker))
-                .thenReturn(Map.of());
 
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("correct");
 
@@ -1045,6 +1032,8 @@ class ApiWorkerBoardControllerTest {
                 .orElseThrow();
         assertEquals(1, correction.value());
         verify(orderService).countOrdersByStatusToWorker(worker);
+        verify(orderService, never()).countActionableOrdersByStatusToWorker(worker);
+        verify(orderService).countOrdersByWorkerAndStatus(worker, "Оплачено");
     }
 
     @Test
@@ -1356,13 +1345,21 @@ class ApiWorkerBoardControllerTest {
                 anySet(),
                 any(LocalDate.class)
         )).thenReturn(Map.of("Коррекция", 1));
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, true)).thenReturn(true);
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, false)).thenReturn(true);
+        when(orderService.findActionableOrderIdsByWorkerAndStatuses(eq(worker), anySet()))
+                .thenReturn(List.of(15L));
+        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, true, List.of(15L)))
+                .thenReturn(true);
+        when(workerFlowLockService.isPublicationLocked("worker:88")).thenReturn(true);
 
         ApiWorkerBoardController.WorkerBoardResponse firstResponse = getBoard("publish");
 
         assertEquals("correct", firstResponse.section());
         assertTrue(firstResponse.warning());
+        assertTrue(firstResponse.flowSyncRequired());
+
+        // Client follows the side-effect-free GET contract with the explicit
+        // fire-and-forget command while the stale evidence is still present.
+        controller.synchronizeFlowState(principal, workerAuth);
 
         when(orderService.countActionableOrdersByStatusToWorkerChangedOnOrBefore(
                 eq(worker),
@@ -1374,10 +1371,10 @@ class ApiWorkerBoardControllerTest {
 
         assertEquals("correct", secondResponse.section());
         assertTrue(secondResponse.warning());
+        assertTrue(secondResponse.flowSyncRequired());
 
         when(orderService.countActionableOrdersByStatusToWorker(worker))
                 .thenReturn(Map.of());
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false)).thenReturn(false);
 
         ApiWorkerBoardController.WorkerBoardResponse thirdResponse = getBoard("publish");
 
@@ -1386,7 +1383,7 @@ class ApiWorkerBoardControllerTest {
     }
 
     @Test
-    void workerPublicationLockClearsAfterAnyBoardLoadSeesEmptyNewAndCorrection() {
+    void explicitFlowStateCommandClearsStickyLockAfterFlowBecomesEmpty() {
         when(orderService.countActionableOrdersByStatusToWorker(worker))
                 .thenReturn(Map.of("Коррекция", 1));
         when(orderService.countActionableOrdersByStatusToWorkerChangedOnOrBefore(
@@ -1394,7 +1391,6 @@ class ApiWorkerBoardControllerTest {
                 anySet(),
                 any(LocalDate.class)
         )).thenReturn(Map.of("Коррекция", 1));
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, true)).thenReturn(true);
 
         assertEquals("correct", getBoard("publish").section());
 
@@ -1406,11 +1402,13 @@ class ApiWorkerBoardControllerTest {
                 any(LocalDate.class)
         )).thenReturn(Map.of());
 
-        getBoard("current");
+        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, false, false, List.of()))
+                .thenReturn(false);
+        controller.synchronizeFlowState(principal, workerAuth);
 
         when(orderService.countActionableOrdersByStatusToWorker(worker))
                 .thenReturn(Map.of("Новый", 1));
-        when(workerFlowLockService.syncPublicationLock("worker:88", 88L, true, false)).thenReturn(false);
+        when(workerFlowLockService.isPublicationLocked("worker:88")).thenReturn(false);
 
         ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
@@ -1455,14 +1453,19 @@ class ApiWorkerBoardControllerTest {
 
     @Test
     void workerBoardReadsPreparedProgressSnapshotWithoutRebuildingLifecycle() {
+        DailyWorkProgressResponse progress = DailyWorkProgressResponse
+                .hidden("WORKER", LocalDate.now())
+                .withUpdating(true);
         when(staffDailyProgressService.progressEnabled()).thenReturn(true);
         when(staffDailyProgressService.workerProgressSnapshotByWorkers(
                 eq(List.of(worker)),
                 any(LocalDate.class)
-        )).thenReturn(Map.of());
+        )).thenReturn(Map.of(88L, progress));
 
-        getBoard("publish");
+        ApiWorkerBoardController.WorkerBoardResponse response = getBoard("publish");
 
+        assertEquals(progress, response.dailyProgress());
+        assertTrue(response.dailyProgress().updating());
         verify(staffDailyProgressService).workerProgressSnapshotByWorkers(
                 eq(List.of(worker)),
                 any(LocalDate.class)
@@ -1471,6 +1474,7 @@ class ApiWorkerBoardControllerTest {
                 anyList(),
                 any(LocalDate.class)
         );
+        verify(orderService).countActionableOrdersByStatusToWorker(worker);
     }
 
     @Test

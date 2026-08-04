@@ -90,9 +90,9 @@ class StaffDailyProgressServiceTest {
                         5, 7, 0, 0, 71, false, false, null, null
                 )), false));
         StaffDailyProgressService localService = new StaffDailyProgressService(localJdbc, settings, workload);
-        Worker worker = Worker.builder().id(7L).build();
-
-        DailyWorkProgressResponse progress = localService.aggregateWorkerProgressSnapshot(List.of(worker), date);
+        DailyWorkProgressResponse progress = localService
+                .workerProgressSnapshotByWorkerIds(List.of(7L, 7L), date)
+                .get(7L);
 
         assertEquals(5, progress.completed());
         assertEquals(2, progress.active());
@@ -104,6 +104,118 @@ class StaffDailyProgressServiceTest {
         assertTrue(sql.getValue().contains("FROM worker_daily_performance"));
         verify(localJdbc, never()).update(anyString(), any(MapSqlParameterSource.class));
         verify(localJdbc, never()).batchUpdate(anyString(), any(SqlParameterSource[].class));
+    }
+
+    @Test
+    void missingBoardSnapshotIsHiddenAndUpdatingInsteadOfFalseHundredPercent() {
+        NamedParameterJdbcTemplate localJdbc = mock(NamedParameterJdbcTemplate.class);
+        AppSettingService settings = mock(AppSettingService.class);
+        LocalDate date = LocalDate.now(java.time.ZoneId.of("Asia/Irkutsk"));
+        when(settings.getBoolean(AppSettingService.WORKER_PROGRESS_ENABLED, true)).thenReturn(true);
+        when(localJdbc.queryForList(anyString(), any(MapSqlParameterSource.class))).thenReturn(List.of());
+        StaffDailyProgressService localService = new StaffDailyProgressService(
+                localJdbc,
+                settings,
+                mock(WorkloadShadowProgressReadService.class)
+        );
+
+        DailyWorkProgressResponse progress = localService
+                .workerProgressSnapshotByWorkerIds(List.of(7L), date)
+                .get(7L);
+
+        assertFalse(progress.visible());
+        assertTrue(progress.updating());
+        assertEquals(0, progress.percent());
+        assertFalse(progress.checked());
+        assertFalse(progress.reached100());
+    }
+
+    @Test
+    void currentWorkloadProjectionProvidesFastFallbackUntilDailyRowExists() {
+        NamedParameterJdbcTemplate localJdbc = mock(NamedParameterJdbcTemplate.class);
+        AppSettingService settings = mock(AppSettingService.class);
+        WorkloadShadowProgressReadService workload = mock(WorkloadShadowProgressReadService.class);
+        LocalDate date = LocalDate.now(java.time.ZoneId.of("Asia/Irkutsk"));
+        when(settings.getBoolean(AppSettingService.WORKER_PROGRESS_ENABLED, true)).thenReturn(true);
+        when(settings.getBoolean("workload.shadow.observation-enabled", true)).thenReturn(true);
+        when(localJdbc.queryForList(anyString(), any(MapSqlParameterSource.class))).thenReturn(List.of());
+        when(workload.findCurrentProgressWithState(eq(List.of(7L)), eq(date)))
+                .thenReturn(new CurrentProgress(Map.of(7L, new Progress(
+                        4, 5, 0, 0, 80, false, false, null, null
+                )), false));
+        StaffDailyProgressService localService = new StaffDailyProgressService(localJdbc, settings, workload);
+
+        DailyWorkProgressResponse progress = localService
+                .workerProgressSnapshotByWorkerIds(List.of(7L), date)
+                .get(7L);
+
+        assertTrue(progress.visible());
+        assertFalse(progress.updating());
+        assertEquals(4, progress.completed());
+        assertEquals(5, progress.total());
+        assertEquals(80, progress.percent());
+        verify(localJdbc, never()).update(anyString(), any(MapSqlParameterSource.class));
+    }
+
+    @Test
+    void missingHistoricalSnapshotIsHiddenWithoutEndlessUpdatingState() {
+        NamedParameterJdbcTemplate localJdbc = mock(NamedParameterJdbcTemplate.class);
+        AppSettingService settings = mock(AppSettingService.class);
+        LocalDate date = LocalDate.now(java.time.ZoneId.of("Asia/Irkutsk")).minusDays(2);
+        when(settings.getBoolean(AppSettingService.WORKER_PROGRESS_ENABLED, true)).thenReturn(true);
+        when(localJdbc.queryForList(anyString(), any(MapSqlParameterSource.class))).thenReturn(List.of());
+        StaffDailyProgressService localService = new StaffDailyProgressService(
+                localJdbc,
+                settings,
+                mock(WorkloadShadowProgressReadService.class)
+        );
+
+        DailyWorkProgressResponse progress = localService
+                .workerProgressSnapshotByWorkerIds(List.of(7L), date)
+                .get(7L);
+
+        assertFalse(progress.visible());
+        assertFalse(progress.updating());
+        assertEquals(0, progress.percent());
+    }
+
+    @Test
+    void teamSnapshotRemainsUpdatingWhenOneWorkerSnapshotIsMissing() {
+        LocalDate date = LocalDate.of(2026, 7, 4);
+        DailyWorkProgressResponse complete = progress(2, 0, true);
+        DailyWorkProgressResponse missing = DailyWorkProgressResponse
+                .hidden("WORKER", date)
+                .withUpdating(true);
+
+        DailyWorkProgressResponse team = service.aggregateTeamProgressResponses(
+                List.of(complete, missing),
+                List.of(1L, 2L),
+                date,
+                "WORKER_TEAM"
+        );
+
+        assertTrue(team.visible());
+        assertTrue(team.updating());
+    }
+
+    @Test
+    void teamSnapshotIsHiddenAndUpdatingWhenEveryWorkerSnapshotIsMissing() {
+        LocalDate date = LocalDate.of(2026, 7, 4);
+        DailyWorkProgressResponse missing = DailyWorkProgressResponse
+                .hidden("WORKER", date)
+                .withUpdating(true);
+
+        DailyWorkProgressResponse team = service.aggregateTeamProgressResponses(
+                List.of(missing, missing),
+                List.of(1L, 2L),
+                date,
+                "WORKER_TEAM"
+        );
+
+        assertFalse(team.visible());
+        assertTrue(team.updating());
+        assertEquals(0, team.percent());
+        assertFalse(team.reached100());
     }
 
     @Test

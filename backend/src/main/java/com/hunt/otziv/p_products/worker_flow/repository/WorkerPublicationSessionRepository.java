@@ -13,6 +13,8 @@ import java.util.Optional;
 
 public interface WorkerPublicationSessionRepository extends JpaRepository<WorkerPublicationSession, Long> {
 
+    Optional<WorkerPublicationSession> findByWorkerId(Long workerId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT session FROM WorkerPublicationSession session WHERE session.workerId = :workerId")
     Optional<WorkerPublicationSession> findByWorkerIdForUpdate(@Param("workerId") Long workerId);

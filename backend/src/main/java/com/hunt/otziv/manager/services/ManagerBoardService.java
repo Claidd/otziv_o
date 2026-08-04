@@ -9,6 +9,7 @@ import com.hunt.otziv.client_messages.model.ScheduledMessageStateStatus;
 import com.hunt.otziv.client_messages.service.ClientMessageOrderStatusService;
 import com.hunt.otziv.common_billing.model.CommonInvoiceStatus;
 import com.hunt.otziv.common_billing.service.CommonBillingService;
+import com.hunt.otziv.config.metrics.PerformanceMetrics;
 import com.hunt.otziv.l_lead.promo.PromoButtonCatalog;
 import com.hunt.otziv.l_lead.services.serv.PromoTextService;
 import com.hunt.otziv.manager.dto.api.ManagerBoardResponse;
@@ -102,6 +103,13 @@ public class ManagerBoardService {
             CommonInvoiceStatus.BAN
     );
     private static final Duration METRICS_CACHE_TTL = Duration.ofSeconds(15);
+    private static final String MANAGER_BOARD_COMPONENT = "manager.board";
+    private static final String MANAGER_BOARD_SCOPE_SEGMENT = "scope";
+    private static final String MANAGER_BOARD_COMPANIES_SEGMENT = "companies";
+    private static final String MANAGER_BOARD_ORDERS_SEGMENT = "orders";
+    private static final String MANAGER_BOARD_ENRICHMENT_SEGMENT = "enrichment";
+    private static final String MANAGER_BOARD_METRICS_SEGMENT = "metrics";
+    private static final String MANAGER_BOARD_PROGRESS_SEGMENT = "progress_snapshot";
 
     private final CompanyService companyService;
     private final OrderService orderService;
@@ -118,6 +126,7 @@ public class ManagerBoardService {
     private final CommonBillingService commonBillingService;
     private final ClientMessageOrderStatusService clientMessageOrderStatusService;
     private final StaffDailyProgressService staffDailyProgressService;
+    private final PerformanceMetrics performanceMetrics;
     private final Cache<MetricsCacheKey, List<ManagerMetricResponse>> metricsCache = Caffeine.newBuilder()
             .maximumSize(2_000)
             .expireAfterWrite(METRICS_CACHE_TTL)
@@ -168,18 +177,51 @@ public class ManagerBoardService {
         int safePageNumber = Math.max(pageNumber, 0);
         int safePageSize = Math.max(1, Math.min(pageSize, MAX_PAGE_SIZE));
         String trimmedKeyword = keyword == null ? "" : keyword.trim();
-        Manager managerFilter = resolveManagerFilter(managerId, principal, authentication);
+        Manager managerFilter = performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_SCOPE_SEGMENT,
+                () -> resolveManagerFilter(managerId, principal, authentication)
+        );
         boolean managerControlOverdue = CONTROL_MANAGER_OVERDUE.equalsIgnoreCase(control == null ? "" : control.trim());
 
-        Page<CompanyListDTO> companies = SECTION_COMPANIES.equals(normalizedSection)
-                ? loadCompanies(principal, authentication, trimmedKeyword, normalizedStatus, safePageNumber, safePageSize, normalizedSortDirection)
-                : emptyCompanyPage(safePageNumber, safePageSize);
+        Page<CompanyListDTO> companies = performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_COMPANIES_SEGMENT,
+                () -> SECTION_COMPANIES.equals(normalizedSection)
+                        ? loadCompanies(principal, authentication, trimmedKeyword, normalizedStatus, safePageNumber, safePageSize, normalizedSortDirection)
+                        : emptyCompanyPage(safePageNumber, safePageSize)
+        );
 
-        Page<OrderDTOList> orders = SECTION_ORDERS.equals(normalizedSection)
-                ? loadOrders(principal, authentication, trimmedKeyword, normalizedStatus, safePageNumber, safePageSize, companyId, managerFilter, managerControlOverdue, normalizedSortDirection)
-                : emptyOrderPage(safePageNumber, safePageSize);
-        badReviewTaskService.enrichOrderList(orders.getContent());
-        clientMessageOrderStatusService.enrichOrderList(orders.getContent());
+        Page<OrderDTOList> orders = performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_ORDERS_SEGMENT,
+                () -> SECTION_ORDERS.equals(normalizedSection)
+                        ? loadOrders(principal, authentication, trimmedKeyword, normalizedStatus, safePageNumber, safePageSize, companyId, managerFilter, managerControlOverdue, normalizedSortDirection)
+                        : emptyOrderPage(safePageNumber, safePageSize)
+        );
+        performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_ENRICHMENT_SEGMENT,
+                () -> {
+                    List<OrderDTOList> ordinaryCards = orders.getContent().stream()
+                            .filter(Objects::nonNull)
+                            .filter(card -> !card.isCommonInvoice())
+                            .toList();
+                    badReviewTaskService.enrichOrderList(ordinaryCards);
+                    clientMessageOrderStatusService.enrichOrderListReadOnly(ordinaryCards);
+                    return Boolean.TRUE;
+                }
+        );
+        List<ManagerMetricResponse> metrics = performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_METRICS_SEGMENT,
+                () -> buildMetrics(principal, authentication, managerFilter, managerControlOverdue)
+        );
+        DailyWorkProgressResponse dailyProgress = performanceMetrics.recordSegment(
+                MANAGER_BOARD_COMPONENT,
+                MANAGER_BOARD_PROGRESS_SEGMENT,
+                () -> managerDailyProgress(principal, authentication, managerFilter)
+        );
 
         return new ManagerBoardResponse(
                 normalizedSection,
@@ -188,12 +230,12 @@ public class ManagerBoardService {
                 toPageResponse(orders),
                 ManagerBoardStatusCatalog.companyStatuses(),
                 ManagerBoardStatusCatalog.orderStatuses(),
-                buildMetrics(principal, authentication, managerFilter, managerControlOverdue),
+                metrics,
                 promoTextService.getPromoTextsForManager(
                         resolvePromoManagerId(principal, authentication),
                         promoSectionCode(normalizedSection)
                 ),
-                managerDailyProgress(principal, authentication, managerFilter)
+                dailyProgress
         );
     }
 
@@ -400,18 +442,26 @@ public class ManagerBoardService {
             Manager managerFilter,
             boolean managerControlOverdue
     ) {
+        Set<Long> visibleManagerIds = filteredVisibleManagerIds(principal, authentication, managerFilter);
         MetricsCacheKey cacheKey = metricsCacheKey(
                 principal,
                 authentication,
                 managerFilter,
-                managerControlOverdue
+                managerControlOverdue,
+                visibilityFingerprint(visibleManagerIds)
         );
         List<ManagerMetricResponse> metrics = metricsCache.get(
                 cacheKey,
-                ignored -> buildMetricValues(principal, authentication, managerFilter, managerControlOverdue)
+                ignored -> buildMetricValues(
+                        principal,
+                        authentication,
+                        managerFilter,
+                        managerControlOverdue,
+                        visibleManagerIds
+                )
         );
 
-        Map<String, Integer> deltas = metricSnapshotService.deltas(
+        Map<String, Integer> deltas = metricSnapshotService.deltasReadOnly(
                 principal,
                 UserMetricSnapshotService.PAGE_MANAGER,
                 metrics.stream()
@@ -435,13 +485,14 @@ public class ManagerBoardService {
             Principal principal,
             Authentication authentication,
             Manager managerFilter,
-            boolean managerControlOverdue
+            boolean managerControlOverdue,
+            Set<Long> visibleManagerIds
     ) {
         List<ManagerMetricResponse> metrics = new ArrayList<>();
         Map<String, Integer> companyCounts = countCompanyMetrics(principal, authentication);
         Map<String, Integer> orderCounts = managerControlOverdue && managerFilter != null
                 ? countManagerControlOverdueMetrics(managerFilter)
-                : countOrderMetrics(principal, authentication, managerFilter);
+                : countOrderMetrics(principal, authentication, managerFilter, visibleManagerIds);
 
         metrics.add(companyMetric(companyCounts, "Новые", "Новая", "fiber_new", "yellow"));
         metrics.add(companyMetric(companyCounts, "В работе", "В работе", "badge", "green"));
@@ -472,7 +523,8 @@ public class ManagerBoardService {
             Principal principal,
             Authentication authentication,
             Manager managerFilter,
-            boolean managerControlOverdue
+            boolean managerControlOverdue,
+            String visibilityFingerprint
     ) {
         String principalName = principal == null || principal.getName() == null
                 ? ""
@@ -487,8 +539,20 @@ public class ManagerBoardService {
                 principalName,
                 authorities,
                 managerFilter == null ? null : managerFilter.getId(),
-                managerControlOverdue
+                managerControlOverdue,
+                visibilityFingerprint
         );
+    }
+
+    private String visibilityFingerprint(Set<Long> visibleManagerIds) {
+        if (visibleManagerIds == null) {
+            return "ALL";
+        }
+        return visibleManagerIds.stream()
+                .filter(Objects::nonNull)
+                .sorted()
+                .map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(",", "IDS:", ""));
     }
 
     private ManagerMetricResponse companyMetric(
@@ -557,7 +621,12 @@ public class ManagerBoardService {
         return companyService.countCompaniesByStatusToManager(resolveManager(principal));
     }
 
-    private Map<String, Integer> countOrderMetrics(Principal principal, Authentication authentication, Manager managerFilter) {
+    private Map<String, Integer> countOrderMetrics(
+            Principal principal,
+            Authentication authentication,
+            Manager managerFilter,
+            Set<Long> visibleManagerIds
+    ) {
         Map<String, Integer> counts;
         if (managerFilter != null) {
             counts = orderService.countOrdersByStatusToManager(managerFilter);
@@ -569,7 +638,6 @@ public class ManagerBoardService {
             counts = orderService.countOrdersByStatusToManager(resolveManager(principal));
         }
 
-        Set<Long> visibleManagerIds = filteredVisibleManagerIds(principal, authentication, managerFilter);
         CommonBillingService.ManagerBoardMetrics commonMetrics = commonBillingService.managerBoardMetrics(
                 visibleManagerIds
         );
@@ -744,7 +812,8 @@ public class ManagerBoardService {
             String principalName,
             String authorities,
             Long managerId,
-            boolean managerControlOverdue
+            boolean managerControlOverdue,
+            String visibilityFingerprint
     ) {
     }
 

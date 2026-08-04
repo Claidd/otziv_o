@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.hunt.otziv.config.metrics.PerformanceMetrics;
 import com.hunt.otziv.manager_control.dto.ManagerControlConcreteItemResponse;
 import com.hunt.otziv.manager_control.dto.ManagerControlItemActionRequest;
+import com.hunt.otziv.manager_control.service.ManagerControlRefreshService;
 import com.hunt.otziv.manager_control.service.ManagerControlService;
 import com.hunt.otziv.manager_control.service.ManagerQueueStateService;
 import com.hunt.otziv.manager_daily_summary.dto.SiteActivityRequest;
@@ -29,6 +30,7 @@ import org.springframework.security.core.Authentication;
 class ApiManagerControlControllerActivityTest {
 
     @Mock private ManagerControlService managerControlService;
+    @Mock private ManagerControlRefreshService managerControlRefreshService;
     @Mock private ManagerQueueStateService queueStateService;
     @Mock private ManagerSiteActivityService managerSiteActivityService;
 
@@ -40,6 +42,7 @@ class ApiManagerControlControllerActivityTest {
     void setUp() {
         controller = new ApiManagerControlController(
                 managerControlService,
+                managerControlRefreshService,
                 new PerformanceMetrics(new SimpleMeterRegistry()),
                 queueStateService,
                 managerSiteActivityService

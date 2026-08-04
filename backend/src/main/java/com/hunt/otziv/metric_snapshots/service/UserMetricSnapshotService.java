@@ -32,6 +32,28 @@ public class UserMetricSnapshotService {
 
     @Transactional
     public Map<String, Integer> deltas(Principal principal, String pageCode, List<MetricValue> metrics) {
+        return deltas(principal, pageCode, metrics, true);
+    }
+
+    /**
+     * Computes board badges without creating baseline rows. Baselines are
+     * durable user intent and are written only by the explicit /seen command.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Integer> deltasReadOnly(
+            Principal principal,
+            String pageCode,
+            List<MetricValue> metrics
+    ) {
+        return deltas(principal, pageCode, metrics, false);
+    }
+
+    private Map<String, Integer> deltas(
+            Principal principal,
+            String pageCode,
+            List<MetricValue> metrics,
+            boolean createMissingBaselines
+    ) {
         if (metrics == null || metrics.isEmpty()) {
             return Map.of();
         }
@@ -57,7 +79,9 @@ public class UserMetricSnapshotService {
             UserMetricSnapshot snapshot = snapshots.get(key);
 
             if (snapshot == null) {
-                snapshotRepository.insertBaselineIfAbsent(user.getId(), page, section, status, value, now);
+                if (createMissingBaselines) {
+                    snapshotRepository.insertBaselineIfAbsent(user.getId(), page, section, status, value, now);
+                }
                 deltas.put(key, 0);
                 continue;
             }

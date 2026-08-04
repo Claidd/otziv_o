@@ -92,6 +92,8 @@ public interface OrderService {
 
     Map<String, Integer> countActionableOrdersByStatusToWorker(Worker worker);
 
+    List<Long> findActionableOrderIdsByWorkerAndStatuses(Worker worker, Set<String> statuses);
+
     Map<String, Integer> countActionableOrdersByStatusToWorkerChangedOnOrBefore(
             Worker worker,
             Set<String> statuses,

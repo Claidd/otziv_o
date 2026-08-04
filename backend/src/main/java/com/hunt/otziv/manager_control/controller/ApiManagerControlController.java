@@ -9,8 +9,11 @@ import com.hunt.otziv.manager_control.dto.ManagerControlClientReplySuggestionRes
 import com.hunt.otziv.manager_control.dto.ManagerControlConcreteItemResponse;
 import com.hunt.otziv.manager_control.dto.ManagerControlItemActionRequest;
 import com.hunt.otziv.manager_control.dto.ManagerControlManagerDetailResponse;
+import com.hunt.otziv.manager_control.dto.ManagerControlRefreshRequest;
+import com.hunt.otziv.manager_control.dto.ManagerControlRefreshResponse;
 import com.hunt.otziv.manager_control.dto.ManagerControlStageRequest;
 import com.hunt.otziv.manager_control.dto.ManagerControlSummaryResponse;
+import com.hunt.otziv.manager_control.service.ManagerControlRefreshService;
 import com.hunt.otziv.manager_control.service.ManagerControlService;
 import com.hunt.otziv.manager_control.service.ManagerQueueStateService;
 import com.hunt.otziv.manager_control.dto.ManagerQueueStateResponse;
@@ -19,6 +22,7 @@ import com.hunt.otziv.manager_daily_summary.service.ManagerSiteActivityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +38,7 @@ import java.security.Principal;
 public class ApiManagerControlController {
 
     private final ManagerControlService managerControlService;
+    private final ManagerControlRefreshService managerControlRefreshService;
     private final PerformanceMetrics performanceMetrics;
     private final ManagerQueueStateService queueStateService;
     private final ManagerSiteActivityService managerSiteActivityService;
@@ -65,6 +70,33 @@ public class ApiManagerControlController {
         return performanceMetrics.recordEndpoint(
                 "admin.manager-control.today-sync",
                 () -> managerControlService.syncToday(principal, authentication)
+        );
+    }
+
+    @PostMapping("/refreshes")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'MANAGER')")
+    public ResponseEntity<ManagerControlRefreshResponse> requestRefresh(
+            @RequestBody(required = false) ManagerControlRefreshRequest request,
+            Principal principal,
+            Authentication authentication
+    ) {
+        ManagerControlRefreshResponse response = performanceMetrics.recordEndpoint(
+                "admin.manager-control.refresh-request",
+                () -> managerControlRefreshService.submit(request, principal, authentication)
+        );
+        return ResponseEntity.accepted().body(response);
+    }
+
+    @GetMapping("/refreshes/{jobId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'MANAGER')")
+    public ManagerControlRefreshResponse refreshStatus(
+            @PathVariable String jobId,
+            Principal principal,
+            Authentication authentication
+    ) {
+        return performanceMetrics.recordEndpoint(
+                "admin.manager-control.refresh-status",
+                () -> managerControlRefreshService.status(jobId, principal, authentication)
         );
     }
 

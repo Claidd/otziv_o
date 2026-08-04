@@ -15,7 +15,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "refresh": "10s",
   "time": {
     "from": "now-30m",
@@ -55,9 +55,9 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(http_server_requests_seconds_count, uri)",
+        "definition": "label_values(http_server_requests_seconds_count{uri!~\"/actuator.*\"}, uri)",
         "query": {
-          "query": "label_values(http_server_requests_seconds_count, uri)",
+          "query": "label_values(http_server_requests_seconds_count{uri!~\"/actuator.*\"}, uri)",
           "refId": "HttpUriVariable"
         },
         "refresh": 2,
@@ -70,6 +70,36 @@
           "text": "Все",
           "value": "$__all"
         }
+      },
+      {
+        "name": "min_samples",
+        "label": "Мин. выборка для квантилей",
+        "type": "custom",
+        "query": "5,20,100",
+        "options": [
+          {
+            "selected": false,
+            "text": "5",
+            "value": "5"
+          },
+          {
+            "selected": true,
+            "text": "20",
+            "value": "20"
+          },
+          {
+            "selected": false,
+            "text": "100",
+            "value": "100"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "20",
+          "value": "20"
+        },
+        "multi": false,
+        "includeAll": false
       }
     ]
   },
@@ -261,7 +291,7 @@
           },
           "targets": [
             {
-              "expr": "max(histogram_quantile(0.95, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)))",
+              "expr": "max(histogram_quantile(0.95, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__rate_interval])) by (endpoint) >= $min_samples)",
               "refId": "A"
             }
           ],
@@ -320,7 +350,7 @@
           },
           "targets": [
             {
-              "expr": "max(histogram_quantile(0.99, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)))",
+              "expr": "max(histogram_quantile(0.99, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__rate_interval])) by (endpoint) >= $min_samples)",
               "refId": "A"
             }
           ],
@@ -388,13 +418,14 @@
           "id": 6,
           "type": "timeseries",
           "title": "P95 задержки по разделам",
+          "description": "Источник: custom timer otziv.endpoint.duration (только явно инструментированные controller-операции). Квантиль скрывается, пока в $__rate_interval меньше $min_samples наблюдений.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.95, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)) and on(endpoint) sum(rate(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__rate_interval])) by (endpoint) > 0",
+              "expr": "histogram_quantile(0.95, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__rate_interval])) by (endpoint) >= $min_samples",
               "legendFormat": "{{endpoint}}",
               "refId": "A"
             }
@@ -439,13 +470,14 @@
           "id": 7,
           "type": "timeseries",
           "title": "P99 задержки по разделам",
+          "description": "Источник: custom timer otziv.endpoint.duration (только явно инструментированные controller-операции). Квантиль скрывается, пока в $__rate_interval меньше $min_samples наблюдений.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.99, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint))",
+              "expr": "histogram_quantile(0.99, sum(rate(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__rate_interval])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__rate_interval])) by (endpoint) >= $min_samples",
               "legendFormat": "{{endpoint}}",
               "refId": "A"
             }
@@ -656,7 +688,7 @@
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.95, sum(increase(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__range])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__range])) by (endpoint) > 0",
+              "expr": "histogram_quantile(0.95, sum(increase(otziv_endpoint_duration_seconds_bucket{endpoint=~\"$endpoint\"}[$__range])) by (le, endpoint)) and on(endpoint) sum(increase(otziv_endpoint_duration_seconds_count{endpoint=~\"$endpoint\"}[$__range])) by (endpoint) >= $min_samples",
               "format": "table",
               "instant": true,
               "refId": "P95"
@@ -1031,6 +1063,7 @@
           "id": 13,
           "type": "logs",
           "title": "Медленные SQL",
+          "description": "Hibernate SQL_SLOW при пороге OTZIV_SLOW_SQL_MS. Показывается SQL-шаблон; bind-value loggers принудительно отключены, поэтому значения и PII не должны попадать в лог.",
           "datasource": {
             "type": "loki",
             "uid": "loki"
@@ -2118,7 +2151,7 @@
           },
           "targets": [
             {
-              "expr": "sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__rate_interval]))",
+              "expr": "sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__rate_interval]))",
               "refId": "A"
             }
           ],
@@ -2159,7 +2192,7 @@
           },
           "targets": [
             {
-              "expr": "60 * sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\", status=~\"5..\"}[$__rate_interval]))",
+              "expr": "60 * sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\",status=~\"5..\"}[$__rate_interval]))",
               "refId": "A"
             }
           ],
@@ -2217,7 +2250,7 @@
           },
           "targets": [
             {
-              "expr": "sum(rate(http_server_requests_seconds_sum{uri=~\"$http_uri\"}[$__rate_interval])) / sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__rate_interval])) or vector(0)",
+              "expr": "sum(rate(http_server_requests_seconds_sum{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__rate_interval])) / sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__rate_interval])) or vector(0)",
               "refId": "A"
             }
           ],
@@ -2258,7 +2291,7 @@
           },
           "targets": [
             {
-              "expr": "sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__range]))",
+              "expr": "sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__range]))",
               "refId": "A"
             }
           ],
@@ -2299,7 +2332,7 @@
           },
           "targets": [
             {
-              "expr": "sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__rate_interval])) by (method, uri, status)",
+              "expr": "sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__rate_interval])) by (method, uri, status)",
               "refId": "A",
               "legendFormat": "{{method}} {{uri}} {{status}}"
             }
@@ -2363,16 +2396,22 @@
         {
           "id": 46,
           "type": "timeseries",
-          "title": "HTTP средняя задержка по URI",
+          "title": "HTTP средняя задержка: READ vs COMMAND",
+          "description": "Источник: стандартная серверная метрика http_server_requests_seconds. READ = GET/HEAD; COMMAND = остальные методы, кроме OPTIONS. /actuator исключён из пользовательского SLO.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "targets": [
             {
-              "expr": "sum(rate(http_server_requests_seconds_sum{uri=~\"$http_uri\"}[$__rate_interval])) by (uri) / sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__rate_interval])) by (uri)",
+              "expr": "sum(rate(http_server_requests_seconds_sum{uri=~\"$http_uri\",uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) by (uri) / sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) by (uri)",
               "refId": "A",
-              "legendFormat": "{{uri}}"
+              "legendFormat": "READ {{uri}}"
+            },
+            {
+              "expr": "sum(rate(http_server_requests_seconds_sum{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!~\"GET|HEAD|OPTIONS\"}[$__rate_interval])) by (uri) / sum(rate(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!~\"GET|HEAD|OPTIONS\"}[$__rate_interval])) by (uri)",
+              "refId": "B",
+              "legendFormat": "COMMAND {{uri}}"
             }
           ],
           "fieldConfig": {
@@ -2434,16 +2473,22 @@
         {
           "id": 47,
           "type": "timeseries",
-          "title": "HTTP P95 по URI",
+          "title": "HTTP P95: READ vs COMMAND",
+          "description": "Источник: histogram http_server_requests_seconds. Квантиль показывается только при не менее $min_samples запросов в $__rate_interval. READ = GET/HEAD; COMMAND = остальные методы, кроме OPTIONS. /actuator исключён.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "targets": [
             {
-              "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri=~\"$http_uri\"}[$__rate_interval])) by (le, uri))",
+              "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri=~\"$http_uri\",uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) by (le, uri)) and on(uri) sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method=~\"GET|HEAD\"}[$__rate_interval])) by (uri) >= $min_samples",
               "refId": "A",
-              "legendFormat": "{{uri}}"
+              "legendFormat": "READ {{uri}}"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!~\"GET|HEAD|OPTIONS\"}[$__rate_interval])) by (le, uri)) and on(uri) sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!~\"GET|HEAD|OPTIONS\"}[$__rate_interval])) by (uri) >= $min_samples",
+              "refId": "B",
+              "legendFormat": "COMMAND {{uri}}"
             }
           ],
           "fieldConfig": {
@@ -2512,7 +2557,7 @@
           },
           "targets": [
             {
-              "expr": "sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\", status!~\"2..|3..\"}[$__range])) by (uri, status)",
+              "expr": "sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\",status!~\"2..|3..\"}[$__range])) by (uri, status)",
               "refId": "A",
               "legendFormat": "{{uri}} {{status}}"
             }
@@ -2554,7 +2599,7 @@
           },
           "targets": [
             {
-              "expr": "topk(10, sum(increase(http_server_requests_seconds_sum{uri=~\"$http_uri\"}[$__range])) by (uri) / sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\"}[$__range])) by (uri))",
+              "expr": "topk(10, (sum(increase(http_server_requests_seconds_sum{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__range])) by (uri) / sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__range])) by (uri)) and on(uri) sum(increase(http_server_requests_seconds_count{uri=~\"$http_uri\",uri!~\"/actuator.*\",method!=\"OPTIONS\"}[$__range])) by (uri) >= $min_samples)",
               "refId": "A",
               "format": "table",
               "instant": true

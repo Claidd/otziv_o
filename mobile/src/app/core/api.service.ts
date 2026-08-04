@@ -6,7 +6,9 @@ import {
   botBrowserSessionClosePath,
   botBrowserSessionHeartbeatPath
 } from './bot-browser-api-paths';
+import { AuthService } from './auth.service';
 import { mobileEnvironment } from './mobile-environment';
+import { QueryCacheService } from './query-cache.service';
 
 const OPAQUE_REVIEW_CAPABILITY = /^rc1_[A-Za-z0-9_-]{43}$/;
 
@@ -1785,6 +1787,7 @@ export interface WorkerBoard {
   warning?: boolean;
   credentialPreparation?: WorkerCredentialPreparation | null;
   dailyProgress?: DailyWorkProgress | null;
+  flowSyncRequired?: boolean;
 }
 
 export interface WorkerBoardQuery {
@@ -3021,16 +3024,34 @@ export interface PersonalReminderRequest {
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  constructor(private readonly http: HttpClient) {}
+  private readonly cabinetCachePolicy = {
+    // Mobile pages consume these Observables with firstValueFrom. Keeping the
+    // stale window equal to the fresh window avoids returning stale data
+    // without starting the background leg, while retaining scoped coalescing.
+    freshForMs: 60_000,
+    staleForMs: 60_000
+  } as const;
+
+  constructor(
+    private readonly http: HttpClient,
+    private readonly auth: AuthService,
+    private readonly queryCache: QueryCacheService
+  ) {}
 
   getCurrentUser(): Observable<CurrentUser> {
     return this.http.get<CurrentUser>(this.apiUrl('/api/me'));
   }
 
   getCabinetProfile(date?: string, options: { forceRefresh?: boolean } = {}): Observable<CabinetProfile> {
-    return this.http.get<CabinetProfile>(this.apiUrl('/api/cabinet/profile'), {
-      params: this.cabinetDateParams(date, options.forceRefresh)
-    });
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      `cabinet-profile:${date ?? 'current'}`,
+      () => this.http.get<CabinetProfile>(this.apiUrl('/api/cabinet/profile'), {
+        params: this.cabinetDateParams(date, options.forceRefresh)
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-profile'] },
+      options.forceRefresh
+    );
   }
 
   getCabinetTeam(date?: string, options: TeamOptions = {}): Observable<TeamResponse> {
@@ -3038,15 +3059,25 @@ export class ApiService {
     if (options.month) {
       params = params.set('month', options.month);
     }
-    return this.http.get<TeamResponse>(this.apiUrl('/api/cabinet/team'), {
-      params
-    });
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      `cabinet-team:${date ?? 'current'}:${options.month ?? 'current-month'}`,
+      () => this.http.get<TeamResponse>(this.apiUrl('/api/cabinet/team'), { params }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-team'] },
+      options.forceRefresh
+    );
   }
 
   getCabinetScore(date?: string, options: { forceRefresh?: boolean } = {}): Observable<ScoreResponse> {
-    return this.http.get<ScoreResponse>(this.apiUrl('/api/cabinet/score'), {
-      params: this.cabinetDateParams(date, options.forceRefresh)
-    });
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      `cabinet-score:${date ?? 'current'}`,
+      () => this.http.get<ScoreResponse>(this.apiUrl('/api/cabinet/score'), {
+        params: this.cabinetDateParams(date, options.forceRefresh)
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-score'] },
+      options.forceRefresh
+    );
   }
 
   getCabinetAnalytics(date?: string, options: AnalyticsOptions = {}): Observable<AnalyticsResponse> {
@@ -3062,7 +3093,20 @@ export class ApiService {
       }
     }
 
-    return this.http.get<AnalyticsResponse>(this.apiUrl('/api/cabinet/analyse'), { params });
+    const cacheKey = [
+      'cabinet-analytics',
+      date ?? 'current',
+      options.allTime ? 'all-time' : 'bounded',
+      options.from ?? 'auto-from',
+      options.to ?? 'auto-to'
+    ].join(':');
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      cacheKey,
+      () => this.http.get<AnalyticsResponse>(this.apiUrl('/api/cabinet/analyse'), { params }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-analytics'] },
+      options.forceRefresh
+    );
   }
 
   getManagerManualPaymentSettings(
@@ -4204,6 +4248,10 @@ export class ApiService {
     }
 
     return this.http.get<WorkerBoard>(this.apiUrl('/api/worker/board'), { params });
+  }
+
+  synchronizeWorkerFlowState(): Observable<void> {
+    return this.http.post<void>(this.apiUrl('/api/worker/flow-state/sync'), {});
   }
 
   getWorkerOverdueOrders(): Observable<ManagerOverdueOrders> {

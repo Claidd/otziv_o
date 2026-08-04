@@ -638,6 +638,8 @@ function Assert-LegacyReviewCapabilityNotLogged {
     $reviewId = [guid]::NewGuid().ToString()
     $encodedReviewId = $reviewId.Replace("-", "%2D")
     $observableMarker = "legacy-observable-$([guid]::NewGuid().ToString('N'))"
+    $usernameSentinel = "user-path-$([guid]::NewGuid().ToString('N'))"
+    $deviceDigestSentinel = "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))"
     $paths = @(
         "/legacy/review/editReviews/$reviewId",
         "/legacy%2Freview%2FeditReviews%2F$encodedReviewId",
@@ -655,52 +657,30 @@ function Assert-LegacyReviewCapabilityNotLogged {
         $redirectRoot = $redirectBuilder.Uri.AbsoluteUri.TrimEnd("/")
         Invoke-SmokeHttpRequest -Url "$redirectRoot/legacy/review/editReviews/$reviewId" -Method "GET" | Out-Null
     }
-    Invoke-SmokeHttpRequest -Url "$root/legacy/$observableMarker" -Method "GET" | Out-Null
+    $observableResponse = Invoke-SmokeHttpRequest -Url "$root/legacy/$observableMarker" -Method "GET"
+    if ($observableResponse.StatusCode -lt 400) {
+        throw "Legacy observability probe must produce an error that bypasses success sampling; got HTTP $($observableResponse.StatusCode)."
+    }
+    Invoke-SmokeHttpRequest -Url "$root/allUsers/delete/worker/$usernameSentinel/999999999" -Method "GET" | Out-Null
+    Invoke-SmokeHttpRequest -Url "$root/api/admin/phones/999999999/device-tokens/$deviceDigestSentinel" -Method "DELETE" | Out-Null
 
     Start-Sleep -Milliseconds 250
-    $nginxContainerIds = @(& docker @($ComposeArguments + @("ps", "-q", "nginx")))
-    $dockerExitCode = $LASTEXITCODE
-    $nginxContainerId = $nginxContainerIds |
-        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
-        Select-Object -First 1
-    if ($dockerExitCode -ne 0 -or [string]::IsNullOrWhiteSpace([string]$nginxContainerId)) {
-        throw "Could not resolve the Nginx container for the legacy capability log assertion."
-    }
-    $nginxContainerId = ([string]$nginxContainerId).Trim()
-
-    foreach ($needle in @($reviewId, $encodedReviewId)) {
-        $matches = & docker @(
-            "exec",
-            $nginxContainerId,
-            "grep",
-            "-Fi",
-            "--",
-            $needle,
-            "/var/log/nginx/access.log"
-        ) 2>$null
-        $grepExitCode = $LASTEXITCODE
-        if ($grepExitCode -eq 0) {
-            throw "Legacy review capability leaked into Nginx access.log: $($matches -join [Environment]::NewLine)"
-        }
-        if ($grepExitCode -ne 1) {
-            throw "Could not inspect Nginx access.log for legacy review capability leakage (grep exit $grepExitCode)."
-        }
-    }
-
-    $observableMatches = & docker @(
-        "exec",
-        $nginxContainerId,
-        "grep",
-        "-F",
-        "--",
-        $observableMarker,
-        "/var/log/nginx/access.log"
-    ) 2>$null
+    $nginxLogs = & docker @($ComposeArguments + @("logs", "--no-color", "--since=2m", "nginx")) 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
-        throw "Legacy observability contract failed: an unrelated /legacy route was not written to access.log."
+        throw "Could not inspect the bounded Nginx Docker log stream for the legacy capability assertion."
     }
 
-    Write-Host "Legacy review capability log contract OK: raw, encoded, matrix and redirect paths are absent; unrelated /legacy traffic remains observable."
+    foreach ($needle in @($reviewId, $encodedReviewId, $observableMarker, $usernameSentinel, $deviceDigestSentinel)) {
+        if ($nginxLogs.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            throw "Legacy review capability leaked into the Nginx Docker log stream."
+        }
+    }
+
+    if ($nginxLogs -notmatch 'route="legacy"\s+status=4[0-9][0-9]') {
+        throw "Legacy observability contract failed: a coarse legacy route and error status were not written to the bounded Nginx stream."
+    }
+
+    Write-Host "Nginx privacy contract OK: capability, username, token digest and probe paths are absent; coarse legacy errors remain observable."
 }
 
 function Convert-EnvBool {

@@ -9,7 +9,7 @@ import {
   IonRefresherContent,
   RefresherCustomEvent
 } from '@ionic/angular/standalone';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subject, Subscription, firstValueFrom, takeUntil } from 'rxjs';
 import {
   ApiService,
   CommonBillingAccountResponse,
@@ -2099,6 +2099,8 @@ type CompanyPreservedFields = Pick<
   `]
 })
 export class ManagerPage implements OnInit, OnDestroy {
+  private readonly boardLoadCancellation = new Subject<void>();
+  private reloadBoardOnEnter = false;
   private initialized = false;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly companyNoteTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -2249,16 +2251,29 @@ export class ManagerPage implements OnInit, OnDestroy {
       return;
     }
 
+    const shouldReload = this.reloadBoardOnEnter;
+    this.reloadBoardOnEnter = false;
     const changed = this.applyRouteSection();
     if (changed) {
       this.pageNumber.set(0);
+    }
+    const loadedFromIntent = this.applyMobileNavIntent(false);
+    if ((changed || shouldReload) && !loadedFromIntent) {
       void this.load();
     }
-    this.applyMobileNavIntent(false);
+  }
+
+  ionViewDidLeave(): void {
+    this.reloadBoardOnEnter = this.loading();
+    this.loadEpoch += 1;
+    this.boardLoadCancellation.next();
+    this.loading.set(false);
   }
 
   ngOnDestroy(): void {
     this.loadEpoch += 1;
+    this.boardLoadCancellation.next();
+    this.boardLoadCancellation.complete();
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
     }
@@ -3869,6 +3884,7 @@ export class ManagerPage implements OnInit, OnDestroy {
   }
 
   private async load(): Promise<void> {
+    this.boardLoadCancellation.next();
     const requestId = ++this.loadEpoch;
     this.storeListState();
     this.loading.set(true);
@@ -3882,7 +3898,10 @@ export class ManagerPage implements OnInit, OnDestroy {
         pageNumber: this.pageNumber(),
         pageSize: this.pageSize(),
         sortDirection: this.sortDirection()
-      }));
+      }).pipe(takeUntil(this.boardLoadCancellation)), { defaultValue: null });
+      if (!board) {
+        return;
+      }
       if (requestId !== this.loadEpoch) {
         return;
       }

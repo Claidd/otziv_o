@@ -152,13 +152,17 @@
       }
 
       @if (showManagerControl()) {
-        <div class="manager-control-strip">
-          <app-manager-control
-            [embedded]="true"
-            [personalControl]="true"
-            [managerPerformance]="cabinet()?.managerPerformance || null"
-          />
-        </div>
+        @defer (when showManagerControl()) {
+          <div class="manager-control-strip">
+            <app-manager-control
+              [embedded]="true"
+              [personalControl]="true"
+              [managerPerformance]="cabinet()?.managerPerformance || null"
+            />
+          </div>
+        } @placeholder {
+          <div class="manager-control-strip" aria-hidden="true"></div>
+        }
       }
 
       @if (warnings().length > 0) {

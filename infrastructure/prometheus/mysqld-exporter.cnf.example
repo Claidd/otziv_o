@@ -1,0 +1,4 @@
+[client]
+user=otziv_exporter
+password=REPLACE_WITH_A_RANDOM_SECRET
+protocol=tcp

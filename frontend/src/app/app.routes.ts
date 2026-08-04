@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import type { UrlMatchResult, UrlSegment } from '@angular/router';
 import { roleGuard } from './core/role.guard';
+import { homeEntryGuard } from './core/home-entry.guard';
 
 const REVIEW_SHORT_LINK_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,6 +21,7 @@ export function reviewShortLinkMatcher(segments: UrlSegment[]): UrlMatchResult |
 export const routes: Routes = [
   {
     path: '',
+    canActivate: [homeEntryGuard],
     loadComponent: () => import('./features/home/home.component')
       .then((m) => m.HomeComponent)
   },

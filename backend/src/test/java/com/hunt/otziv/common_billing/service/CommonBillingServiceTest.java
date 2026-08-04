@@ -206,6 +206,8 @@ class CommonBillingServiceTest {
     private OrderDeletionService orderDeletionService;
     @Mock
     private R0ObservabilityMetrics observabilityMetrics;
+    @Mock
+    private CommonBillingReconciliationFailureStore reconciliationFailureStore;
 
     @InjectMocks
     private CommonBillingService service;
@@ -223,6 +225,8 @@ class CommonBillingServiceTest {
         ReflectionTestUtils.setField(service, "orderDeletionServiceProvider", orderDeletionServiceProvider);
         lenient().when(publicationApprovalServiceProvider.getObject()).thenReturn(publicationApprovalService);
         lenient().when(orderDeletionServiceProvider.getObject()).thenReturn(orderDeletionService);
+        lenient().when(reconciliationFailureStore.shouldAttemptDuplicateAccount(any()))
+                .thenReturn(true);
         lenient().when(transactionManager.getTransaction(any())).thenAnswer(ignored -> new SimpleTransactionStatus());
         lenient().when(accountRepository.findByIdWithRelationsForUpdate(anyLong())).thenAnswer(invocation -> {
             CommonBillingAccount locked = account();
@@ -1235,7 +1239,7 @@ class CommonBillingServiceTest {
     }
 
     @Test
-    void managerBoardCardShowsWaitingAndReopensReadyInvoiceWhenAnyOrderIsNotReady() {
+    void managerBoardCardShowsWaitingWithoutMutatingReadyInvoice() {
         CommonBillingAccount account = account();
         CommonInvoice invoice = invoice(account);
         invoice.setStatus(CommonInvoiceStatus.READY);
@@ -1248,15 +1252,15 @@ class CommonBillingServiceTest {
 
         when(invoiceRepository.findBoardInvoices(any())).thenReturn(List.of(invoice));
         when(invoiceOrderRepository.findByInvoiceIdsWithOrders(List.of(10L))).thenReturn(List.of(item));
-        when(badReviewTaskService.getPayableSum(order)).thenReturn(BigDecimal.valueOf(1000));
-
         List<OrderDTOList> cards = service.managerBoardCards("Все", "", null, null, "desc");
 
         assertEquals(1, cards.size());
         assertEquals("Ожидает общего счета", cards.get(0).getStatus());
         assertEquals(1, cards.get(0).getAmount());
         assertEquals(0, cards.get(0).getCounter());
-        assertEquals(CommonInvoiceStatus.COLLECTING, invoice.getStatus());
+        assertEquals(CommonInvoiceStatus.READY, invoice.getStatus());
+        verify(invoiceRepository, never()).save(any(CommonInvoice.class));
+        verify(invoiceOrderRepository, never()).saveAll(any());
     }
 
     @Test
@@ -1305,7 +1309,7 @@ class CommonBillingServiceTest {
     }
 
     @Test
-    void managerBoardCardsMergeDuplicateAttachableInvoicesBeforeRendering() {
+    void backgroundReconciliationMergesDuplicateAttachableInvoices() {
         CommonBillingAccount account = account();
         CommonInvoice target = invoice(account);
         target.setId(35L);
@@ -1321,9 +1325,14 @@ class CommonBillingServiceTest {
         CommonInvoiceOrder movedItemB = item(duplicateB, order(103L));
         List<CommonInvoiceOrder> mergedItems = List.of(targetItem, movedItemA, movedItemB);
 
-        when(invoiceRepository.findBoardInvoices(any()))
-                .thenReturn(List.of(duplicateB, duplicateA, target))
-                .thenReturn(List.of(target));
+        when(invoiceRepository.findDuplicateCurrentInvoiceAccountIds(
+                any(),
+                any(Pageable.class)
+        )).thenReturn(List.of(1L));
+        when(invoiceRepository.findBoardInvoiceIdsForReconciliation(
+                any(),
+                any(Pageable.class)
+        )).thenReturn(List.of());
         when(accountRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(account));
         when(accountRepository.findByIdWithRelationsForUpdate(1L)).thenReturn(Optional.of(account));
         when(invoiceRepository.findCurrentForAccount(eq(1L), any(), any(Pageable.class)))
@@ -1345,17 +1354,141 @@ class CommonBillingServiceTest {
         when(invoiceOrderRepository.findByInvoiceIdsWithOrders(List.of(36L, 37L)))
                 .thenReturn(List.of(movedItemA, movedItemB));
         when(invoiceOrderRepository.findByInvoiceIdWithOrders(35L)).thenReturn(mergedItems);
-        when(invoiceOrderRepository.findByInvoiceIdsWithOrders(List.of(35L))).thenReturn(mergedItems);
+        CommonBillingService.BoardReconciliationResult result = service.reconcileManagerBoardState(25);
 
-        List<OrderDTOList> cards = service.managerBoardCards("Все", "", null, null, "desc");
-
-        assertEquals(1, cards.size());
-        assertEquals(3, cards.get(0).getAmount());
+        assertEquals(1, result.normalizedAccounts());
+        assertEquals(0, result.refreshedInvoices());
         assertEquals(target, movedItemA.getInvoice());
         assertEquals(target, movedItemB.getInvoice());
         assertEquals(CommonInvoiceStatus.DISABLED, duplicateA.getStatus());
         assertEquals(CommonInvoiceStatus.DISABLED, duplicateB.getStatus());
         verify(invoiceOrderRepository).saveAll(List.of(movedItemA, movedItemB));
+    }
+
+    @Test
+    void backgroundReconciliationRefreshesInvoiceAmountAndStatusUnderLocks() {
+        CommonBillingAccount account = account();
+        CommonInvoice invoice = invoice(account);
+        invoice.setStatus(CommonInvoiceStatus.READY);
+        invoice.setAmountKopecks(1L);
+        Order order = order(101L);
+        order.setStatus(status("Новый"));
+        CommonInvoiceOrder item = item(invoice, order);
+        item.setAmountKopecks(1L);
+        item.setReady(false);
+
+        when(invoiceRepository.findDuplicateCurrentInvoiceAccountIds(any(), any(Pageable.class)))
+                .thenReturn(List.of());
+        when(invoiceRepository.findBoardInvoiceIdsForReconciliation(any(), any(Pageable.class)))
+                .thenReturn(List.of(10L));
+        when(invoiceOrderRepository.findOrderIdsByInvoiceId(10L)).thenReturn(List.of(101L));
+        when(orderAggregateMutationLockService.lock(101L)).thenReturn(order);
+        when(invoiceRepository.findByIdWithAccount(10L)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.findByIdWithAccountForUpdate(10L)).thenReturn(Optional.of(invoice));
+        when(invoiceOrderRepository.findMembershipByInvoiceIdForRead(10L)).thenReturn(List.of(item));
+        when(invoiceOrderRepository.findByInvoiceIdWithOrders(10L)).thenReturn(List.of(item));
+        when(badReviewTaskService.getPayableSum(order)).thenReturn(BigDecimal.valueOf(1000));
+
+        CommonBillingService.BoardReconciliationResult result = service.reconcileManagerBoardState(25);
+
+        assertEquals(0, result.normalizedAccounts());
+        assertEquals(1, result.refreshedInvoices());
+        assertEquals(100_000L, item.getAmountKopecks());
+        assertEquals(100_000L, invoice.getAmountKopecks());
+        assertEquals(CommonInvoiceStatus.COLLECTING, invoice.getStatus());
+        verify(orderAggregateMutationLockService).lock(101L);
+        verify(invoiceRepository).findByIdWithAccountForUpdate(10L);
+    }
+
+    @Test
+    void backgroundReconciliationRotatesBoundedPagesWithoutWriteChurn() {
+        when(invoiceRepository.findDuplicateCurrentInvoiceAccountIds(any(), any(Pageable.class)))
+                .thenReturn(List.of());
+        when(invoiceRepository.countDuplicateCurrentInvoiceAccounts(any())).thenReturn(50L);
+        when(invoiceRepository.countByStatusIn(any())).thenReturn(50L);
+        when(invoiceRepository.findBoardInvoiceIdsForReconciliation(any(), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        service.reconcileManagerBoardState(25, 0L);
+        service.reconcileManagerBoardState(25, 1L);
+
+        ArgumentCaptor<Pageable> pages = ArgumentCaptor.forClass(Pageable.class);
+        verify(invoiceRepository, times(2))
+                .findBoardInvoiceIdsForReconciliation(any(), pages.capture());
+        assertEquals(List.of(0, 1), pages.getAllValues().stream()
+                .map(Pageable::getPageNumber)
+                .toList());
+        ArgumentCaptor<Pageable> duplicatePages = ArgumentCaptor.forClass(Pageable.class);
+        verify(invoiceRepository, times(2))
+                .findDuplicateCurrentInvoiceAccountIds(any(), duplicatePages.capture());
+        assertEquals(List.of(0, 1), duplicatePages.getAllValues().stream()
+                .map(Pageable::getPageNumber)
+                .toList());
+        verify(invoiceRepository, never()).save(any(CommonInvoice.class));
+        verify(invoiceOrderRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void quarantinedDuplicateAccountDoesNotBlockLaterRotatingPages() {
+        when(invoiceRepository.countDuplicateCurrentInvoiceAccounts(any())).thenReturn(2L);
+        when(invoiceRepository.findDuplicateCurrentInvoiceAccountIds(any(), any(Pageable.class)))
+                .thenReturn(List.of(1L));
+        when(reconciliationFailureStore.shouldAttemptDuplicateAccount(1L)).thenReturn(false);
+        when(invoiceRepository.findBoardInvoiceIdsForReconciliation(any(), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        CommonBillingService.BoardReconciliationResult result =
+                service.reconcileManagerBoardState(1, 1L);
+
+        assertEquals(0, result.normalizedAccounts());
+        verify(accountRepository, never()).findByIdWithRelations(1L);
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+        verify(invoiceRepository).findDuplicateCurrentInvoiceAccountIds(any(), page.capture());
+        assertEquals(1, page.getValue().getPageNumber());
+    }
+
+    @Test
+    void quarantineHealthIsReadFromSharedFailureStore() {
+        when(reconciliationFailureStore.countQuarantinedDuplicateAccounts()).thenReturn(4L);
+
+        assertEquals(4L, service.quarantinedDuplicateAccountCount());
+
+        verify(reconciliationFailureStore).countQuarantinedDuplicateAccounts();
+    }
+
+    @Test
+    void managerBoardPageBulkLoadsBadReviewSummariesForAllUnderlyingOrders() {
+        CommonBillingAccount firstAccount = account();
+        CommonBillingAccount secondAccount = account();
+        secondAccount.setId(2L);
+        secondAccount.setName("Второй плательщик");
+        CommonInvoice firstInvoice = invoice(firstAccount);
+        CommonInvoice secondInvoice = invoice(secondAccount);
+        secondInvoice.setId(20L);
+        secondInvoice.setToken("second-board-token");
+        CommonInvoiceOrder firstItem = item(firstInvoice, order(101L));
+        CommonInvoiceOrder secondItem = item(secondInvoice, order(202L));
+        when(invoiceBoardQueryRepository.findPage(
+                eq("Все"), eq(""), eq(null), org.mockito.ArgumentMatchers.<Set<Long>>isNull(),
+                eq(false), eq(0), eq(2), any(LocalDateTime.class)
+        )).thenReturn(new CommonInvoiceBoardQueryRepository.PageSelection(List.of(10L, 20L), 2L, 2));
+        when(invoiceRepository.findBoardInvoicesByIds(List.of(10L, 20L)))
+                .thenReturn(List.of(firstInvoice, secondInvoice));
+        when(invoiceOrderRepository.findByInvoiceIdsWithOrders(List.of(10L, 20L)))
+                .thenReturn(List.of(firstItem, secondItem));
+        when(badReviewTaskService.getSummaryByOrderIds(List.of(101L, 202L))).thenReturn(Map.of(
+                101L, new BadReviewTaskSummary(2, 1, 1, 0, BigDecimal.valueOf(300), BigDecimal.ZERO),
+                202L, new BadReviewTaskSummary(3, 0, 2, 1, BigDecimal.valueOf(500), BigDecimal.ZERO)
+        ));
+
+        CommonBillingService.ManagerBoardPage page = service.managerBoardPage(
+                "Все", "", null, null, "desc", 0, 2
+        );
+
+        assertEquals(List.of(2, 3), page.cards().stream()
+                .map(OrderDTOList::getBadReviewTasksTotal)
+                .toList());
+        verify(badReviewTaskService, times(1)).getSummaryByOrderIds(List.of(101L, 202L));
     }
 
     @Test
@@ -1375,7 +1508,6 @@ class CommonBillingServiceTest {
         firstItem.setPaid(true);
         secondItem.setPaid(true);
 
-        when(invoiceRepository.findAccountIdsWithDuplicateCurrentInvoices(any())).thenReturn(List.of());
         when(invoiceBoardQueryRepository.findPage(
                 eq("Все"),
                 eq(""),
@@ -1407,12 +1539,13 @@ class CommonBillingServiceTest {
         verify(invoiceOrderRepository, never()).findByInvoiceIdWithOrders(any());
         verify(invoiceRepository, never()).findBoardInvoices(any());
         verify(invoiceRepository, never()).findBoardInvoices(any(), any(Pageable.class));
+        verify(invoiceRepository, never()).findAccountIdsWithDuplicateCurrentInvoices(any());
+        verify(invoiceOrderRepository, never()).saveAll(any());
     }
 
     @Test
     void managerBoardMetricsUsesSqlAggregatesWithoutLoadingInvoiceGraphs() {
         Set<Long> visibleManagers = Set.of(7L);
-        when(invoiceRepository.findAccountIdsWithDuplicateCurrentInvoices(any())).thenReturn(List.of());
         when(invoiceBoardQueryRepository.metrics(eq(visibleManagers), any(LocalDateTime.class)))
                 .thenReturn(new CommonInvoiceBoardQueryRepository.BoardMetrics(
                         Map.of("Опубликовано", 3),
@@ -1426,6 +1559,7 @@ class CommonBillingServiceTest {
         verify(invoiceRepository, never()).findBoardInvoices(any());
         verify(invoiceRepository, never()).findBoardInvoices(any(), any(Pageable.class));
         verify(invoiceOrderRepository, never()).findByInvoiceIdsWithOrders(any());
+        verify(invoiceRepository, never()).findAccountIdsWithDuplicateCurrentInvoices(any());
     }
 
     @Test

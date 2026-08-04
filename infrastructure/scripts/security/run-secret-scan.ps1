@@ -104,7 +104,7 @@ try {
         New-Item -ItemType Directory -Force $tempRoot | Out-Null
         try {
             foreach ($path in $stagedFiles) {
-                git -C $repoRoot checkout-index --force --prefix "$tempRoot/" -- $path
+                git -c core.longpaths=true -C $repoRoot checkout-index --force --prefix "$tempRoot/" -- $path
                 if ($LASTEXITCODE -ne 0) {
                     exit $LASTEXITCODE
                 }

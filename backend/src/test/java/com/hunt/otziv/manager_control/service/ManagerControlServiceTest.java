@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.hunt.otziv.bad_reviews.services.BadReviewTaskService;
 import com.hunt.otziv.bad_reviews.model.BadReviewTask;
 import com.hunt.otziv.c_companies.model.Company;
@@ -56,6 +57,7 @@ import com.hunt.otziv.manager_control.repository.ManagerDailyControlConcreteItem
 import com.hunt.otziv.manager_control.repository.ManagerDailyControlEventRepository;
 import com.hunt.otziv.manager_control.repository.ManagerDailyControlItemRepository;
 import com.hunt.otziv.manager_control.repository.ManagerDailyControlRepository;
+import com.hunt.otziv.manager_performance.service.ManagerPerformanceService;
 import com.hunt.otziv.p_products.dto.OrderDTOList;
 import com.hunt.otziv.p_products.model.Order;
 import com.hunt.otziv.p_products.model.OrderStatus;
@@ -82,6 +84,7 @@ import com.hunt.otziv.u_users.services.service.UserService;
 import com.hunt.otziv.worker_activity.repository.WorkerRiskIncidentRepository;
 import com.hunt.otziv.whatsapp.service.WhatsAppGroupLinkSyncService;
 import com.hunt.otziv.maxbot.service.MaxGroupLinkService;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.security.Principal;
 import java.time.LocalDate;
@@ -104,8 +107,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -214,9 +220,88 @@ class ManagerControlServiceTest {
     private LeadsRepository leadsRepository;
     @Mock
     private GamificationEventService gamificationEventService;
+    @Mock
+    private ManagerPerformanceService managerPerformanceService;
+    @Mock
+    private ManagerControlReadModelStore managerControlReadModelStore;
+    @Mock
+    private ManagerControlPerformanceMetrics performanceMetrics;
 
     @InjectMocks
     private ManagerControlService service;
+
+    @Test
+    void summaryCacheRecordsMissThenHitForTheSameScopedRequest() {
+        Principal principal = () -> "summary-cache-user";
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                principal.getName(),
+                "",
+                List.of()
+        );
+        when(appSettingService.getBooleanFreshFailClosed(
+                "manager-control.summary-cache.enabled",
+                false
+        )).thenReturn(true);
+
+        Object first = service.today(principal, authentication);
+        Object second = service.today(principal, authentication);
+
+        assertThat(second).isSameAs(first);
+        verify(performanceMetrics).summaryCacheMiss();
+        verify(performanceMetrics).summaryCacheHit();
+    }
+
+    @Test
+    void readModelDirtyRevisionIsRecordedEvenWhileReadFeatureIsDisabled() throws Exception {
+        Manager manager = new Manager();
+        manager.setId(77L);
+        ManagerDailyControl control = new ManagerDailyControl();
+        control.setManager(manager);
+        control.setControlDate(LocalDate.of(2026, 8, 4));
+
+        Method method = ManagerControlService.class.getDeclaredMethod(
+                "invalidateReadModel",
+                ManagerDailyControl.class
+        );
+        method.setAccessible(true);
+        method.invoke(service, control);
+
+        verify(managerControlReadModelStore).markDirty(LocalDate.of(2026, 8, 4), 77L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void summaryCacheInvalidationRunsAfterCommitAndIsDeduplicatedPerTransaction() throws Exception {
+        Field field = ManagerControlService.class.getDeclaredField("summaryCache");
+        field.setAccessible(true);
+        Cache<Object, Object> cache = (Cache<Object, Object>) field.get(service);
+        Object key = "transaction-probe";
+        Object value = new Object();
+        cache.put(key, value);
+
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.invalidateSummaryCache();
+            service.invalidateSummaryCache();
+
+            assertThat(cache.getIfPresent(key)).isSameAs(value);
+            List<TransactionSynchronization> synchronizations =
+                    TransactionSynchronizationManager.getSynchronizations();
+            assertThat(synchronizations).hasSize(1);
+
+            synchronizations.getFirst().afterCommit();
+            assertThat(cache.getIfPresent(key)).isNull();
+            synchronizations.getFirst().afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+        } finally {
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.getSynchronizations().forEach(synchronization ->
+                        synchronization.afterCompletion(TransactionSynchronization.STATUS_UNKNOWN));
+                TransactionSynchronizationManager.clearSynchronization();
+            }
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+    }
 
     @Test
     void fastClickRiskUsesOnlyManagerClientMessageResolutions() throws Exception {

@@ -879,8 +879,17 @@ import {
   `]
 })
 export class ManagerControlPage implements OnInit, OnDestroy {
+  private readonly backgroundDetailRefreshEnabled = document
+    .querySelector<HTMLMetaElement>('meta[name="otziv-manager-control-background-refresh"]')
+    ?.content === 'true';
   private routeSubscription?: Subscription;
   private clockTimer?: ReturnType<typeof setInterval>;
+  private readonly backgroundDetailRefreshes = new Map<number, {
+    expectedApplyEpoch: number;
+    promise: Promise<void>;
+  }>();
+  private detailApplyEpoch = 0;
+  private destroyed = false;
 
   readonly summary = signal<ManagerControlSummary | null>(null);
   readonly detail = signal<ManagerControlManagerDetail | null>(null);
@@ -927,6 +936,8 @@ export class ManagerControlPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.detailApplyEpoch += 1;
     this.routeSubscription?.unsubscribe();
     if (this.clockTimer) {
       clearInterval(this.clockTimer);
@@ -1737,6 +1748,11 @@ export class ManagerControlPage implements OnInit, OnDestroy {
       ? await this.api.syncManagerControlDetails(managerId).toPromise()
       : await this.api.getManagerControlDetails(managerId).toPromise();
     if (!forceSync && detail && this.needsDetailSync(detail)) {
+      if (this.backgroundDetailRefreshEnabled) {
+        this.applyDetail(detail);
+        void this.refreshDetailsInBackground(managerId);
+        return;
+      }
       const syncedDetail = await this.api.syncManagerControlDetails(managerId).toPromise();
       this.applyDetail(syncedDetail ?? detail);
       return;
@@ -1744,7 +1760,53 @@ export class ManagerControlPage implements OnInit, OnDestroy {
     this.applyDetail(detail ?? null);
   }
 
+  private async refreshDetailsInBackground(managerId: number): Promise<void> {
+    const existing = this.backgroundDetailRefreshes.get(managerId);
+    if (existing) {
+      if (existing.expectedApplyEpoch === this.detailApplyEpoch) {
+        return existing.promise;
+      }
+      // The old command remains fenced, but an A -> B -> A transition still
+      // needs one successor for A after that command releases its map slot.
+      const successorApplyEpoch = this.detailApplyEpoch;
+      return existing.promise.then(() => {
+        if (this.destroyed
+          || this.selectedManagerId() !== managerId
+          || this.detailApplyEpoch !== successorApplyEpoch) {
+          return;
+        }
+        return this.refreshDetailsInBackground(managerId);
+      });
+    }
+
+    const entry: { expectedApplyEpoch: number; promise: Promise<void> } = {
+      expectedApplyEpoch: this.detailApplyEpoch,
+      promise: Promise.resolve()
+    };
+    entry.promise = this.api.syncManagerControlDetails(managerId).toPromise()
+      .then((syncedDetail) => {
+        if (syncedDetail
+          && !this.destroyed
+          && this.selectedManagerId() === managerId
+          && this.detailApplyEpoch === entry.expectedApplyEpoch) {
+          this.applyDetail(syncedDetail);
+        }
+      })
+      .catch(() => {
+        // The compatible GET snapshot is already visible. A failed optional
+        // refresh keeps the old-client behavior available through the flag.
+      })
+      .finally(() => {
+        if (this.backgroundDetailRefreshes.get(managerId) === entry) {
+          this.backgroundDetailRefreshes.delete(managerId);
+        }
+      });
+    this.backgroundDetailRefreshes.set(managerId, entry);
+    return entry.promise;
+  }
+
   private applyDetail(detail: ManagerControlManagerDetail | null): void {
+    this.detailApplyEpoch += 1;
     this.detail.set(detail);
     this.preparedContactItemIds.set(new Set());
     if (!detail) {

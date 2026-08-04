@@ -8,6 +8,8 @@ import { mobileEnvironment, webRedirectUri } from './mobile-environment';
 import type { AuthStatus, AuthUser, StoredTokens, TokenEndpointResponse } from './auth.models';
 import { MobileAuthStorageService } from './mobile-auth-storage.service';
 import { MobilePushService } from './mobile-push.service';
+import { QueryCacheService } from './query-cache.service';
+import type { ScopedAuthContext } from './scoped-query-cache';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -27,7 +29,8 @@ export class AuthService {
   constructor(
     private readonly router: Router,
     private readonly storage: MobileAuthStorageService,
-    private readonly injector: Injector
+    private readonly injector: Injector,
+    private readonly queryCache: QueryCacheService
   ) {}
 
   async init(): Promise<void> {
@@ -96,6 +99,19 @@ export class AuthService {
 
   hasAnyRealmRole(roles: readonly string[]): boolean {
     return roles.some((role) => this.hasRealmRole(role));
+  }
+
+  cacheScope(): ScopedAuthContext | null {
+    const user = this.user();
+    if (!this.isAuthenticated() || !user) {
+      return null;
+    }
+    return {
+      subject: user.subject,
+      authEpoch: user.authEpoch,
+      roles: user.roles,
+      sessionGeneration: this.sessionGeneration
+    };
   }
 
   async login(targetUrl = '/tabs/home'): Promise<void> {
@@ -360,6 +376,7 @@ export class AuthService {
 
     this.tokens.set(tokens);
     this.syncUser(tokens.accessToken);
+    this.queryCache.clear();
     if (previousSubject !== undefined && previousSubject !== this.user()?.subject) {
       this.resetPushRegistrationState();
     }
@@ -460,6 +477,7 @@ export class AuthService {
 
     this.user.set({
       subject,
+      authEpoch: this.authEpochClaim(claims),
       preferredUsername,
       email: this.stringClaim(claims, 'email'),
       name: this.stringClaim(claims, 'name'),
@@ -494,6 +512,11 @@ export class AuthService {
     }
 
     value.filter((role): role is string => typeof role === 'string').forEach((role) => roles.add(role));
+  }
+
+  private authEpochClaim(claims: Record<string, unknown>): string | number | undefined {
+    const value = claims['auth_epoch'] ?? claims['authEpoch'];
+    return typeof value === 'string' || typeof value === 'number' ? value : undefined;
   }
 
   private parseJwt(token: string): Record<string, unknown> {
@@ -560,6 +583,7 @@ export class AuthService {
   }
 
   private clearState(status: AuthStatus): void {
+    this.queryCache.clear();
     this.resetPushRegistrationState();
     this.tokens.set(null);
     this.user.set(null);

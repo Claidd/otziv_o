@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
 import { authInterceptor } from './core/auth.interceptor';
 import { captureReviewCapabilityToken } from './core/review-capability-token';
+import { PerformanceRumService } from './core/performance-rum.service';
 
 // Must run before the Keycloak initializer can inspect or normalize the fragment.
 captureReviewCapabilityToken();
@@ -15,6 +16,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideAppInitializer(() => inject(AuthService).init())
+    provideAppInitializer(() => {
+      // Instantiation subscribes before the router performs its initial navigation.
+      inject(PerformanceRumService);
+      return inject(AuthService).init();
+    })
   ]
 };

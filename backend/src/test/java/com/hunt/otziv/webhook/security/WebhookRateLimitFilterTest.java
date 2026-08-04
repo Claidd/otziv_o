@@ -6,6 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.startsWith;
 
 import jakarta.servlet.FilterChain;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -99,6 +100,76 @@ class WebhookRateLimitFilterTest {
     }
 
     @Test
+    void clientPerformanceUsesGlobalAndSaltedPerClientBucketsWithoutLoggingRawIp() throws Exception {
+        when(rateLimiter.tryAcquireRequiredGlobal(
+                "client-performance-public",
+                300,
+                Duration.ofMinutes(1)
+        )).thenReturn(true);
+        when(rateLimiter.tryAcquireRequired(
+                startsWith("client-performance-public-client|"),
+                org.mockito.ArgumentMatchers.eq(30),
+                org.mockito.ArgumentMatchers.eq(Duration.ofMinutes(1))
+        )).thenReturn(true);
+
+        invoke("POST", "/api/client-performance");
+
+        verify(rateLimiter).tryAcquireRequiredGlobal("client-performance-public", 300, Duration.ofMinutes(1));
+        verify(rateLimiter).tryAcquireRequired(
+                startsWith("client-performance-public-client|"),
+                org.mockito.ArgumentMatchers.eq(30),
+                org.mockito.ArgumentMatchers.eq(Duration.ofMinutes(1))
+        );
+        verify(clientIpResolver).resolve(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void exhaustedClientBucketDoesNotConsumeSharedRumQuota() throws Exception {
+        when(rateLimiter.tryAcquireRequired(
+                startsWith("client-performance-public-client|"),
+                org.mockito.ArgumentMatchers.eq(30),
+                org.mockito.ArgumentMatchers.eq(Duration.ofMinutes(1))
+        )).thenReturn(false);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/client-performance");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(rateLimiter.retryAfterSeconds(Duration.ofMinutes(1))).thenReturn(60L);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(429);
+        verify(rateLimiter, never()).tryAcquireRequiredGlobal(
+                "client-performance-public",
+                300,
+                Duration.ofMinutes(1)
+        );
+        verify(chain, never()).doFilter(request, response);
+    }
+
+    @Test
+    void matrixParameterizedClientPerformancePathUsesTheSameBoundedBuckets() throws Exception {
+        when(rateLimiter.tryAcquireRequired(
+                startsWith("client-performance-public-client|"),
+                org.mockito.ArgumentMatchers.eq(30),
+                org.mockito.ArgumentMatchers.eq(Duration.ofMinutes(1))
+        )).thenReturn(true);
+        when(rateLimiter.tryAcquireRequiredGlobal(
+                "client-performance-public",
+                300,
+                Duration.ofMinutes(1)
+        )).thenReturn(true);
+
+        invoke("POST", "/api/client-performance;source=matrix");
+
+        verify(rateLimiter).tryAcquireRequired(
+                startsWith("client-performance-public-client|"),
+                org.mockito.ArgumentMatchers.eq(30),
+                org.mockito.ArgumentMatchers.eq(Duration.ofMinutes(1))
+        );
+        verify(rateLimiter).tryAcquireRequiredGlobal("client-performance-public", 300, Duration.ofMinutes(1));
+    }
+
+    @Test
     void doesNotTreatLookalikeOrOptionsPathAsRateLimitedTraffic() throws Exception {
         for (List<String> request : List.of(
                 List.of("GET", "/api/review-checkevil/order-id"),
@@ -107,6 +178,8 @@ class WebhookRateLimitFilterTest {
                 List.of("POST", "/api/auth/register-performerevil"),
                 List.of("POST", "/registerevil"),
                 List.of("POST", "/register/extra"),
+                List.of("GET", "/api/client-performance"),
+                List.of("POST", "/api/client-performance/extra"),
                 List.of("OPTIONS", "/api/review-check/order-id")
         )) {
             MockHttpServletRequest servletRequest = new MockHttpServletRequest(request.get(0), request.get(1));

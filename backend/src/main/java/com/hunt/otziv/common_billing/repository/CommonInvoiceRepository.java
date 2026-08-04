@@ -18,6 +18,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface CommonInvoiceRepository extends CrudRepository<CommonInvoice, Long> {
 
+    long countByStatusIn(Collection<CommonInvoiceStatus> statuses);
+
     Optional<CommonInvoice> findByToken(String token);
 
     @Query("""
@@ -210,6 +212,42 @@ public interface CommonInvoiceRepository extends CrudRepository<CommonInvoice, L
     """)
     List<Long> findAccountIdsWithDuplicateCurrentInvoices(
             @Param("statuses") Collection<CommonInvoiceStatus> statuses
+    );
+
+    @Query("""
+        SELECT invoice.account.id
+        FROM CommonInvoice invoice
+        WHERE invoice.status IN :statuses
+        GROUP BY invoice.account.id
+        HAVING COUNT(invoice.id) > 1
+        ORDER BY invoice.account.id ASC
+    """)
+    List<Long> findDuplicateCurrentInvoiceAccountIds(
+            @Param("statuses") Collection<CommonInvoiceStatus> statuses,
+            Pageable pageable
+    );
+
+    @Query(value = """
+        SELECT COUNT(*)
+        FROM (
+            SELECT invoice.account_id
+            FROM common_invoices invoice
+            WHERE invoice.status IN (:statuses)
+            GROUP BY invoice.account_id
+            HAVING COUNT(invoice.invoice_id) > 1
+        ) duplicate_accounts
+        """, nativeQuery = true)
+    long countDuplicateCurrentInvoiceAccounts(@Param("statuses") Collection<String> statuses);
+
+    @Query("""
+        SELECT invoice.id
+        FROM CommonInvoice invoice
+        WHERE invoice.status IN :statuses
+        ORDER BY invoice.updatedAt ASC, invoice.id ASC
+    """)
+    List<Long> findBoardInvoiceIdsForReconciliation(
+            @Param("statuses") Collection<CommonInvoiceStatus> statuses,
+            Pageable pageable
     );
 
     @Query("""

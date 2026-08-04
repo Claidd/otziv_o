@@ -20,7 +20,7 @@ export const roleGuard: CanActivateFn = async (route, state) => {
 
   if (auth.hasRealmRole('MANAGER') && state.url !== '/') {
     try {
-      const access = await reportReviewAccess.refresh();
+      const access = await reportReviewAccess.refresh(router.getCurrentNavigation()?.id);
       if (access.restricted) {
         return router.createUrlTree(['/'], {
           queryParams: { reportReviewRequired: '1' }

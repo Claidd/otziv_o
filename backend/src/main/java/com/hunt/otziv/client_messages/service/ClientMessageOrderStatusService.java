@@ -38,6 +38,19 @@ public class ClientMessageOrderStatusService {
     private final ScheduledClientMessageService scheduledClientMessageService;
 
     public void enrichOrderList(List<OrderDTOList> orders) {
+        enrichOrderList(orders, true);
+    }
+
+    /**
+     * Enriches a board page from one bulk snapshot without starting repair jobs
+     * from the HTTP read path. Missing states remain explicitly visible to the
+     * caller and are repaired by the existing mutation/scheduled flows.
+     */
+    public void enrichOrderListReadOnly(List<OrderDTOList> orders) {
+        enrichOrderList(orders, false);
+    }
+
+    private void enrichOrderList(List<OrderDTOList> orders, boolean recoverMissingState) {
         if (orders == null || orders.isEmpty()) {
             return;
         }
@@ -66,7 +79,10 @@ public class ClientMessageOrderStatusService {
                     statesByOrder.get(order.getId())
             ));
             ClientMessageOrderStatusResponse missingStateStatus = savedStatus == null ? missingScheduledStateStatus(order) : null;
-            if (bindingStatus == null && savedStatus == null && missingStateStatus != null) {
+            if (recoverMissingState
+                    && bindingStatus == null
+                    && savedStatus == null
+                    && missingStateStatus != null) {
                 savedStatus = recoverMissingScheduledState(order);
                 if (savedStatus != null) {
                     missingStateStatus = null;

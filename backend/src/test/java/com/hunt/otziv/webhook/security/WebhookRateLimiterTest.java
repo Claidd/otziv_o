@@ -50,6 +50,31 @@ class WebhookRateLimiterTest {
     }
 
     @Test
+    void requiredPublicEndpointBucketRemainsActiveWhenSharedLimiterIsDisabled() {
+        WebhookRateLimiter limiter = new WebhookRateLimiter(false, 1, Duration.ofMinutes(1));
+
+        assertTrue(limiter.tryAcquireRequired("rum-client", 1, Duration.ofMinutes(1)));
+        assertFalse(limiter.tryAcquireRequired("rum-client", 1, Duration.ofMinutes(1)));
+    }
+
+    @Test
+    void clientCardinalityCannotEvictAbsolutePublicEndpointQuota() {
+        WebhookRateLimiter limiter = new WebhookRateLimiter(
+                false,
+                1,
+                Duration.ofMinutes(1),
+                1,
+                Ticker.systemTicker()
+        );
+
+        assertTrue(limiter.tryAcquireRequiredGlobal("rum-global", 1, Duration.ofMinutes(1)));
+        for (int index = 0; index < 100; index++) {
+            assertTrue(limiter.tryAcquireRequired("rum-client-" + index, 1, Duration.ofMinutes(1)));
+        }
+        assertFalse(limiter.tryAcquireRequiredGlobal("rum-global", 1, Duration.ofMinutes(1)));
+    }
+
+    @Test
     void boundsHighCardinalityBucketsAndExpiresInactiveEntries() {
         AtomicLong tickerNanos = new AtomicLong();
         Ticker ticker = tickerNanos::get;

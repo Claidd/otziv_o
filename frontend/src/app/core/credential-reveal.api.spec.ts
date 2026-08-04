@@ -41,6 +41,15 @@ describe('credential reveal API contracts', () => {
     );
   });
 
+  it('persists a worker flow gate through an explicit command endpoint', () => {
+    workerApi.synchronizeFlowState();
+
+    expect(post).toHaveBeenCalledWith(
+      `${appEnvironment.apiBaseUrl}/api/worker/flow-state/sync`,
+      {}
+    );
+  });
+
   it('uses only order-scoped manager reveal endpoints', () => {
     const source = { sourcePage: 'order-details', sourceEntry: 'manager' };
 

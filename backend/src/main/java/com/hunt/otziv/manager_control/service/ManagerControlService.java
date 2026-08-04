@@ -1,5 +1,7 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.hunt.otziv.bad_reviews.services.BadReviewTaskService;
 import com.hunt.otziv.bad_reviews.model.BadReviewTask;
 import com.hunt.otziv.c_companies.model.Company;
@@ -107,6 +109,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.springframework.http.HttpStatus;
@@ -124,6 +128,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -137,6 +142,20 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class ManagerControlService {
+
+    private static final String SUMMARY_CACHE_ENABLED_SETTING =
+            "manager-control.summary-cache.enabled";
+    private static final String SUMMARY_CACHE_TTL_MS_SETTING =
+            "manager-control.summary-cache.ttl-ms";
+    private static final String READ_MODEL_ENABLED_SETTING =
+            "manager-control.read-model.enabled";
+    private static final String READ_MODEL_MAX_AGE_SECONDS_SETTING =
+            "manager-control.read-model.max-age-seconds";
+    private static final int DEFAULT_SUMMARY_CACHE_TTL_MS = 10_000;
+    private static final int MAX_SUMMARY_CACHE_TTL_MS = 60_000;
+    private static final int DEFAULT_READ_MODEL_MAX_AGE_SECONDS = 900;
+    private static final Object READ_MODEL_INVALIDATIONS_RESOURCE = new Object();
+    private static final Object SUMMARY_CACHE_INVALIDATION_RESOURCE = new Object();
 
     private static final int DETAIL_EXAMPLE_LIMIT = 5;
     private static final String CONTROL_CARD_TARGET_SETTING = "manager.sla.target.control-card-minutes";
@@ -299,38 +318,159 @@ public class ManagerControlService {
     private final ManagerPerformanceService managerPerformanceService;
     private final GamificationEventService gamificationEventService;
     private final LeadsRepository leadsRepository;
+    private final ManagerControlReadModelStore managerControlReadModelStore;
+    private final ManagerControlPerformanceMetrics performanceMetrics;
+    private final Cache<SummaryCacheKey, SummaryCacheEntry> summaryCache = Caffeine.newBuilder()
+            .maximumSize(512)
+            .expireAfterWrite(Duration.ofMinutes(2))
+            .build();
     //ok
     @Transactional(readOnly = true)
     public ManagerControlSummaryResponse today(Principal principal, Authentication authentication) {
-        return today(principal, authentication, false);
+        List<Manager> managers = visibleManagers(principal, authentication);
+        if (!appSettingService.getBooleanFreshFailClosed(SUMMARY_CACHE_ENABLED_SETTING, false)) {
+            return readToday(managers, authentication);
+        }
+
+        SummaryCacheKey key = summaryCacheKey(principal, authentication, managers, LocalDate.now());
+        long now = System.nanoTime();
+        long ttlNanos = Duration.ofMillis(summaryCacheTtlMillis()).toNanos();
+        SummaryCacheEntry cached = summaryCache.getIfPresent(key);
+        if (cached != null && cached.validAt(now, ttlNanos)) {
+            performanceMetrics.summaryCacheHit();
+            return cached.response();
+        }
+
+        return summaryCache.asMap().compute(key, (ignored, current) -> {
+            long computeNow = System.nanoTime();
+            if (current != null && current.validAt(computeNow, ttlNanos)) {
+                performanceMetrics.summaryCacheHit();
+                return current;
+            }
+            performanceMetrics.summaryCacheMiss();
+            return new SummaryCacheEntry(
+                    readToday(managers, authentication),
+                    computeNow
+            );
+        }).response();
     }
 
     @Transactional
     public ManagerControlSummaryResponse syncToday(Principal principal, Authentication authentication) {
+        ManagerControlRefreshFence.registerBeforeCommit();
         reconcileClientMessagesForControl();
         invalidateManagerPerformance();
         LocalDate today = LocalDate.now();
-        for (Manager manager : visibleManagers(principal, authentication)) {
+        List<Manager> managers = visibleManagers(principal, authentication);
+        boolean buildReadModel = readModelEnabled();
+        ReadModelBuildTicket buildTicket = buildReadModel
+                ? beginReadModelBuild(today, managers)
+                : null;
+        for (Manager manager : managers) {
             managerControl(manager, today, null, true, false);
             syncManagerActionConcreteItems(manager, today);
         }
-        return today(principal, authentication, false);
+        ManagerControlSummaryResponse response = liveToday(managers, authentication, false);
+        if (buildReadModel) {
+            saveReadModels(today, response.managers(), buildTicket);
+        }
+        invalidateSummaryCache();
+        return response;
     }
 
     @Transactional
     public void synchronizeDailySnapshot(LocalDate date) {
         LocalDate snapshotDate = date == null ? LocalDate.now() : date;
         reconcileClientMessagesForControl();
-        for (Manager manager : managerRepository.findAllWithUserAndImage()) {
+        boolean buildReadModel = readModelEnabled();
+        List<Manager> managers = managerRepository.findAllWithUserAndImage();
+        ReadModelBuildTicket buildTicket = buildReadModel
+                ? beginReadModelBuild(snapshotDate, managers)
+                : null;
+        List<ManagerControlManagerResponse> snapshots = new ArrayList<>();
+        for (Manager manager : managers) {
             managerControl(manager, snapshotDate, null, true, false);
             syncManagerActionConcreteItems(manager, snapshotDate);
+            if (buildReadModel) {
+                snapshots.add(managerControl(manager, snapshotDate, null, false, true));
+            }
+        }
+        if (buildReadModel) {
+            saveReadModels(snapshotDate, snapshots, buildTicket);
         }
     }
 
-    private ManagerControlSummaryResponse today(Principal principal, Authentication authentication, boolean persist) {
+    private ManagerControlSummaryResponse readToday(
+            List<Manager> visibleManagers,
+            Authentication authentication
+    ) {
         LocalDate today = LocalDate.now();
-        List<ManagerControlManagerResponse> managers = visibleManagers(principal, authentication).stream()
+        boolean readModelEnabled = readModelEnabled();
+        if (readModelEnabled) {
+            List<Long> managerIds = visibleManagers.stream()
+                    .map(Manager::getId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .sorted()
+                    .toList();
+            Map<Long, ManagerControlReadModelStore.ReadModelSnapshot> snapshots =
+                    managerControlReadModelStore.findFresh(
+                    today,
+                    managerIds,
+                    Duration.ofSeconds(readModelMaxAgeSeconds())
+            );
+            if (managerIds.size() == visibleManagers.size()) {
+                Map<Long, Manager> managersById = visibleManagers.stream()
+                        .collect(Collectors.toMap(Manager::getId, Function.identity(), (left, right) -> left));
+                List<ManagerControlManagerResponse> responses = new ArrayList<>(managerIds.size());
+                LocalDateTime generatedAt = LocalDateTime.now();
+                boolean usedLiveFallback = false;
+                for (Long managerId : managerIds) {
+                    ManagerControlReadModelStore.ReadModelSnapshot snapshot = snapshots.get(managerId);
+                    if (snapshot != null && snapshot.response() != null) {
+                        responses.add(snapshot.response());
+                        if (snapshot.generatedAt() != null && snapshot.generatedAt().isBefore(generatedAt)) {
+                            generatedAt = snapshot.generatedAt();
+                        }
+                        continue;
+                    }
+                    Manager manager = managersById.get(managerId);
+                    if (manager != null) {
+                        responses.add(managerControl(manager, today, null, false, true));
+                        usedLiveFallback = true;
+                    }
+                }
+                if (usedLiveFallback) {
+                    performanceMetrics.readModelPartialFallback();
+                } else {
+                    performanceMetrics.readModelHit();
+                }
+                return summarize(today, responses, authentication, generatedAt);
+            }
+            performanceMetrics.readModelLiveFallback();
+        }
+        return liveToday(visibleManagers, authentication, false);
+    }
+
+    private ManagerControlSummaryResponse liveToday(
+            List<Manager> visibleManagers,
+            Authentication authentication,
+            boolean persist
+    ) {
+        LocalDate today = LocalDate.now();
+        List<ManagerControlManagerResponse> managers = visibleManagers.stream()
                 .map(manager -> managerControl(manager, today, null, persist, true))
+                .toList();
+        return summarize(today, managers, authentication, LocalDateTime.now());
+    }
+
+    private ManagerControlSummaryResponse summarize(
+            LocalDate today,
+            List<ManagerControlManagerResponse> source,
+            Authentication authentication,
+            LocalDateTime generatedAt
+    ) {
+        List<ManagerControlManagerResponse> managers = source.stream()
                 .sorted(Comparator
                         .comparingInt((ManagerControlManagerResponse manager) -> statusRank(manager.status()))
                         .thenComparing(ManagerControlManagerResponse::totalAttentionCount, Comparator.reverseOrder())
@@ -359,7 +499,7 @@ public class ManagerControlService {
 
         return new ManagerControlSummaryResponse(
                 today,
-                LocalDateTime.now(),
+                generatedAt == null ? LocalDateTime.now() : generatedAt,
                 true,
                 managerPermissionService.hasRole(authentication, "MANAGER")
                         && !managerPermissionService.hasAnyRole(authentication, "ADMIN", "OWNER"),
@@ -451,11 +591,19 @@ public class ManagerControlService {
     public void runTestModeNotifications() {
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now();
+        if (managerControlReadModelStore != null) {
+            managerControlReadModelStore.purgeOlderThan(today.minusDays(2));
+        }
         List<Manager> managers = managerRepository.findAllWithUserAndImage();
         if (managers.isEmpty()) {
             return;
         }
         managers = managerRepository.findAllManagersWorkers(managers);
+        boolean buildReadModel = readModelEnabled();
+        ReadModelBuildTicket buildTicket = buildReadModel
+                ? beginReadModelBuild(today, managers)
+                : null;
+        List<ManagerControlManagerResponse> snapshots = new ArrayList<>();
         for (Manager manager : managers) {
             managerControl(manager, today, null, true, false);
             dailyControlRepository.findByControlDateAndManager(today, manager)
@@ -463,6 +611,12 @@ public class ManagerControlService {
                         sendOverdueStageNotifications(control, now, false);
                         autoCloseControlIfReady(control, now);
                     });
+            if (buildReadModel) {
+                snapshots.add(managerControl(manager, today, null, false, true));
+            }
+        }
+        if (buildReadModel) {
+            saveReadModels(today, snapshots, buildTicket);
         }
         if (!now.toLocalTime().isBefore(MORNING_STAGE_START)) {
             LocalDate previousDay = today.minusDays(1);
@@ -2020,14 +2174,45 @@ public class ManagerControlService {
 
     @Transactional
     public ManagerControlManagerDetailResponse syncManagerDetails(Long managerId, Principal principal, Authentication authentication) {
+        ManagerControlRefreshFence.registerBeforeCommit();
         reconcileClientMessagesForControl();
         Manager manager = visibleManagers(principal, authentication).stream()
                 .filter(item -> managerId != null && managerId.equals(item.getId()))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Менеджер недоступен"));
-        managerControl(manager, LocalDate.now(), null, true, false);
+        LocalDate today = LocalDate.now();
+        boolean buildReadModel = readModelEnabled();
+        ReadModelBuildTicket buildTicket = buildReadModel
+                ? beginReadModelBuild(today, List.of(manager))
+                : null;
+        ManagerControlManagerResponse snapshot = managerControl(manager, today, null, true, buildReadModel);
         invalidateManagerPerformance();
-        return managerDetails(manager, true);
+        ManagerControlManagerDetailResponse detail = managerDetails(manager, true);
+        if (buildReadModel) {
+            saveReadModels(today, List.of(snapshot), buildTicket);
+        }
+        return detail;
+    }
+
+    /**
+     * Reuses the same object-level authorization as the synchronous read and
+     * command paths before a refresh is accepted into the durable queue.
+     */
+    @Transactional(readOnly = true)
+    public void assertRefreshAccess(Long managerId, Principal principal, Authentication authentication) {
+        if (managerId == null) {
+            visibleManagers(principal, authentication);
+            return;
+        }
+        if (managerId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректный менеджер");
+        }
+        boolean visible = visibleManagers(principal, authentication).stream()
+                .map(Manager::getId)
+                .anyMatch(managerId::equals);
+        if (!visible) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Менеджер недоступен");
+        }
     }
 
     @Transactional
@@ -6642,12 +6827,305 @@ public class ManagerControlService {
         event.setActionType(actionType);
         event.setComment(limit(comment, 1000));
         dailyControlEventRepository.save(event);
+        invalidateReadModel(control);
         invalidateManagerPerformance();
     }
 
     private void invalidateManagerPerformance() {
+        invalidateSummaryCache();
         if (managerPerformanceService != null) {
             managerPerformanceService.invalidate();
+        }
+    }
+
+    public void invalidateSummaryCache() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()) {
+            summaryCache.invalidateAll();
+            return;
+        }
+        if (TransactionSynchronizationManager.hasResource(SUMMARY_CACHE_INVALIDATION_RESOURCE)) {
+            return;
+        }
+        TransactionSynchronizationManager.bindResource(SUMMARY_CACHE_INVALIDATION_RESOURCE, Boolean.TRUE);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void suspend() {
+                TransactionSynchronizationManager.unbindResourceIfPossible(
+                        SUMMARY_CACHE_INVALIDATION_RESOURCE
+                );
+            }
+
+            @Override
+            public void resume() {
+                if (!TransactionSynchronizationManager.hasResource(SUMMARY_CACHE_INVALIDATION_RESOURCE)) {
+                    TransactionSynchronizationManager.bindResource(
+                            SUMMARY_CACHE_INVALIDATION_RESOURCE,
+                            Boolean.TRUE
+                    );
+                }
+            }
+
+            @Override
+            public void afterCommit() {
+                summaryCache.invalidateAll();
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+                TransactionSynchronizationManager.unbindResourceIfPossible(
+                        SUMMARY_CACHE_INVALIDATION_RESOURCE
+                );
+            }
+        });
+    }
+
+    private int summaryCacheTtlMillis() {
+        int configured = appSettingService.getInt(
+                SUMMARY_CACHE_TTL_MS_SETTING,
+                DEFAULT_SUMMARY_CACHE_TTL_MS
+        );
+        return Math.max(1_000, Math.min(configured, MAX_SUMMARY_CACHE_TTL_MS));
+    }
+
+    private int readModelMaxAgeSeconds() {
+        int configured = appSettingService.getInt(
+                READ_MODEL_MAX_AGE_SECONDS_SETTING,
+                DEFAULT_READ_MODEL_MAX_AGE_SECONDS
+        );
+        return Math.max(30, Math.min(configured, 3_600));
+    }
+
+    private boolean readModelEnabled() {
+        return managerControlReadModelStore != null
+                && appSettingService.getBooleanFreshFailClosed(READ_MODEL_ENABLED_SETTING, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void invalidateReadModel(ManagerDailyControl control) {
+        Long managerId = control == null || control.getManager() == null
+                ? null
+                : control.getManager().getId();
+        LocalDate date = control == null ? null : control.getControlDate();
+        if (managerControlReadModelStore == null || managerId == null || managerId <= 0 || date == null) {
+            return;
+        }
+        ReadModelIdentity identity = new ReadModelIdentity(managerId, date);
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()) {
+            managerControlReadModelStore.markDirty(identity.date(), identity.managerId());
+            return;
+        }
+
+        Set<ReadModelIdentity> pending =
+                (Set<ReadModelIdentity>) TransactionSynchronizationManager.getResource(
+                        READ_MODEL_INVALIDATIONS_RESOURCE
+                );
+        if (pending == null) {
+            pending = new LinkedHashSet<>();
+            Set<ReadModelIdentity> registered = pending;
+            TransactionSynchronizationManager.bindResource(READ_MODEL_INVALIDATIONS_RESOURCE, registered);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void suspend() {
+                    TransactionSynchronizationManager.unbindResourceIfPossible(
+                            READ_MODEL_INVALIDATIONS_RESOURCE
+                    );
+                }
+
+                @Override
+                public void resume() {
+                    if (!TransactionSynchronizationManager.hasResource(READ_MODEL_INVALIDATIONS_RESOURCE)) {
+                        TransactionSynchronizationManager.bindResource(
+                                READ_MODEL_INVALIDATIONS_RESOURCE,
+                                registered
+                        );
+                    }
+                }
+
+                @Override
+                public void afterCompletion(int status) {
+                    TransactionSynchronizationManager.unbindResourceIfPossible(
+                            READ_MODEL_INVALIDATIONS_RESOURCE
+                    );
+                }
+            });
+        }
+        if (pending.contains(identity)) {
+            return;
+        }
+        // This write deliberately joins the business transaction. If either
+        // side rolls back, both the mutation and its dirty revision roll back.
+        managerControlReadModelStore.markDirty(identity.date(), identity.managerId());
+        pending.add(identity);
+    }
+
+    private ReadModelBuildTicket beginReadModelBuild(LocalDate date, List<Manager> managers) {
+        if (managerControlReadModelStore == null
+                || date == null || managers == null || managers.isEmpty()) {
+            return null;
+        }
+        Map<Long, Long> revisions = managerControlReadModelStore.captureSourceRevisions(
+                date,
+                managers.stream()
+                        .filter(Objects::nonNull)
+                        .map(Manager::getId)
+                        .filter(Objects::nonNull)
+                        .toList()
+        );
+        return revisions.isEmpty()
+                ? null
+                : new ReadModelBuildTicket(date, revisions, currentReadModelInvalidations());
+    }
+
+    private void saveReadModels(
+            LocalDate date,
+            List<ManagerControlManagerResponse> responses,
+            ReadModelBuildTicket buildTicket
+    ) {
+        if (managerControlReadModelStore == null
+                || responses == null
+                || responses.isEmpty()
+                || buildTicket == null
+                || !Objects.equals(date, buildTicket.date())) {
+            return;
+        }
+        List<ManagerControlManagerResponse> roleNeutral = responses.stream()
+                .filter(Objects::nonNull)
+                // Performance scoring is restricted to ADMIN/OWNER and must
+                // never be persisted into a snapshot later served to MANAGER.
+                .map(response -> withManagerPerformance(response, null))
+                .toList();
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()) {
+            performanceMetrics.readModelWriteFailed();
+            log.error("MANAGER_CONTROL_READ_MODEL_WRITE_SKIPPED reason=no_business_transaction");
+            return;
+        }
+        Set<ReadModelIdentity> ownInvalidations = currentReadModelInvalidations();
+        Map<Long, Long> expectedRevisions = new LinkedHashMap<>();
+        for (ManagerControlManagerResponse response : roleNeutral) {
+            if (response.managerId() == null || expectedRevisions.containsKey(response.managerId())) {
+                continue;
+            }
+            Long sourceRevision = buildTicket.sourceRevisions().get(response.managerId());
+            if (sourceRevision == null) {
+                continue;
+            }
+            ReadModelIdentity identity = new ReadModelIdentity(response.managerId(), date);
+            if (ownInvalidations.contains(identity)
+                    && !buildTicket.invalidationsAtCapture().contains(identity)) {
+                sourceRevision = sourceRevision == ManagerControlReadModelStore.ABSENT_SOURCE_REVISION
+                        ? 1L
+                        : sourceRevision + 1L;
+            }
+            expectedRevisions.put(response.managerId(), sourceRevision);
+        }
+        Runnable writer = () -> {
+            try {
+                ManagerControlReadModelStore.SaveResult result =
+                        managerControlReadModelStore.saveIfUnchanged(
+                                date,
+                                roleNeutral,
+                                expectedRevisions
+                        );
+                if (result.rejectedAsStale() > 0) {
+                    performanceMetrics.readModelCasRejected(result.rejectedAsStale());
+                    log.info(
+                            "MANAGER_CONTROL_READ_MODEL_STALE_WRITE_REJECTED count={}",
+                            result.rejectedAsStale()
+                    );
+                }
+            } catch (RuntimeException exception) {
+                performanceMetrics.readModelWriteFailed();
+                log.error(
+                        "MANAGER_CONTROL_READ_MODEL_WRITE_FAILED count={} failureType={}",
+                        roleNeutral.size(),
+                        exception.getClass().getSimpleName()
+                );
+            }
+        };
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                writer.run();
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private Set<ReadModelIdentity> currentReadModelInvalidations() {
+        Object value = TransactionSynchronizationManager.getResource(READ_MODEL_INVALIDATIONS_RESOURCE);
+        return value instanceof Set<?> identities
+                ? (Set<ReadModelIdentity>) identities
+                : Set.of();
+    }
+
+    private SummaryCacheKey summaryCacheKey(
+            Principal principal,
+            Authentication authentication,
+            List<Manager> managers,
+            LocalDate date
+    ) {
+        String authorities = authentication == null
+                ? ""
+                : authentication.getAuthorities().stream()
+                .map(authority -> safe(authority == null ? null : authority.getAuthority()))
+                .filter(authority -> !authority.isBlank())
+                .sorted()
+                .collect(Collectors.joining(","));
+        List<Long> managerIds = managers == null
+                ? List.of()
+                : managers.stream()
+                .filter(Objects::nonNull)
+                .map(Manager::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
+        return new SummaryCacheKey(
+                safe(principal == null ? null : principal.getName()),
+                authorities,
+                managerIds,
+                date
+        );
+    }
+
+    private record SummaryCacheKey(
+            String principalName,
+            String authorities,
+            List<Long> managerIds,
+            LocalDate date
+    ) {
+        private SummaryCacheKey {
+            managerIds = managerIds == null ? List.of() : List.copyOf(managerIds);
+        }
+    }
+
+    private record ReadModelIdentity(Long managerId, LocalDate date) {
+    }
+
+    private record ReadModelBuildTicket(
+            LocalDate date,
+            Map<Long, Long> sourceRevisions,
+            Set<ReadModelIdentity> invalidationsAtCapture
+    ) {
+        private ReadModelBuildTicket {
+            sourceRevisions = sourceRevisions == null ? Map.of() : Map.copyOf(sourceRevisions);
+            invalidationsAtCapture = invalidationsAtCapture == null
+                    ? Set.of()
+                    : Set.copyOf(invalidationsAtCapture);
+        }
+    }
+
+    private record SummaryCacheEntry(
+            ManagerControlSummaryResponse response,
+            long createdAtNanos
+    ) {
+        private boolean validAt(long nowNanos, long ttlNanos) {
+            return response != null
+                    && nowNanos >= createdAtNanos
+                    && nowNanos - createdAtNanos <= ttlNanos;
         }
     }
 

@@ -97,6 +97,17 @@ if ($workerBuildBlocks.Count -ne 1) {
     throw "docker-compose.build.yaml must define external-review-worker exactly once; found $($workerBuildBlocks.Count)."
 }
 Assert-Match $buildCompose 'EXTERNAL_REVIEW_WORKER_IMAGE[\s\S]{0,250}backend/external-review-worker' 'Build compose must publish the external review worker from its own Dockerfile.'
+Assert-Match $buildCompose 'org\.opencontainers\.image\.revision:\s*\$\{OTZIV_GIT_REVISION:-unknown\}' 'Build compose must stamp release images with the exact Git revision.'
+Assert-Match $buildCompose 'org\.opencontainers\.image\.created:\s*\$\{OTZIV_BUILD_TIME:-unknown\}' 'Build compose must stamp release images with the UTC build time.'
+Assert-Match $deploy '\$gitRevision\s*=\s*\(& git -C \$repoRoot rev-parse --verify HEAD\)\.Trim\(\)' 'Production deploy must resolve an exact Git revision before building.'
+Assert-Match $deploy '\$env:OTZIV_GIT_REVISION\s*=\s*\$gitRevision' 'Production deploy must pass Git provenance to Compose builds.'
+Assert-Match $deploy '\$env:OTZIV_BUILD_TIME\s*=\s*\$buildTime' 'Production deploy must pass a UTC build timestamp to Compose builds.'
+Assert-Match $deploy '\[ValidateSet\("0", "0\.001", "0\.005", "0\.01", "0\.02", "0\.05", "0\.1"\)\]' 'Production deploy must allow only reviewed bounded web RUM sample rates.'
+Assert-Match $deploy '\$env:OTZIV_RUM_SAMPLE_RATE\s*=\s*\$RumSampleRate' 'Production deploy must pass the default-off sample rate into the web build.'
+Assert-Match $deploy 'Assert-LocalImageLabel -Image \$webImage -Label ''io\.otziv\.rum\.sample-rate''' 'Production deploy must verify web RUM image metadata before push.'
+Assert-Match $deploy 'assert_image_revision "`\$app_image"' 'Production deploy must verify pulled app image provenance.'
+Assert-Match $deploy 'assert_web_release_metadata "`\$web_image"' 'Production deploy must verify pulled web labels and generated HTML.'
+Assert-Match $deploy 'assert_running_backend_revision' 'Production deploy must verify revision provenance inside the running backend.'
 Assert-Match $productionCompose 'APP_MEMORY_LIMIT:-2304m' 'Production Compose must default backend memory to the audited 2304 MiB floor.'
 Assert-Match $deploy 'APP_MEMORY_LIMIT[\s\S]{0,500}2304' 'Production deploy must reject an omitted or undersized backend memory limit.'
 Assert-Match $deploy '\[switch\]\$EnableExternalReviewWorker' 'External review worker deployment must be an explicit opt-in.'

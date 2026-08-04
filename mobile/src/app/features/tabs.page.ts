@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, effect } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -13,6 +13,8 @@ import {
 import { AuthService } from '../core/auth.service';
 import { MOBILE_ACTIONS, MOBILE_ROLES, MOBILE_SECTIONS, canUseAction } from '../core/mobile-permissions';
 import { ManagerReportReviewAccessService } from '../core/manager-report-review-access.service';
+import { MobileNativeService } from '../core/mobile-native.service';
+import { VisibilityAwarePoller } from '../core/visibility-aware-poller';
 
 type SmartTab = 'home' | 'leads' | 'companies' | 'orders' | 'worker';
 const SMART_TAB_HOLD_MS = 700;
@@ -212,13 +214,27 @@ export class TabsPage implements OnInit, OnDestroy {
   private lastTapTab: SmartTab | null = null;
   private lastTapTime = 0;
   private suppressNextClick = false;
-  private reportReviewTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly reportReviewPoller: VisibilityAwarePoller;
+  private readonly visibilityHandler = () => this.reportReviewPoller.availabilityChanged();
 
   constructor(
     readonly auth: AuthService,
     private readonly router: Router,
-    readonly reportReview: ManagerReportReviewAccessService
+    readonly reportReview: ManagerReportReviewAccessService,
+    private readonly native: MobileNativeService
   ) {
+    this.reportReviewPoller = new VisibilityAwarePoller(
+      () => this.refreshReportReviewAccess(),
+      60_000,
+      () => this.native.appActive()
+        && !this.native.isOffline()
+        && document.visibilityState === 'visible'
+    );
+    effect(() => {
+      this.native.appActive();
+      this.native.isOffline();
+      this.reportReviewPoller.availabilityChanged();
+    });
     addIcons({
       businessOutline,
       callOutline,
@@ -233,18 +249,14 @@ export class TabsPage implements OnInit, OnDestroy {
     if (!this.auth.hasRealmRole('MANAGER')) {
       return;
     }
-    void this.refreshReportReviewAccess();
-    this.reportReviewTimer = setInterval(() => {
-      void this.refreshReportReviewAccess();
-    }, 60_000);
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.reportReviewPoller.start(true);
   }
 
   ngOnDestroy(): void {
     this.clearSmartTabHold();
-    if (this.reportReviewTimer) {
-      clearInterval(this.reportReviewTimer);
-      this.reportReviewTimer = null;
-    }
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.reportReviewPoller.stop();
   }
 
   startSmartTabHold(tab: SmartTab): void {

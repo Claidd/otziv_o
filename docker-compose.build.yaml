@@ -6,15 +6,42 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        OTZIV_GIT_REVISION: ${OTZIV_GIT_REVISION:-unknown}
+        OTZIV_BUILD_TIME: ${OTZIV_BUILD_TIME:-unknown}
+        OTZIV_BUILD_VERSION: ${OTZIV_BUILD_VERSION:-dev}
+        OTZIV_BUILD_DIRTY: ${OTZIV_BUILD_DIRTY:-false}
+      labels:
+        org.opencontainers.image.source: https://github.com/Claidd/otziv_o
+        org.opencontainers.image.revision: ${OTZIV_GIT_REVISION:-unknown}
+        org.opencontainers.image.created: ${OTZIV_BUILD_TIME:-unknown}
+        org.opencontainers.image.version: ${OTZIV_BUILD_VERSION:-dev}
+        io.otziv.image.dirty: ${OTZIV_BUILD_DIRTY:-false}
 
   nginx:
     image: ${WEB_IMAGE:-claid38/otziv-web:latest}
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        OTZIV_GIT_REVISION: ${OTZIV_GIT_REVISION:-unknown}
+        OTZIV_RUM_SAMPLE_RATE: ${OTZIV_RUM_SAMPLE_RATE:-0}
+      labels:
+        org.opencontainers.image.source: https://github.com/Claidd/otziv_o
+        org.opencontainers.image.revision: ${OTZIV_GIT_REVISION:-unknown}
+        org.opencontainers.image.created: ${OTZIV_BUILD_TIME:-unknown}
+        org.opencontainers.image.version: ${OTZIV_BUILD_VERSION:-dev}
+        io.otziv.image.dirty: ${OTZIV_BUILD_DIRTY:-false}
+        io.otziv.rum.sample-rate: ${OTZIV_RUM_SAMPLE_RATE:-0}
 
   external-review-worker:
     image: ${EXTERNAL_REVIEW_WORKER_IMAGE:-claid38/otziv-external-review-worker:latest}
     build:
       context: ./backend/external-review-worker
       dockerfile: Dockerfile
+      labels:
+        org.opencontainers.image.source: https://github.com/Claidd/otziv_o
+        org.opencontainers.image.revision: ${OTZIV_GIT_REVISION:-unknown}
+        org.opencontainers.image.created: ${OTZIV_BUILD_TIME:-unknown}
+        org.opencontainers.image.version: ${OTZIV_BUILD_VERSION:-dev}
+        io.otziv.image.dirty: ${OTZIV_BUILD_DIRTY:-false}

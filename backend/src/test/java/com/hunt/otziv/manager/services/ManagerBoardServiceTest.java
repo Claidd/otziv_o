@@ -5,6 +5,7 @@ import com.hunt.otziv.c_companies.dto.CompanyListDTO;
 import com.hunt.otziv.c_companies.services.CompanyService;
 import com.hunt.otziv.client_messages.service.ClientMessageOrderStatusService;
 import com.hunt.otziv.common_billing.service.CommonBillingService;
+import com.hunt.otziv.config.metrics.PerformanceMetrics;
 import com.hunt.otziv.l_lead.promo.PromoButtonCatalog;
 import com.hunt.otziv.l_lead.services.serv.PromoTextService;
 import com.hunt.otziv.manager.dto.api.ManagerBoardResponse;
@@ -17,9 +18,11 @@ import com.hunt.otziv.review_recovery.services.ReviewRecoveryTaskService;
 import com.hunt.otziv.u_users.services.service.ManagerService;
 import com.hunt.otziv.u_users.services.service.UserService;
 import com.hunt.otziv.u_users.services.service.WorkerService;
+import com.hunt.otziv.u_users.model.Manager;
 import com.hunt.otziv.u_users.model.Worker;
 import com.hunt.otziv.worker_performance.dto.DailyWorkProgressResponse;
 import com.hunt.otziv.worker_performance.service.StaffDailyProgressService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +41,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -96,6 +100,11 @@ class ManagerBoardServiceTest {
     @Mock
     private StaffDailyProgressService staffDailyProgressService;
 
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+
+    @Spy
+    private PerformanceMetrics performanceMetrics = new PerformanceMetrics(meterRegistry);
+
     @Spy
     private ManagerPermissionService managerPermissionService = new ManagerPermissionService();
 
@@ -145,7 +154,7 @@ class ManagerBoardServiceTest {
                         Map.of("Требует внимания", 1),
                         Map.of()
                 ));
-        when(metricSnapshotService.deltas(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
+        when(metricSnapshotService.deltasReadOnly(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
                 .thenReturn(Map.of());
         when(promoTextService.getPromoTextsForManager(null, PromoButtonCatalog.SECTION_MANAGER_ORDERS))
                 .thenReturn(List.of("promo"));
@@ -187,12 +196,22 @@ class ManagerBoardServiceTest {
                 .orElseThrow()
                 .label());
         verify(badReviewTaskService).enrichOrderList(List.of(order));
-        verify(clientMessageOrderStatusService).enrichOrderList(List.of(order));
+        verify(clientMessageOrderStatusService).enrichOrderListReadOnly(List.of(order));
         verify(staffDailyProgressService).aggregateWorkerProgressSnapshot(eq(List.of(worker)), any(LocalDate.class));
         verify(staffDailyProgressService, never()).aggregateWorkerProgress(any(), any(LocalDate.class));
         verify(commonBillingService).managerBoardMetrics(null);
         verify(commonBillingService, never()).countLinkedManagerBoardOrders(nullable(Set.class));
         verify(commonBillingService, never()).countManagerBoardCards(nullable(Set.class));
+        Set<String> segments = meterRegistry.find("otziv.service.segment.duration")
+                .timers()
+                .stream()
+                .filter(timer -> "manager.board".equals(timer.getId().getTag("component")))
+                .map(timer -> timer.getId().getTag("segment"))
+                .collect(java.util.stream.Collectors.toSet());
+        assertEquals(
+                Set.of("scope", "companies", "orders", "enrichment", "metrics", "progress_snapshot"),
+                segments
+        );
     }
 
     @Test
@@ -203,7 +222,7 @@ class ManagerBoardServiceTest {
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
         when(companyService.countCompaniesByStatus()).thenReturn(Map.of("Новая", 1));
         when(orderService.countOrdersByStatus()).thenReturn(Map.of("Новый", 2));
-        when(metricSnapshotService.deltas(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
+        when(metricSnapshotService.deltasReadOnly(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
                 .thenReturn(Map.of());
         when(promoTextService.getPromoTextsForManager(null, PromoButtonCatalog.SECTION_MANAGER_COMPANIES))
                 .thenReturn(List.of());
@@ -215,7 +234,38 @@ class ManagerBoardServiceTest {
         verify(orderService, times(1)).countOrdersByStatus();
         verify(reviewRecoveryTaskService, times(1)).countCompletedBatchesToAdmin();
         verify(metricSnapshotService, times(2))
-                .deltas(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList());
+                .deltasReadOnly(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList());
+    }
+
+    @Test
+    void metricsCacheKeyChangesWhenOwnerManagerVisibilityChanges() {
+        Principal principal = () -> "owner-cache";
+        Authentication owner = authentication("ROLE_OWNER");
+        Manager first = Manager.builder().id(11L).build();
+        Manager second = Manager.builder().id(12L).build();
+        AtomicReference<Set<Manager>> assignments = new AtomicReference<>(Set.of(first));
+        when(userService.findManagersByUserName("owner-cache"))
+                .thenAnswer(ignored -> assignments.get());
+        when(companyService.getAllCompaniesDTOListOwner(principal, "", 0, 20, "desc"))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(companyService.countCompaniesByStatusToOwner(anySet())).thenReturn(Map.of("Новая", 1));
+        when(orderService.countOrdersByStatusToOwner(anySet())).thenReturn(Map.of("Новый", 1));
+        when(metricSnapshotService.deltasReadOnly(
+                eq(principal),
+                eq(UserMetricSnapshotService.PAGE_MANAGER),
+                anyList()
+        )).thenReturn(Map.of());
+        when(promoTextService.getPromoTextsForManager(null, PromoButtonCatalog.SECTION_MANAGER_COMPANIES))
+                .thenReturn(List.of());
+
+        service.getBoard("companies", "Все", "", 0, 20, "desc", null, principal, owner);
+        service.getBoard("companies", "Все", "", 0, 20, "desc", null, principal, owner);
+        assignments.set(Set.of(first, second));
+        service.getBoard("companies", "Все", "", 0, 20, "desc", null, principal, owner);
+
+        verify(companyService, times(2)).countCompaniesByStatusToOwner(anySet());
+        verify(orderService, times(2)).countOrdersByStatusToOwner(anySet());
+        verify(reviewRecoveryTaskService, times(2)).countCompletedBatchesToOwner(anySet());
     }
 
     @Test
@@ -229,14 +279,17 @@ class ManagerBoardServiceTest {
         OrderDTOList firstCommon = OrderDTOList.builder()
                 .id(-101L)
                 .status("Выставлен счет")
+                .commonInvoice(true)
                 .build();
         OrderDTOList secondCommon = OrderDTOList.builder()
                 .id(-102L)
                 .status("Выставлен счет")
+                .commonInvoice(true)
                 .build();
         OrderDTOList thirdCommon = OrderDTOList.builder()
                 .id(-103L)
                 .status("Выставлен счет")
+                .commonInvoice(true)
                 .build();
 
         when(orderService.getAllOrderDTOAndKeyword("needle", 0, 2, "desc"))
@@ -251,7 +304,7 @@ class ManagerBoardServiceTest {
                 .thenReturn(Map.of());
         when(orderService.countOrdersByStatus())
                 .thenReturn(Map.of());
-        when(metricSnapshotService.deltas(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
+        when(metricSnapshotService.deltasReadOnly(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
                 .thenReturn(Map.of());
         when(promoTextService.getPromoTextsForManager(null, PromoButtonCatalog.SECTION_MANAGER_ORDERS))
                 .thenReturn(List.of());
@@ -271,8 +324,8 @@ class ManagerBoardServiceTest {
         assertEquals(2, response.orders().content().size());
         assertEquals(List.of(firstCommon, secondCommon), response.orders().content());
         assertEquals(5, response.orders().totalElements());
-        verify(badReviewTaskService).enrichOrderList(List.of(firstCommon, secondCommon));
-        verify(clientMessageOrderStatusService).enrichOrderList(List.of(firstCommon, secondCommon));
+        verify(badReviewTaskService).enrichOrderList(List.of());
+        verify(clientMessageOrderStatusService).enrichOrderListReadOnly(List.of());
         verify(commonBillingService).managerBoardPage("Все", "needle", null, null, "desc", 0, 2);
         verify(commonBillingService, never())
                 .countLinkedBoardOrdersMatching(any(), any(), nullable(Long.class), nullable(Set.class));
@@ -293,7 +346,7 @@ class ManagerBoardServiceTest {
                 .thenReturn(Map.of("Новая", 1));
         when(orderService.countOrdersByStatus())
                 .thenReturn(Map.of("Новый", 2));
-        when(metricSnapshotService.deltas(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
+        when(metricSnapshotService.deltasReadOnly(eq(principal), eq(UserMetricSnapshotService.PAGE_MANAGER), anyList()))
                 .thenReturn(Map.of());
         when(promoTextService.getPromoTextsForManager(null, PromoButtonCatalog.SECTION_MANAGER_COMPANIES))
                 .thenReturn(List.of());
@@ -316,7 +369,7 @@ class ManagerBoardServiceTest {
         assertEquals(11, response.companies().totalElements());
         assertEquals(List.of(), response.orders().content());
         verify(badReviewTaskService).enrichOrderList(List.of());
-        verify(clientMessageOrderStatusService).enrichOrderList(List.of());
+        verify(clientMessageOrderStatusService).enrichOrderListReadOnly(List.of());
     }
 
     @Test

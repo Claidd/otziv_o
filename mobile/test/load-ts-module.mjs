@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const projectRoot = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const moduleRequire = createRequire(import.meta.url);
 const moduleCache = new Map();
 
 export function loadTsModule(relativePath) {
@@ -30,6 +32,12 @@ export function loadTsModule(relativePath) {
       const withExtension = fs.existsSync(resolved) ? resolved : `${resolved}.ts`;
       const nextRelative = path.relative(projectRoot, withExtension).replaceAll(path.sep, '/');
       return loadTsModule(nextRelative);
+    }
+    if (specifier === '@angular/core') {
+      return { Injectable: () => (target) => target };
+    }
+    if (specifier === 'rxjs') {
+      return moduleRequire('rxjs');
     }
     throw new Error(`Test loader cannot import "${specifier}" from ${relativePath}`);
   };

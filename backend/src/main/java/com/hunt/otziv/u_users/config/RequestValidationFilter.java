@@ -41,6 +41,19 @@ public class RequestValidationFilter implements Filter {
         }
 
         if ("POST".equalsIgnoreCase(httpRequest.getMethod())
+                && matchesEndpoint(requestURI, "/api/client-performance")) {
+            try {
+                chain.doFilter(new CachedBodyHttpServletRequest(httpRequest, 2_048), response);
+            } catch (BodyTooLargeException exception) {
+                httpResponse.sendError(
+                        HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
+                        "Client performance payload exceeds byte limit"
+                );
+            }
+            return;
+        }
+
+        if ("POST".equalsIgnoreCase(httpRequest.getMethod())
                 && (matchesEndpoint(requestURI, "/api/auth/register")
                 || matchesEndpoint(requestURI, "/api/auth/register-performer"))) {
             try {

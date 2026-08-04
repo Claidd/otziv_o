@@ -1,10 +1,11 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { catchError, Observable, shareReplay, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import { appEnvironment } from './app-environment';
 import { SKIP_AUTH_REDIRECT_ON_401 } from './auth-http-context';
 import { AuthService } from './auth.service';
 import { DailyWorkProgress } from './daily-progress';
+import { QueryCacheService } from './query-cache.service';
 import type {
   CreateManualPaymentTaskRequest,
   ManualPaymentTaskResponse,
@@ -340,86 +341,94 @@ export type TeamOptions = CacheOptions & {
   month?: string;
 };
 
-type CacheEntry<T> = {
-  expiresAt: number;
-  request$: Observable<T>;
-};
-
 @Injectable({ providedIn: 'root' })
 export class CabinetApi {
-  private readonly profileCache = new Map<string, CacheEntry<CabinetProfile>>();
-  private readonly userInfoCache = new Map<string, CacheEntry<CabinetUserInfo>>();
-  private readonly teamCache = new Map<string, CacheEntry<TeamResponse>>();
-  private readonly scoreCache = new Map<string, CacheEntry<ScoreResponse>>();
-  private readonly analyticsCache = new Map<string, CacheEntry<AnalyticsResponse>>();
-  private readonly cabinetCacheTtlMs = 3 * 60 * 60_000;
-  private readonly cabinetCacheMaxEntries = 200;
+  private readonly cabinetCachePolicy = {
+    freshForMs: 60_000,
+    staleForMs: 5 * 60_000
+  } as const;
 
   constructor(
     private readonly http: HttpClient,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly queryCache: QueryCacheService
   ) {}
 
   getProfile(date?: string, options: CacheOptions = {}): Observable<CabinetProfile> {
-    const cacheKey = this.cacheKey('profile', date ?? 'current');
-
-    return this.cached(this.profileCache, cacheKey, options, () =>
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      this.queryKey('profile', date ?? 'current'),
+      () =>
       this.http.get<CabinetProfile>(`${appEnvironment.apiBaseUrl}/api/cabinet/profile`, {
         context: this.requestContext(options),
         params: this.paramsWithDate(date, options)
-      })
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-profile'] },
+      options.forceRefresh
     );
   }
 
   getUserInfo(userId: number, date?: string, options: CacheOptions = {}): Observable<CabinetUserInfo> {
-    const cacheKey = this.cacheKey('user-info', String(userId), date ?? 'current');
-
-    return this.cached(this.userInfoCache, cacheKey, options, () =>
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      this.queryKey('user-info', String(userId), date ?? 'current'),
+      () =>
       this.http.get<CabinetUserInfo>(`${appEnvironment.apiBaseUrl}/api/cabinet/user-info`, {
         params: this.paramsWithDate(date, options).set('userId', userId)
-      })
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-user-info'] },
+      options.forceRefresh
     );
   }
 
   getTeam(date?: string, options: TeamOptions = {}): Observable<TeamResponse> {
-    const cacheKey = this.cacheKey('team', date ?? 'current', options.month ?? 'current-month');
-
-    return this.cached(this.teamCache, cacheKey, options, () =>
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      this.queryKey('team', date ?? 'current', options.month ?? 'current-month'),
+      () =>
       this.http.get<TeamResponse>(`${appEnvironment.apiBaseUrl}/api/cabinet/team`, {
         params: options.month
           ? this.paramsWithDate(date, options).set('month', options.month)
           : this.paramsWithDate(date, options)
-      })
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-team'] },
+      options.forceRefresh
     );
   }
 
   clearTeamCache(): void {
-    this.teamCache.clear();
+    this.queryCache.invalidateTags(['cabinet-team']);
   }
 
   getScore(date?: string, options: CacheOptions = {}): Observable<ScoreResponse> {
-    const cacheKey = this.cacheKey('score', date ?? 'current');
-
-    return this.cached(this.scoreCache, cacheKey, options, () =>
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      this.queryKey('score', date ?? 'current'),
+      () =>
       this.http.get<ScoreResponse>(`${appEnvironment.apiBaseUrl}/api/cabinet/score`, {
         params: this.paramsWithDate(date, options)
-      })
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-score'] },
+      options.forceRefresh
     );
   }
 
   getAnalytics(date?: string, options: AnalyticsOptions = {}): Observable<AnalyticsResponse> {
-    const cacheKey = this.cacheKey(
-      'analytics',
-      date ?? 'current',
-      options.allTime ? 'all-time' : 'bounded',
-      options.from ?? 'auto-from',
-      options.to ?? 'auto-to'
-    );
-
-    return this.cached(this.analyticsCache, cacheKey, options, () =>
+    return this.queryCache.query(
+      this.auth.cacheScope(),
+      this.queryKey(
+        'analytics',
+        date ?? 'current',
+        options.allTime ? 'all-time' : 'bounded',
+        options.from ?? 'auto-from',
+        options.to ?? 'auto-to'
+      ),
+      () =>
       this.http.get<AnalyticsResponse>(`${appEnvironment.apiBaseUrl}/api/cabinet/analyse`, {
         params: this.paramsWithAnalyticsPeriod(date, options)
-      })
+      }),
+      { ...this.cabinetCachePolicy, tags: ['cabinet-analytics'] },
+      options.forceRefresh
     );
   }
 
@@ -521,62 +530,7 @@ export class CabinetApi {
     return new HttpContext().set(SKIP_AUTH_REDIRECT_ON_401, true);
   }
 
-  private cached<T>(
-    cache: Map<string, CacheEntry<T>>,
-    key: string,
-    options: CacheOptions,
-    requestFactory: () => Observable<T>
-  ): Observable<T> {
-    const now = Date.now();
-    this.removeExpiredEntries(cache, now);
-
-    const cached = cache.get(key);
-
-    if (!options.forceRefresh && cached && cached.expiresAt > now) {
-      return cached.request$;
-    }
-
-    const request$ = requestFactory().pipe(
-      catchError((error: unknown) => {
-        cache.delete(key);
-        return throwError(() => error);
-      }),
-      shareReplay({ bufferSize: 1, refCount: false })
-    );
-
-    cache.set(key, {
-      expiresAt: now + this.cabinetCacheTtlMs,
-      request$
-    });
-    this.trimCache(cache);
-
-    return request$;
-  }
-
-  private removeExpiredEntries<T>(cache: Map<string, CacheEntry<T>>, now: number): void {
-    for (const [entryKey, entry] of cache) {
-      if (entry.expiresAt <= now) {
-        cache.delete(entryKey);
-      }
-    }
-  }
-
-  private trimCache<T>(cache: Map<string, CacheEntry<T>>): void {
-    while (cache.size > this.cabinetCacheMaxEntries) {
-      const oldestKey = cache.keys().next().value;
-      if (oldestKey === undefined) {
-        return;
-      }
-      cache.delete(oldestKey);
-    }
-  }
-
-  private cacheKey(scope: string, ...parts: string[]): string {
-    const token = this.auth.tokenParsed();
-    const username = token?.['preferred_username'] ?? 'anonymous';
-    const realmAccess = token?.['realm_access'] as { roles?: string[] } | undefined;
-    const roles = realmAccess?.roles?.join(',') ?? 'no-roles';
-
-    return [scope, username, roles, ...parts].join(':');
+  private queryKey(scope: string, ...parts: string[]): string {
+    return [scope, ...parts].join(':');
   }
 }
