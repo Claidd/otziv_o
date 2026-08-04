@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $deployPath = Join-Path $repoRoot 'infrastructure\scripts\prod\deploy-prod.ps1'
+$cleanDeployPath = Join-Path $repoRoot 'infrastructure\scripts\prod\deploy-clean-prod.ps1'
 $legacyDeployPath = Join-Path $repoRoot 'infrastructure\scripts\prod\deploy-prod-ssh-images.ps1'
 $backupPath = Join-Path $repoRoot 'infrastructure\scripts\prod\create-pre-deploy-db-backup.sh'
 $maxWebhookPath = Join-Path $repoRoot 'infrastructure\scripts\prod\register-max-webhook.sh'
@@ -20,6 +21,7 @@ $buildComposePath = Join-Path $repoRoot 'docker-compose.build.yaml'
 $productionComposePath = Join-Path $repoRoot 'docker-compose.yaml'
 
 $deploy = [IO.File]::ReadAllText($deployPath)
+$cleanDeploy = [IO.File]::ReadAllText($cleanDeployPath)
 $legacyDeploy = [IO.File]::ReadAllText($legacyDeployPath)
 $backup = [IO.File]::ReadAllText($backupPath)
 $maxWebhook = [IO.File]::ReadAllText($maxWebhookPath)
@@ -100,6 +102,18 @@ Assert-Match $buildCompose 'EXTERNAL_REVIEW_WORKER_IMAGE[\s\S]{0,250}backend/ext
 Assert-Match $buildCompose 'org\.opencontainers\.image\.revision:\s*\$\{OTZIV_GIT_REVISION:-unknown\}' 'Build compose must stamp release images with the exact Git revision.'
 Assert-Match $buildCompose 'org\.opencontainers\.image\.created:\s*\$\{OTZIV_BUILD_TIME:-unknown\}' 'Build compose must stamp release images with the UTC build time.'
 Assert-Match $deploy '\$gitRevision\s*=\s*\(& git -C \$repoRoot rev-parse --verify HEAD\)\.Trim\(\)' 'Production deploy must resolve an exact Git revision before building.'
+Assert-Match $deploy '\$revisionTagSuffix\s*=\s*"-\$gitRevisionShort"' 'Production image tags must carry the exact short Git revision.'
+Assert-Match $deploy '\$Tag \+= \$revisionTagSuffix' 'Production deploy must append Git provenance to caller-supplied release names.'
+Assert-Match $cleanDeploy "\[string\]\`$SourceRef\s*=\s*'origin/main'" 'Clean production deploy must default to the reviewed remote main branch.'
+Assert-Match $cleanDeploy 'fetch --prune origin' 'Clean production deploy must refresh origin before selecting a revision.'
+Assert-Match $cleanDeploy 'merge-base --is-ancestor \$revision \$defaultRemoteRef' 'Clean production deploy must require the selected revision to be included in remote main.'
+Assert-Match $cleanDeploy 'commits/\$Revision/check-runs' 'Clean production deploy must verify GitHub checks for the exact selected revision.'
+Assert-Match $cleanDeploy 'Backend \(full Testcontainers suite\)' 'Clean production deploy must require the full backend quality gate.'
+Assert-Match $cleanDeploy 'Frontend \(unit and production build\)' 'Clean production deploy must require the frontend quality gate.'
+Assert-Match $cleanDeploy 'status.+--porcelain.+--untracked-files=all' 'Clean production deploy must reject any release-worktree changes.'
+Assert-Match $cleanDeploy 'worktree add --detach \$releaseRoot \$revision' 'Clean production deploy must prepare the exact revision in a detached worktree.'
+Assert-Match $cleanDeploy '& \$deployPath @deployArguments' 'Clean production deploy must invoke deploy-prod.ps1 from the verified release worktree.'
+Assert-Match $cleanDeploy 'never forwards AllowDirtyWorktree' 'Clean production deploy must reject the dirty-worktree escape hatch.'
 Assert-Match $deploy '\$env:OTZIV_GIT_REVISION\s*=\s*\$gitRevision' 'Production deploy must pass Git provenance to Compose builds.'
 Assert-Match $deploy '\$env:OTZIV_BUILD_TIME\s*=\s*\$buildTime' 'Production deploy must pass a UTC build timestamp to Compose builds.'
 Assert-Match $deploy '\[ValidateSet\("0", "0\.001", "0\.005", "0\.01", "0\.02", "0\.05", "0\.1"\)\]' 'Production deploy must allow only reviewed bounded web RUM sample rates.'

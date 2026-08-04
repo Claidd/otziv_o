@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { AuthService, hasKeycloakAuthenticationCallback, safeAuthTarget } from './auth.service';
 
 const keycloak = vi.hoisted(() => ({
   authenticated: true,
@@ -26,6 +25,11 @@ vi.mock('keycloak-js', () => ({
     }
   }
 }));
+
+// Import only after the mock is registered. Angular's Vitest compatibility
+// layer can otherwise evaluate the static dependency before the mock on some
+// CI workers, which makes this suite call the real Keycloak client.
+const { AuthService, hasKeycloakAuthenticationCallback, safeAuthTarget } = await import('./auth.service');
 
 class TestAuthService extends AuthService {
   readonly fallbackUrls: string[] = [];

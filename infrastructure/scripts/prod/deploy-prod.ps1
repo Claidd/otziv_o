@@ -39,7 +39,7 @@ Example:
 Useful options:
   -DockerHubNamespace claid38     Docker Hub namespace or username.
   -DockerLoginUsername claid38    Docker Hub login username. Defaults to DockerHubNamespace.
-  -Tag 20260507-1                Image tag. Defaults to current date/time.
+  -Tag 20260507-1                Release name. The exact Git SHA is appended automatically.
   -EnvFile .env.prod             Local env file uploaded to VPS as .env.prod.
   -RemoteEnvFile .env            Env file name used on the VPS.
   -DockerLogin                   Run local docker login before build and push.
@@ -541,10 +541,6 @@ $VpsPath = $VpsPath.TrimEnd('/')
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $scriptRoot "..\..\..")).Path
 
-if ($Tag -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$') {
-    throw 'Tag must be a valid, bounded Docker tag (letters, digits, dot, underscore and dash only).'
-}
-
 $deployInputPaths = @(
     'backend', 'frontend', 'whatsapp', 'infrastructure',
     'docker-compose.yaml', 'docker-compose.build.yaml',
@@ -588,6 +584,19 @@ $gitRevision = (& git -C $repoRoot rev-parse --verify HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $gitRevision -notmatch '^[0-9a-f]{40}$') {
     throw 'Unable to resolve the exact Git revision for image provenance.'
 }
+$gitRevisionShort = $gitRevision.Substring(0, 12)
+$revisionTagSuffix = "-$gitRevisionShort"
+if ($Tag -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$') {
+    throw 'Tag must be a valid, bounded Docker tag (letters, digits, dot, underscore and dash only).'
+}
+if (-not $Tag.EndsWith($revisionTagSuffix, [StringComparison]::OrdinalIgnoreCase)) {
+    if (($Tag.Length + $revisionTagSuffix.Length) -gt 128) {
+        throw 'Tag is too long after adding the required Git revision suffix.'
+    }
+    $Tag += $revisionTagSuffix
+}
+Write-Host "Release source: $gitRevision"
+Write-Host "Traceable image tag: $Tag"
 $buildTime = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 $buildDirty = if ($dirtyDeployInputs.Count -gt 0) { 'true' } else { 'false' }
 
