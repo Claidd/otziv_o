@@ -1648,7 +1648,7 @@ public class CompanyServiceImpl implements CompanyService{
         filialDTO.setUrl(clean(filialDTO.getUrl()));
         Filial existingFilial = filialService.findFilialByTitleAndUrl(filialDTO.getTitle(), filialDTO.getUrl());
         if (existingFilial != null) {
-            return Collections.singleton(existingFilial);
+            throw new IllegalArgumentException("Этот филиал уже существует. Используйте существующую компанию");
         } else {
             Filial newFilial = filialService.save(filialDTO);
             return Collections.singleton(newFilial);
