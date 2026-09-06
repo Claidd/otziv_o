@@ -3112,6 +3112,10 @@ public class PaymentLinkService {
         if (approval.getStatus() == OwnerManualCardPaymentApprovalStatus.CONFIRMED) {
             return OwnerManualCardPaymentApprovalCommand.from(approval, true);
         }
+        if (approval.getStatus() == OwnerManualCardPaymentApprovalStatus.SUPERSEDED) {
+            throw new ResponseStatusException(HttpStatus.GONE,
+                    "Запрос закрыт: заказ уже оплачен по другому счёту. Повторное зачисление не требуется");
+        }
         if (approval.getStatus() != OwnerManualCardPaymentApprovalStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Запрос уже не действует");
         }

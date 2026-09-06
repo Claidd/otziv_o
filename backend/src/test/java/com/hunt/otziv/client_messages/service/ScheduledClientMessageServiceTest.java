@@ -1688,6 +1688,7 @@ class ScheduledClientMessageServiceTest {
                 .companyId(24L)
                 .orderId(14L)
                 .status(ScheduledMessageStateStatus.ACTIVE)
+                .lastErrorCode(ClientMessageStateSafety.TRANSACTION_IN_PROGRESS)
                 .build();
         Order order = new Order();
         order.setId(14L);
@@ -1701,7 +1702,16 @@ class ScheduledClientMessageServiceTest {
         when(orderRepository.findByIdForMutation(14L)).thenReturn(java.util.Optional.of(order));
         when(badReviewTaskService.getSummaryForOrder(14L))
                 .thenReturn(new BadReviewTaskSummary(2, 0, 2, 0, BigDecimal.valueOf(600), BigDecimal.ZERO));
-        when(orderStatusTransitionService.changeStatusForOrder(14L, "Бан")).thenReturn(true);
+        when(stateRepository.findByScenarioAndTargetKeyForUpdate(
+                ClientMessageScenario.BAD_REVIEW_AUTO_BAN, "bad-review-auto-ban:order:14"))
+                .thenReturn(java.util.Optional.of(state));
+        PaymentInvoiceRetryScheduler scheduler = new PaymentInvoiceRetryScheduler(
+                stateRepository, appSettingService, new ClientMessageSlotPlanner());
+        when(orderStatusTransitionService.changeStatusForOrder(14L, "Бан")).thenAnswer(invocation -> {
+            // Exercise the real nested cancellation and its in-flight guard.
+            scheduler.cancelBadReviewAutoBanInNewTransaction(14L, "Заказ переведен в Бан");
+            return true;
+        });
 
         ReflectionTestUtils.invokeMethod(service, "autoBanAfterBadReviews", state, now);
 
@@ -1787,6 +1797,36 @@ class ScheduledClientMessageServiceTest {
         );
         deliveryOrder.verify(transactionRunner).callInNewTransaction(any());
         deliveryOrder.verify(transactionRunner).runInNewTransaction(any(Runnable.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void unsuccessfulAutoBanKeepsJobActiveForRetry(boolean throwsException) throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 9, 6, 12, 0);
+        ScheduledClientMessageState state = ScheduledClientMessageState.builder()
+                .id(94L).scenario(ClientMessageScenario.BAD_REVIEW_AUTO_BAN)
+                .targetType(ClientMessageTargetType.ORDER).targetKey("bad-review-auto-ban:order:14")
+                .orderId(14L).status(ScheduledMessageStateStatus.ACTIVE).build();
+        Order order = new Order();
+        order.setId(14L);
+        order.setStatus(OrderStatus.builder().title("Не оплачено").build());
+        when(appSettingService.getBoolean(AppSettingService.CLIENT_MESSAGES_BAD_REVIEW_AUTO_BAN_ENABLED, true))
+                .thenReturn(true);
+        when(orderRepository.findByIdForMutation(14L)).thenReturn(Optional.of(order));
+        when(badReviewTaskService.getSummaryForOrder(14L))
+                .thenReturn(new BadReviewTaskSummary(2, 0, 2, 0, BigDecimal.valueOf(600), BigDecimal.ZERO));
+        when(orderStatusTransitionService.changeStatusForOrder(14L, "Бан")).thenAnswer(invocation -> {
+            if (throwsException) throw new IllegalStateException("Статус не сохранён");
+            return false;
+        });
+        ReflectionTestUtils.invokeMethod(service, "autoBanAfterBadReviews", state, now);
+
+        assertEquals(ScheduledMessageStateStatus.ACTIVE, state.getStatus());
+        assertNotNull(state.getNextAttemptAt());
+        assertEquals(1, state.getConsecutiveFailures());
+        ArgumentCaptor<ScheduledClientMessageAttempt> attempts = ArgumentCaptor.forClass(ScheduledClientMessageAttempt.class);
+        verify(attemptRepository).save(attempts.capture());
+        assertEquals(ScheduledMessageAttemptStatus.FAILED, attempts.getValue().getStatus());
     }
 
     @Test

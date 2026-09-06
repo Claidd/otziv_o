@@ -2417,6 +2417,10 @@ public class ScheduledClientMessageService {
         String message = "Заказ #" + order.getId() + " автоматически переведен в Бан: после финального счета за плохие отзывы прошло "
                 + badReviewAutoBanDelayDays() + " дн., оплаты нет.";
         try {
+            // The status transition cancels active auto-ban jobs. Complete our own claim
+            // in this same transaction so that cancellation does not reject it as in flight.
+            state.setStatus(ScheduledMessageStateStatus.DONE);
+            stateRepository.save(state);
             boolean changed = orderStatusTransitionService.changeStatusForOrder(order.getId(), STATUS_BAN);
             if (changed) {
                 recordAttempt(state, ScheduledMessageAttemptStatus.SENT, "system", null, null, message, 0);
@@ -2424,8 +2428,10 @@ public class ScheduledClientMessageService {
                 log.info("Bad review auto-ban applied orderId={} stateId={}", order.getId(), state.getId());
                 return;
             }
+            state.setStatus(ScheduledMessageStateStatus.ACTIVE);
             registerFailure(state, nowStorage, "status_change_failed", "Статус заказа не изменен", message, 0);
         } catch (Exception e) {
+            state.setStatus(ScheduledMessageStateStatus.ACTIVE);
             registerFailure(state, nowStorage, "bad_review_auto_ban_exception", readableException(e), message, 0);
         }
     }

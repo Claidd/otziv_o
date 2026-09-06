@@ -451,7 +451,16 @@ public class TelegramService extends TelegramLongPollingBot {
                         ? null
                         : managerReportReviewTelegramServiceProvider.getIfAvailable();
         if (managerReportReviewTelegramService != null) {
-            Optional<String> reviewAnswer = managerReportReviewTelegramService.handle(callbackQuery);
+            Optional<String> reviewAnswer;
+            try {
+                reviewAnswer = managerReportReviewTelegramService.handle(callbackQuery);
+            } catch (org.springframework.web.server.ResponseStatusException exception) {
+                if (!exception.getStatusCode().is4xxClientError()) throw exception;
+                answerCallback(callbackQuery.getId(), exception.getReason() == null
+                        ? "Не удалось применить решение. Откройте актуальную карточку спора"
+                        : exception.getReason());
+                return;
+            }
             if (reviewAnswer.isPresent()) {
                 log.info("Manager report review Telegram callback handled answer='{}'", reviewAnswer.get());
                 answerCallback(callbackQuery.getId(), reviewAnswer.get());
