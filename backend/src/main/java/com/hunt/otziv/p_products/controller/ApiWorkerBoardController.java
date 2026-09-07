@@ -956,6 +956,8 @@ public class ApiWorkerBoardController {
                     botChangeDetails(null, botId(task))
             );
             return new BotChangeResponse(null, botId(task));
+        } catch (ResponseStatusException exception) {
+            throw exception;
         } catch (RuntimeException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Аккаунт восстановления не заменен", exception);
         }
@@ -1006,6 +1008,8 @@ public class ApiWorkerBoardController {
                     botChangeDetails(null, botId(task))
             );
             return new BotChangeResponse(null, botId(task));
+        } catch (ResponseStatusException exception) {
+            throw exception;
         } catch (RuntimeException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Аккаунт плохой задачи не заменен", exception);
         }

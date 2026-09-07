@@ -1468,6 +1468,16 @@
                   </tr>
                   <tr>
                     <td>
+                      <strong>Пауза между сменой и блокировкой аккаунтов</strong>
+                      <span>Общая для всех карточек специалиста, включая детали заказа</span>
+                    </td>
+                    <td>
+                      <strong>{{ workerAccountActionSettings()?.cooldownSeconds ?? 60 }} сек.</strong>
+                      <span>{{ workerAccountActionSettings()?.enabled === false || workerAccountActionSettings()?.cooldownSeconds === 0 ? 'таймер выключен' : 'таймер включён · только для специалистов' }}</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
                       <strong>Горизонт выдачи выгула</strong>
                       <span>На сколько дней вперёд показывать отзывы в разделе «Выгул»</span>
                     </td>
@@ -3187,6 +3197,49 @@
             </section>
 
             <form class="settings-form" [formGroup]="settingsForm" (ngSubmit)="saveActive()">
+              <div class="settings-section">
+                <h3>Смена и блокировка аккаунтов</h3>
+                <label class="checkbox">
+                  <input
+                    class="switch"
+                    type="checkbox"
+                    role="switch"
+                    formControlName="workerAccountActionCooldownEnabled"
+                    aria-describedby="worker-account-action-cooldown-toggle-hint"
+                  >
+                  <span>Таймер включён</span>
+                </label>
+                <p class="settings-hint" id="worker-account-action-cooldown-toggle-hint">
+                  Выключите, чтобы полностью снять ограничение, сохранив выбранную длительность.
+                  Изменение применяется после сохранения настроек.
+                </p>
+                <label>
+                  <span>Пауза между сменой и блокировкой аккаунтов, секунд</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="3600"
+                    step="1"
+                    formControlName="workerAccountActionCooldownSeconds"
+                    aria-describedby="worker-account-action-cooldown-hint"
+                    [attr.aria-invalid]="settingsForm.controls.workerAccountActionCooldownSeconds.touched && settingsForm.controls.workerAccountActionCooldownSeconds.invalid"
+                  >
+                </label>
+                @if (settingsForm.controls.workerAccountActionCooldownSeconds.touched && settingsForm.controls.workerAccountActionCooldownSeconds.invalid) {
+                  <p class="settings-hint" role="alert">Введите целое число от 0 до 3600 секунд.</p>
+                }
+                <p class="settings-hint" id="worker-account-action-cooldown-hint">
+                  После «Смена» или подтверждённого «Блок» обе кнопки временно недоступны во всех
+                  разделах специалиста и в деталях заказа. Можно переходить на другие страницы.
+                  Ограничение действует только для специалистов. При значении 0 паузы нет,
+                  даже если переключатель включён.
+                </p>
+                <p class="settings-hint">
+                  По умолчанию — 60 секунд. Новая длительность применяется к следующему действию;
+                  уже начавшаяся пауза сохраняет свой срок. Отключение снимает ограничение.
+                </p>
+              </div>
+
               <div class="settings-section">
                 <h3>Выгул</h3>
                 <label appTooltip="Минимальная пауза для специалиста после действия «ВЫГУЛЯЛ». 0 минут отключает паузу.">

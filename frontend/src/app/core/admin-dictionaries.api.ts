@@ -474,6 +474,11 @@ export interface AdminClientMessageArchiveDiagnostics {
   blockedByOpenRequest: number;
 }
 
+export interface AdminWorkerAccountActionSettings {
+  enabled: boolean;
+  cooldownSeconds: number;
+}
+
 export interface AdminClientMessageArchiveOfferToday {
   plannedToday: number;
   queuedNow: number;
@@ -986,6 +991,14 @@ export class AdminDictionariesApi {
 
   getNagulSettings(): Observable<AdminNagulSettings> {
     return this.http.get<AdminNagulSettings>(`${this.baseUrl}/settings/nagul`);
+  }
+
+  getWorkerAccountActionSettings(): Observable<AdminWorkerAccountActionSettings> {
+    return this.http.get<AdminWorkerAccountActionSettings>(`${this.baseUrl}/dictionaries/worker-account-action-settings`);
+  }
+
+  updateWorkerAccountActionSettings(request: AdminWorkerAccountActionSettings): Observable<AdminWorkerAccountActionSettings> {
+    return this.http.put<AdminWorkerAccountActionSettings>(`${this.baseUrl}/dictionaries/worker-account-action-settings`, request);
   }
 
   updateNagulSettings(request: NagulSettingsRequest): Observable<AdminNagulSettings> {

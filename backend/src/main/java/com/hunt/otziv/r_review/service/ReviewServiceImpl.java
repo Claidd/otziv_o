@@ -958,7 +958,7 @@ public class ReviewServiceImpl implements ReviewService {
             recordReviewAudit(saveReview, oldText, oldPublishedDate, oldPublish);
         }
         if (reassignBotAfterSave) {
-            reviewBotChangeService.changeBot(reviewId);
+            reviewBotChangeService.changeBotAfterReviewEdit(reviewId);
         }
         if (publishChanged) {
             synchronizeOrderCounter(saveReview);

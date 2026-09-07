@@ -1,5 +1,7 @@
 package com.hunt.otziv.review_recovery.service;
 
+import com.hunt.otziv.worker_activity.account_action.WorkerAccountActionCooldownService;
+
 import com.hunt.otziv.archive.dto.ArchiveReviewRecoverySource;
 import com.hunt.otziv.b_bots.model.Bot;
 import com.hunt.otziv.b_bots.service.BotService;
@@ -104,6 +106,7 @@ public class ReviewRecoveryTaskServiceImpl implements ReviewRecoveryTaskService 
     private final ObjectProvider<CommonBillingService> commonBillingServiceProvider;
     private final ApplicationEventPublisher eventPublisher;
     private final WorkerAssignmentMutationGuardService assignmentMutationGuardService;
+    private final WorkerAccountActionCooldownService accountActionCooldownService;
 
     @Override
     @Transactional(readOnly = true)
@@ -358,6 +361,8 @@ public class ReviewRecoveryTaskServiceImpl implements ReviewRecoveryTaskService 
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Аккаунт можно менять только у активной задачи восстановления");
         }
 
+        accountActionCooldownService.admitCurrentAction();
+
         Bot oldBot = task.getBot();
         botExclusionService.reject(task.getId(), oldBot, "CHANGE");
         Bot nextBot = pickReplacementBot(task);
@@ -382,6 +387,8 @@ public class ReviewRecoveryTaskServiceImpl implements ReviewRecoveryTaskService 
         Bot currentBot = task.getBot();
         Long currentBotId = currentBot != null ? currentBot.getId() : null;
         assertRequestedBotIsCurrent(botId, currentBotId);
+
+        accountActionCooldownService.admitCurrentAction();
 
         botExclusionService.reject(task.getId(), currentBot, "BLOCK");
 

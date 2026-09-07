@@ -1,5 +1,7 @@
 package com.hunt.otziv.bad_reviews.service;
 
+import com.hunt.otziv.worker_activity.account_action.WorkerAccountActionCooldownService;
+
 import com.hunt.otziv.b_bots.model.Bot;
 import com.hunt.otziv.b_bots.service.BotService;
 import com.hunt.otziv.bad_reviews.dto.BadReviewTaskSummary;
@@ -96,6 +98,7 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService {
     private final ReviewBotAssignmentGuardService assignmentGuardService;
     private final ReviewAccountWalkScheduleService accountWalkScheduleService;
     private final WorkerAssignmentMutationGuardService assignmentMutationGuardService;
+    private final WorkerAccountActionCooldownService accountActionCooldownService;
     private final OrderRepository orderRepository;
     private final ContractorCompletionRewardService contractorCompletionRewardService;
     private final ContractorPaymentBusinessClock contractorPaymentBusinessClock;
@@ -734,6 +737,11 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService {
     @Transactional
     public BadReviewTask changeTaskBot(Long taskId) {
         BadReviewTask task = requireTask(taskId);
+        accountActionCooldownService.admitCurrentAction();
+        return changeTaskBot(task);
+    }
+
+    private BadReviewTask changeTaskBot(BadReviewTask task) {
         Bot oldBot = task.getBot();
         BotSelection nextSelection = pickReplacementBot(task);
         Bot nextBot = nextSelection != null ? nextSelection.bot() : null;
@@ -760,6 +768,7 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService {
         BadReviewTask task = requireTask(taskId);
         Long attachedBotId = task.getBot() != null ? task.getBot().getId() : null;
         assertRequestedBotIsCurrent(botId, attachedBotId);
+        accountActionCooldownService.admitCurrentAction();
         Long currentBotId = botId != null && botId > 0 ? botId : attachedBotId;
 
         if (currentBotId != null && currentBotId > 0) {
@@ -772,7 +781,7 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService {
             }
         }
 
-        return changeTaskBot(taskId);
+        return changeTaskBot(task);
     }
 
     private void assertRequestedBotIsCurrent(Long requestedBotId, Long currentBotId) {

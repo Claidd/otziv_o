@@ -36,6 +36,7 @@ import {
   AdminSubCategory,
   AdminTelegramReportScheduleSettings,
   AdminWhatsAppGroupSyncSettings,
+  AdminWorkerAccountActionSettings,
   AdminWorkerCellularAccessSettings,
   BotImportResponse,
   BotRequest,
@@ -125,6 +126,7 @@ type DictionaryGuide = {
 
 type DictionarySettingsResponse = {
   nagulSettings: AdminNagulSettings;
+  workerAccountActionSettings: AdminWorkerAccountActionSettings;
   telegramReportSettings: AdminTelegramReportScheduleSettings;
   whatsAppGroupSyncSettings: AdminWhatsAppGroupSyncSettings;
   clientPublicationProgressReportSettings: AdminClientPublicationProgressReportSettings;
@@ -311,6 +313,7 @@ export class AdminDictionariesComponent implements OnDestroy {
   readonly promoButtons = signal<PromoButtonSlot[]>([]);
   readonly selectedPromoManagerId = signal<number | null>(null);
   readonly nagulSettings = signal<AdminNagulSettings | null>(null);
+  readonly workerAccountActionSettings = signal<AdminWorkerAccountActionSettings | null>(null);
   readonly telegramReportSettings = signal<AdminTelegramReportScheduleSettings | null>(null);
   readonly whatsAppGroupSyncSettings = signal<AdminWhatsAppGroupSyncSettings | null>(null);
   readonly clientPublicationProgressReportSettings = signal<AdminClientPublicationProgressReportSettings | null>(null);
@@ -478,6 +481,8 @@ export class AdminDictionariesComponent implements OnDestroy {
   });
 
   readonly settingsForm = this.fb.nonNullable.group({
+    workerAccountActionCooldownEnabled: [true],
+    workerAccountActionCooldownSeconds: [60, [Validators.required, Validators.min(0), Validators.max(3600), Validators.pattern(/^\d+$/)]],
     nagulCooldownMinutes: [60, [Validators.required, Validators.min(0), Validators.max(1440)]],
     nagulLookaheadDays: [60, [Validators.required, Validators.min(0), Validators.max(365)]],
     accountWalkedCounterThreshold: [3, [Validators.required, Validators.min(1), Validators.max(30)]],
@@ -1569,6 +1574,8 @@ export class AdminDictionariesComponent implements OnDestroy {
       startText: ''
     });
     this.settingsForm.reset({
+      workerAccountActionCooldownEnabled: this.workerAccountActionSettings()?.enabled ?? true,
+      workerAccountActionCooldownSeconds: this.workerAccountActionSettings()?.cooldownSeconds ?? 60,
       nagulCooldownMinutes: this.nagulSettings()?.cooldownMinutes ?? 60,
       nagulLookaheadDays: this.nagulSettings()?.lookaheadDays ?? 60,
       accountWalkedCounterThreshold: this.nagulSettings()?.accountWalkedCounterThreshold ?? 3,
@@ -2347,6 +2354,7 @@ export class AdminDictionariesComponent implements OnDestroy {
 
   settingsTotal(): number {
     return (this.nagulSettings() ? 1 : 0)
+      + (this.workerAccountActionSettings() ? 1 : 0)
       + (this.telegramReportSettings() ? 1 : 0)
       + (this.whatsAppGroupSyncSettings() ? 1 : 0)
       + (this.clientPublicationProgressReportSettings() ? 1 : 0);
@@ -2979,6 +2987,7 @@ export class AdminDictionariesComponent implements OnDestroy {
         this.loadContractorPaymentSystemStatus();
         request = forkJoin({
           nagulSettings: this.dictionariesApi.getNagulSettings(),
+          workerAccountActionSettings: this.dictionariesApi.getWorkerAccountActionSettings(),
           telegramReportSettings: this.dictionariesApi.getTelegramReportSettings(),
           whatsAppGroupSyncSettings: this.dictionariesApi.getWhatsAppGroupSyncSettings(),
           clientPublicationProgressReportSettings: this.dictionariesApi.getClientPublicationProgressReportSettings(),
@@ -3047,6 +3056,7 @@ export class AdminDictionariesComponent implements OnDestroy {
           case 'settings': {
             const payload = response as DictionarySettingsResponse;
             this.applyNagulSettings(payload.nagulSettings);
+            this.applyWorkerAccountActionSettings(payload.workerAccountActionSettings);
             this.applyTelegramReportSettings(payload.telegramReportSettings);
             this.applyWhatsAppGroupSyncSettings(payload.whatsAppGroupSyncSettings);
             this.applyClientPublicationProgressReportSettings(payload.clientPublicationProgressReportSettings);
@@ -3477,6 +3487,10 @@ export class AdminDictionariesComponent implements OnDestroy {
     }
 
     const raw = this.settingsForm.getRawValue();
+    const workerAccountActionRequest: AdminWorkerAccountActionSettings = {
+      enabled: raw.workerAccountActionCooldownEnabled,
+      cooldownSeconds: raw.workerAccountActionCooldownSeconds
+    };
     const nagulRequest: NagulSettingsRequest = {
       cooldownMinutes: Number(raw.nagulCooldownMinutes ?? 0),
       lookaheadDays: Number(raw.nagulLookaheadDays ?? 60),
@@ -3520,6 +3534,7 @@ export class AdminDictionariesComponent implements OnDestroy {
     this.error.set(null);
 
     const requests: Observable<unknown>[] = [
+      this.dictionariesApi.updateWorkerAccountActionSettings(workerAccountActionRequest),
       this.dictionariesApi.updateNagulSettings(nagulRequest),
       this.dictionariesApi.updateTelegramReportSettings(telegramRequest),
       this.dictionariesApi.updateWhatsAppGroupSyncSettings(whatsAppRequest),
@@ -3885,6 +3900,14 @@ export class AdminDictionariesComponent implements OnDestroy {
     });
   }
 
+  private applyWorkerAccountActionSettings(response: AdminWorkerAccountActionSettings): void {
+    this.workerAccountActionSettings.set(response);
+    this.settingsForm.patchValue({
+      workerAccountActionCooldownEnabled: response.enabled,
+      workerAccountActionCooldownSeconds: response.cooldownSeconds
+    });
+  }
+
   private applyWorkerCellularAccessSettings(response: AdminWorkerCellularAccessSettings): void {
     this.workerCellularAccessSettings.set(response);
     const reasons = new Set(response.enforcedReasons);
@@ -4081,6 +4104,8 @@ export class AdminDictionariesComponent implements OnDestroy {
 
   private resetSettingsForm(): void {
     this.settingsForm.reset({
+      workerAccountActionCooldownEnabled: this.workerAccountActionSettings()?.enabled ?? true,
+      workerAccountActionCooldownSeconds: this.workerAccountActionSettings()?.cooldownSeconds ?? 60,
       nagulCooldownMinutes: this.nagulSettings()?.cooldownMinutes ?? 60,
       nagulLookaheadDays: this.nagulSettings()?.lookaheadDays ?? 60,
       accountWalkedCounterThreshold: this.nagulSettings()?.accountWalkedCounterThreshold ?? 3,

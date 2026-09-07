@@ -558,6 +558,8 @@ public class ApiManagerReviewController {
                     "review",
                     withSource("newAccount=true", source)
             );
+        } catch (ResponseStatusException exception) {
+            throw exception;
         } catch (RuntimeException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Новый аккаунт не назначен: " + exception.getMessage(), exception);
         }

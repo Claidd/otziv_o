@@ -1809,6 +1809,16 @@ class ApiWorkerBoardControllerTest {
     }
 
     @Test
+    void accountChangeEndpointsPreserveCooldown429() {
+        ResponseStatusException cooldown = new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Ожидайте");
+        when(reviewRecoveryTaskService.changeTaskBot(40L)).thenThrow(cooldown);
+        when(badReviewTaskService.changeTaskBot(42L)).thenThrow(cooldown);
+
+        assertEquals(cooldown, assertThrows(ResponseStatusException.class, () -> controller.changeRecoveryTaskBot(40L)));
+        assertEquals(cooldown, assertThrows(ResponseStatusException.class, () -> controller.changeBadReviewTaskBot(42L)));
+    }
+
+    @Test
     void deactivateBadReviewTaskBotPreservesDomainConflictStatus() {
         BadReviewTask task = BadReviewTask.builder().id(42L).build();
         when(badReviewTaskService.getTask(42L)).thenReturn(task);
