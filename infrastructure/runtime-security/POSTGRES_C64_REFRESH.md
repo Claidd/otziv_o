@@ -34,3 +34,11 @@ Publication, anonymous download, exact image inspection, existing-user login,
 database restore, same-volume update and both rollback paths are required before
 activation. Local candidate fixtures under `fixtures/c64-postgres-candidate.*`
 exercise rejection cases; they are not release acceptance evidence.
+
+The production procedure is `coordinated_postgres_zstd_refresh.py`, selected only
+for the exact C64 digest by `coordinated_postgres_cutover.py`. It requires the
+release lock, paused self-heal, accepted C58 source and unchanged C48 issuer,
+an additional encrypted database backup, the same data volume and exact table
+fingerprints. Failure restores C58 on that volume before restarting the issuer.
+Ordinary deployment cannot authorize a database image change. The release uses
+`deploy.ps1 -ImageTransport Direct -CoordinatedPostgresRefresh` after exact-main CI.

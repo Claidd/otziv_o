@@ -9,7 +9,7 @@ COPY frontend/ ./
 RUN npm run build -- --configuration production
 
 # Use the same reviewed NGINX runtime as the production ingress.
-FROM ghcr.io/claidd/otziv-security@sha256:55e5b2dfa71bc889e854ef1b1f737afe155ab4f0244cc2bf4c5c517b1e1472f6
+FROM ghcr.io/claidd/otziv-security@sha256:71aa4a8ed8112fa32ba2aba2b5ffaefeca62b5ce8963852d9e96e6bba8993407
 RUN nginx -t && nginx -v
 COPY infrastructure/nginx/prod.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html

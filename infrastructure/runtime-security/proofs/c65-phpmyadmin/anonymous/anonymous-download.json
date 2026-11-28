@@ -1,0 +1,80 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "phpmyadmin",
+  "commit": "487b1d5d9db0ddb336decd4a4f8f5942f7bfe07c",
+  "run": "46188979020",
+  "attempt": "1",
+  "manifestSet": "c65-phpmyadmin",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c65-phpmyadmin.json",
+  "runner": "GitHub Actions 1000040748",
+  "startedAt": "2026-11-28T20:58:51.180Z",
+  "sourcePublicationSha256": "505873fad18e87dd97394ba9468d223ca4be8a20dc853a50b37514ec789fd610",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:db90839079c6b752b8de517509e6e39a55e20e38b133cc36aa314f6663582abc",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:587f9e8802f43e92dbbb7d21dc429e0a5eabdd2084f0d47038c5f9cd5e2c9e64",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:db90839079c6b752b8de517509e6e39a55e20e38b133cc36aa314f6663582abc",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:587f9e8802f43e92dbbb7d21dc429e0a5eabdd2084f0d47038c5f9cd5e2c9e64",
+        "size": 9194
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:7d83de9f688d2b69fcce2bfa7d83e61e1f42a860754ca64b6cd2ed127aeafdd5",
+        "size": 41800
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:ebec515db9518fd3a6265a9a5e30fcef3d985d926df7b8acaecfe5ab2c7b74c4",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:5b87bb2c3e61e8a87f95a1b6785bbb759a86f035b368fd961273c3320fbf51a6",
+        "size": 894989
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:13c1ba7791c12f0d64382bb1996f0930e92552ae60cf9db6aa67d0b931ac67e9",
+        "size": 38215
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:7d83de9f688d2b69fcce2bfa7d83e61e1f42a860754ca64b6cd2ed127aeafdd5",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "487b1d5d9db0ddb336decd4a4f8f5942f7bfe07c",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "phpmyadmin",
+    "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; C39 PHP/iconv/application/config and unrelated packages unchanged",
+    "com.otziv.security.c50": "C50: official musl security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c53": "C53: official apache2 security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c61": "Official libxml2/PHP fixes; configuration and unrelated packages unchanged",
+    "com.otziv.security.c65": "Official libxml2 fix; application and unrelated packages unchanged",
+    "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 PHP/iconv/application/config and all other packages unchanged",
+    "com.otziv.security.expat-refresh": "C47: official Alpine3.24 libexpat2.10.0-r0; C41 server/application/config and unrelated packages unchanged",
+    "com.otziv.security.php-refresh": "C39: PHP8.3.36-r0; version-matched official iconv with GNU libiconv1.18; C32 application/config/non-PHP runtime preserved",
+    "com.otziv.security.scope": "Exact C7 PMA5.2.3 Composer tree; signed Alpine3.24 PHP83/Apache; unmodified PHP8.3.35 iconv extension with GNU libiconv1.18; community refresh required",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; official symfony/expression-language v5.4.54 Parser.php and composer.json; C47 server/application/config and unrelated packages unchanged"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-11-28T20:58:58.015Z"
+}

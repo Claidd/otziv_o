@@ -104,7 +104,7 @@ services:
       - internal_net
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:29409eda170ad3cfbe4418a9b65a663d0e57baadc619994471429bd7d63446ad
+    image: ghcr.io/claidd/otziv-security@sha256:db90839079c6b752b8de517509e6e39a55e20e38b133cc36aa314f6663582abc
     oom_score_adj: 600
     profiles: ["db-admin"]
     restart: unless-stopped
@@ -131,7 +131,7 @@ services:
       start_period: 20s
 
   keycloak-postgres:
-    image: ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c
+    image: ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052
     container_name: keycloak-postgres
     restart: unless-stopped
     logging: *default-logging

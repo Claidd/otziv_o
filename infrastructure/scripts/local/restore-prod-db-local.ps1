@@ -303,7 +303,9 @@ function Import-LocalMySqlGzipStream {
         [Parameter(Mandatory)][string[]]$ComposeArguments,
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ExpectedSha256,
-        [ValidateRange(1, 3600)][int]$TimeoutSeconds = 900
+        # Fresh production snapshots exceed 1 GiB after decompression. Keep a
+        # bounded import deadline while allowing their verified local restore.
+        [ValidateRange(1, 3600)][int]$TimeoutSeconds = 1800
     )
 
     $inputStream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)

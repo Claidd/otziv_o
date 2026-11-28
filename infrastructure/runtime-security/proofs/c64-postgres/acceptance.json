@@ -1,0 +1,68 @@
+{
+  "schema": "otziv-postgres-c64-acceptance-v1",
+  "result": "PASS",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+  "imageConfigId": "sha256:3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6",
+  "parentReference": "ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c",
+  "parentConfigId": "sha256:d3b2cea02e207999057ee0874c287dd2c4e973ccd1425f977bb6f4c25eab47ee",
+  "commit": "5c05ea9dc719781f31c690ae22b8a430863609d4",
+  "run": "46187501771",
+  "attempt": "1",
+  "pair": {
+    "postgres": {
+      "reference": "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+      "imageConfigId": "sha256:3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6"
+    },
+    "keycloak": {
+      "reference": "ghcr.io/claidd/otziv-security@sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009",
+      "imageConfigId": "sha256:09efb3a918669b335b30966deeea3027591e03c2e048e653c0cb7cad8a8ba773"
+    }
+  },
+  "runtimePath": "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.runtime-c64.json.gz",
+  "capturePath": "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/capture.json",
+  "replayPath": "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/replay.json",
+  "captureWindowPath": "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/capture-window.json",
+  "files": {
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/build-metadata.json": "28237df96cd7329e9bd9343fe6ca135340e3cb91d5ef6020a63491139b44666c",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/publication.json": "378877e309c3f8655f4171f371313d9666ec8c992ae647bb65f6603c05f59f39",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-amd64-config.json": "3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-amd64-manifest.json": "e520ec58e74bd7f1c69b3e645ceca40ff84886faa055809c12075366da76a7a4",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-attestation-0-payload-0.json": "018bd505900ec67ef931dad73153ddcbb5a15641ba0d1a371ecf176bae9c648c",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-attestation-0-payload-1.json": "6022cee24141cedd212e9e4492e9d4070d9c51877aeae42285ae154d1c970d6b",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-attestation-0.json": "041c04d1ce360e5161f5848ad4ab029392694291bdd22c7b0d9e6c0b48b74933",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/registry-index.json": "424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.adjudications.json": "5c5895cb3b3a38c2c028f0ed86e578db7371b0348f3eaa1d867d68874f3c5044",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.json": "e9ddde72894bb94f7ea61b99f2c050b449da94cee9c75c99a8d0958848c339e1",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.runtime-c64.json.gz": "f41af1e20ecda5f7d609f6d7cad856f9067a1ad75af10515490d4421289da7c9",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.sbom.cdx.json": "43d86d11a9bc5ec0bb111f17e3e4ecbe4530b1bc9ef27c5746304a59aa6df202",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.scanner.log": "368474514757739a4a911a255c9b081dd419b82d4d5248377e85adf44b09d7e9",
+    "infrastructure/runtime-security/proofs/c64-postgres/publication/vulnerabilities.triage.json": "f58bc3b017d1b6b0b52338473ecaaa091d514673b85aa856e0c8878c656d3412",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/anonymous-download.json": "97cca75972d4db692c73fcf9d077f92186d273eb10cff8dd33048d9381ee5f11",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/anonymous-image-inspect.json": "20f4ac23aea0d9ca4756f4664ad177139f11f373f4757613de9e01968cd5690e",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/anonymous-pull.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/anonymous-pull.stdout.log": "2b1d032cd79236dd1529b32dbb7bac455a569acf521ecb52065a3e25f8c0b723",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/before-image-ids.txt": "f1d09e04a6c2aadee2bafd64394f52dcfda5a5b7ef2bd66bb804c0b15938be0e",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/before-reference-inspect.txt": "1a796f848b4e57b94053c660cf6b5b4c57a3d2b88ab4f897c479c49698fe14f3",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/docker-client-isolation.json": "43059db9428713e407d8c2a7b353bcbc8716be2df54dc5e7a1d3798b413f8271",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-amd64-config.json": "3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-amd64-manifest.json": "e520ec58e74bd7f1c69b3e645ceca40ff84886faa055809c12075366da76a7a4",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-attestation-0-payload-0.json": "018bd505900ec67ef931dad73153ddcbb5a15641ba0d1a371ecf176bae9c648c",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-attestation-0-payload-1.json": "6022cee24141cedd212e9e4492e9d4070d9c51877aeae42285ae154d1c970d6b",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-attestation-0.json": "041c04d1ce360e5161f5848ad4ab029392694291bdd22c7b0d9e6c0b48b74933",
+    "infrastructure/runtime-security/proofs/c64-postgres/anonymous/registry-index.json": "424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+    "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/capture-window.json": "d0b1b6855e80547bde471a7b33e6197b86d9148f62ecda43ac82670c247c9670",
+    "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/capture.json": "c726eb8278548419ca52225695b2e0e20bb63f780fb02ebf3079aeef329ab351",
+    "infrastructure/runtime-security/proofs/c64-postgres/rehearsal/replay.json": "baa4fba51f04f0ae4b29b11ea0905689969dfca98f4280a9f86dccddf371d43d"
+  },
+  "executedSources": {
+    "infrastructure/runtime-security/postgres-c64-inspection.py": "23ead9fc04fb7c7267aeb49cb86abcf30eefc7a9e4bdd606f402c5630c8c6200",
+    "infrastructure/runtime-security/postgres-c58-inspection.py": "62299f7a996f6544eaf31b3f3b73de4ffdb431631798b83fc46155afa5811f34",
+    "infrastructure/runtime-security/ssl-refresh-inspection.py": "4969ebbd33456ba2fa10e377d2ff6877dca7651334c33536ca03362f83af1e1d",
+    "infrastructure/runtime-security/postgres-c64-adjudication.mjs": "fa13980c8e261d2bdb234872aa4d79af855d170eeff80930458836c25d192138",
+    "infrastructure/runtime-security/postgres-c64-rehearsal.py": "1b38630da9f5f5ddc020dc54f08b24f8d9835420b5a26172d0d3ac29f4969f35",
+    "infrastructure/runtime-security/postgres-c64-capture-window.py": "2cac8311e42cccce99c3c47ac3da58685814f97b5dd5e10f969b32ba83ce1b0d",
+    "infrastructure/runtime-security/builds/c64-postgres/Dockerfile": "63cfc93ddae05bd86e29a2da9811c73a76a3e936ae2ea642211ec6eba27f553c",
+    "infrastructure/runtime-security/builds/c64-postgres/update-status.mjs": "24b12b1bfea045a6aa50dfeaaf94fdec120c9176c72fef6d097af4e534e1f7fb",
+    "infrastructure/runtime-security/c64-postgres-os-packages.json": "79defb04af18aceecf6a2360969f70b2c140bdeeef05857ec35ebda4aa44cbe5"
+  }
+}

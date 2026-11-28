@@ -723,7 +723,7 @@ jobs:
           MYSQL_IMAGE="$(node infrastructure/runtime-security/ci-mysql-fixture.mjs)"
           docker pull --platform linux/amd64 "$MYSQL_IMAGE"
           docker tag "$MYSQL_IMAGE" otziv-mysql-ci
-          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c58-fixture.mjs)"
+          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c64-fixture.mjs)"
           docker pull --platform linux/amd64 "$POSTGRES_IMAGE"
           docker tag "$POSTGRES_IMAGE" otziv-postgres-ci
           node infrastructure/runtime-security/scan.mjs image otziv-mysql-ci "$RUNNER_TEMP/mysql-vulnerabilities.json"
