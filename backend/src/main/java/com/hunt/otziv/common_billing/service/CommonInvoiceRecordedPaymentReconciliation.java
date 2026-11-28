@@ -7,11 +7,10 @@ import com.hunt.otziv.common_billing.model.CommonInvoiceStatus;
 import com.hunt.otziv.common_billing.repository.CommonInvoiceOrderRepository;
 import com.hunt.otziv.common_billing.repository.CommonInvoicePaymentRefRepository;
 import com.hunt.otziv.common_billing.repository.CommonInvoiceRepository;
-import com.hunt.otziv.z_zp.service.PaymentCheckService;
+import com.hunt.otziv.payments.api.RecordedOrderPaymentEvidence;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,7 +29,7 @@ public class CommonInvoiceRecordedPaymentReconciliation {
     private final CommonInvoiceRepository invoiceRepository;
     private final CommonInvoicePaymentRefRepository bankRefs;
     private final CommonInvoiceDetailsAssembler details;
-    private final PaymentCheckService checks;
+    private final RecordedOrderPaymentEvidence payments;
 
     @Transactional
     public CommonInvoiceDetailsResponse reconcile(long invoiceId, CommonManualPaymentAttributionRequest request,
@@ -56,12 +55,11 @@ public class CommonInvoiceRecordedPaymentReconciliation {
         var orderIds = new HashSet<Long>();
         long total = 0;
         for (var item : items) {
-            var order = item.getOrder();
+            Long orderId = item.recordedOrderId();
             if (!item.isActiveMembership() || item.isPaid() || item.getSourcePaymentLinkId() != null
-                    || item.getActualPaymentEvidenceReference() != null || order == null || order.getId() == null
-                    || !orderIds.add(order.getId()) || !settlement.isOrderPaid(order)) throw conflict();
-            if (!Objects.equals(order.getPayDay(), request.effectiveAt().toLocalDate())) throw conflict();
-            checks.requireSingleRecordedManualPayment(order.getId(), item.getAmountKopecks(),
+                    || item.getActualPaymentEvidenceReference() != null || orderId == null
+                    || !orderIds.add(orderId)) throw conflict();
+            payments.requireRecordedPayment(orderId, item.getAmountKopecks(),
                     request.effectiveAt().toLocalDate());
             total = Math.addExact(total, item.getAmountKopecks());
         }

@@ -147,6 +147,16 @@ public class Order {
         }
     }
 
+    public boolean awaitsConfirmedPaymentCompletion() {
+        return payDay == null && status != null && java.util.Set.of(
+                "Публикация", "Опубликовано", "Выставлен счет", "Напоминание", "Не оплачено")
+                .contains(status.getTitle());
+    }
+
+    public boolean hasPaymentDate(LocalDate date) {
+        return date != null && date.equals(payDay) && status != null && "Оплачено".equals(status.getTitle());
+    }
+
     private boolean statusChanged(OrderStatus current, OrderStatus next) {
         if (current == next) {
             return false;

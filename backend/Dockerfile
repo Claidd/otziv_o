@@ -9,8 +9,12 @@ COPY src ./src
 # downstream build artifacts in the same execution that consumes them, including
 # after cache eviction; serialize users of the shared local Maven repository.
 RUN --mount=type=cache,target=/root/.m2,sharing=locked \
-    mvn -B -ntp -f build-support/pom.xml install \
-    && mvn -B -ntp clean package -DskipTests
+    set -eu; attempt=1; \
+    until mvn -B -ntp -U -f build-support/pom.xml install \
+        && mvn -B -ntp -U clean package -DskipTests; do \
+      if [ "$attempt" -ge 3 ]; then exit 1; fi; \
+      sleep "$((attempt * 15))"; attempt=$((attempt + 1)); \
+    done
 
 # PostgreSQL 17 client for the encrypted Keycloak database backup: pg_dump refuses a
 # newer server, and keycloak-postgres runs PostgreSQL 17.11. Ubuntu jammy ships only 14.

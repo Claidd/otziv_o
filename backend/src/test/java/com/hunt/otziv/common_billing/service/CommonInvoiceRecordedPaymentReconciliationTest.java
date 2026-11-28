@@ -32,7 +32,7 @@ class CommonInvoiceRecordedPaymentReconciliationTest {
     @Mock CommonInvoiceRepository invoiceRepository;
     @Mock CommonInvoicePaymentRefRepository bankRefs;
     @Mock CommonInvoiceDetailsAssembler details;
-    @Mock PaymentCheckService checks;
+    @Mock com.hunt.otziv.payments.api.RecordedOrderPaymentEvidence payments;
     @InjectMocks CommonInvoiceRecordedPaymentReconciliation reconciliation;
     final CommonInvoice invoice = new CommonInvoice();
     final CommonInvoiceOrder item = new CommonInvoiceOrder();
@@ -66,7 +66,6 @@ class CommonInvoiceRecordedPaymentReconciliationTest {
     }
 
     @Test void linksExistingAccountingExactlyOnceWithoutSavingAnotherCheckOrSending() {
-        when(settlement.isOrderPaid(order)).thenReturn(true);
         doAnswer(call -> { invoice.setStatus(CommonInvoiceStatus.PAID); return null; })
                 .when(settlement).markInvoicePaidClosed(invoice);
         when(attribution.replayIfRecorded(invoice, List.of(item), request, owner)).thenReturn(true);
@@ -79,13 +78,12 @@ class CommonInvoiceRecordedPaymentReconciliationTest {
         assertEquals(240000L, invoice.getPaidKopecks());
         assertEquals(paidAt, invoice.getPaidAt());
         verify(attribution).recordFinalReceipt(invoice, List.of(item), 240000L, request, owner);
-        verify(checks).requireSingleRecordedManualPayment(order.getId(), 240000L, paidAt.toLocalDate());
+        verify(payments).requireRecordedPayment(order.getId(), 240000L, paidAt.toLocalDate());
     }
 
     @Test void ambiguousExistingChecksPreventAnyNewAttribution() {
-        when(settlement.isOrderPaid(order)).thenReturn(true);
         doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT))
-                .when(checks).requireSingleRecordedManualPayment(order.getId(), 240000L, paidAt.toLocalDate());
+                .when(payments).requireRecordedPayment(order.getId(), 240000L, paidAt.toLocalDate());
         assertThrows(ResponseStatusException.class, () -> reconciliation.reconcile(373L, request, owner));
         verifyNoInteractions(attribution);
         verify(invoiceRepository, never()).save(any());
@@ -96,6 +94,6 @@ class CommonInvoiceRecordedPaymentReconciliationTest {
         invoice.setStatus(CommonInvoiceStatus.PAID);
         assertThrows(ResponseStatusException.class, () -> reconciliation.reconcile(373L, request, owner));
         verify(attribution, never()).recordFinalReceipt(any(), any(), anyLong(), any(), any());
-        verifyNoInteractions(checks);
+        verifyNoInteractions(payments);
     }
 }
