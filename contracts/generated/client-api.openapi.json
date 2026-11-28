@@ -7718,6 +7718,73 @@
         "x-automatic-retry" : false
       }
     },
+    "/api/common-billing/invoices/{invoiceId}/reconcile-recorded-payments" : {
+      "post" : {
+        "operationId" : "CommonInvoiceRecordedPaymentController_reconcile",
+        "x-java-handler" : "com.hunt.otziv.common_billing.controller.CommonInvoiceRecordedPaymentController#reconcile",
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommonManualPaymentAttributionRequestInput"
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "invoiceId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer"
+          }
+        } ],
+        "x-preauthorize" : "hasAnyRole('ADMIN', 'OWNER')",
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Declared controller response",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommonInvoiceDetailsResponseOutput"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation or domain rejection",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiExceptionHandlerApiErrorResponseOutput"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Authentication rejected; a write is not automatically retried"
+          },
+          "403" : {
+            "description" : "Server denied access; authority is not inferred from client state"
+          },
+          "409" : {
+            "description" : "Conflict; read current state before an explicit user retry",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiExceptionHandlerApiErrorResponseOutput"
+                }
+              }
+            }
+          }
+        },
+        "x-automatic-retry" : false
+      }
+    },
     "/api/common-billing/invoices/{invoiceId}/remind" : {
       "post" : {
         "operationId" : "CommonBillingAdminController_remind",
@@ -29542,6 +29609,9 @@
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/common_billing/controller/CommonInvoiceArchiveController.java",
     "sha256" : "c641daee6dbb7b81406e67f3fb245c6e142dbadce839675e1d39711cae48382b"
+  }, {
+    "path" : "backend/src/main/java/com/hunt/otziv/common_billing/controller/CommonInvoiceRecordedPaymentController.java",
+    "sha256" : "d44ae10106a02b8288226cd702aaac1a193fd78c13b7ba933a11f03e2f2702e3"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/common_billing/controller/CommonManualPaymentAttributionController.java",
     "sha256" : "314e5fe5534da2123623f7ce251e6398ee4f827f7d196aea553504e9f7284984"

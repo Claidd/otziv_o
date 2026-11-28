@@ -1,0 +1,374 @@
+{
+  "advisory": "CVE-2026-124851",
+  "component": "postgres",
+  "distribution": "debian-13",
+  "packages": [
+    {
+      "architecture": "amd64",
+      "bytes": 304140,
+      "conffiles": [],
+      "control": {
+        "control": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "61571207967d8445fefe27a73b63f08d3362ea07a55cdb993cebb3acc9ae3168",
+          "uid": 0
+        },
+        "md5sums": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "9b1bab33e3dcfacd7a28c74a72dd9165f48ef9d97d8fb878f3ec38ca61ddc57f",
+          "uid": 0
+        },
+        "shlibs": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "5a4f1c1f917cc3e2c97cec17f51048724fb8d77ecadfacc2fa6558a239e6793a",
+          "uid": 0
+        },
+        "triggers": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+          "uid": 0
+        }
+      },
+      "controlFields": {
+        "Architecture": "amd64",
+        "Depends": "libc6 (>= 2.34)",
+        "Package": "libzstd1",
+        "Version": "1.5.7+dfsg-1+deb13u1"
+      },
+      "dpkgInfoName": "libzstd1:amd64",
+      "package": "libzstd1",
+      "payload": {
+        "usr": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/lib": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/lib/x86_64-linux-gnu": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/lib/x86_64-linux-gnu/libzstd.so.1": {
+          "gid": 0,
+          "kind": "symlink",
+          "mode": 511,
+          "target": "libzstd.so.1.5.7",
+          "uid": 0
+        },
+        "usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "2b6086dc619ad12d716a5a6a6cec162b7ff9a71bd772b1d07b51751c503afefd",
+          "uid": 0
+        },
+        "usr/share": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc/libzstd1": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc/libzstd1/changelog.Debian.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "2d5c94df6a190fb21e57e8343bb29b2e47fedfd18da1f8e6eac92fd200159bb7",
+          "uid": 0
+        },
+        "usr/share/doc/libzstd1/changelog.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "9d9bc4945d1802ffe12cca4e3c5013839550cf95cfc53ddeaa0280827d45fc6f",
+          "uid": 0
+        },
+        "usr/share/doc/libzstd1/copyright": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "5cec9fef4d3fa7e0371fbef4ec3fc416e0105dc2a9922117f84e825cb11f50f8",
+          "uid": 0
+        }
+      },
+      "previousVersion": "1.5.7+dfsg-1",
+      "sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+      "signedArchiveIndex": {
+        "filename": "pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+        "sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+        "sha512": null,
+        "size": 304140,
+        "verifiedWith": "Authenticated apt-get update and signed Packages index in immutable Debian trixie build tools"
+      },
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+      "version": "1.5.7+dfsg-1+deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "bytes": 756596,
+      "conffiles": [],
+      "control": {
+        "control": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "0ceb48951c76449e2619503fe22023173ebdd34f8d60a9071397fc29615d4a19",
+          "uid": 0
+        },
+        "md5sums": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "dcc30df7cea56b45bd81e6ede381d996dd70e1d744572513bfdc033d3e6a5422",
+          "uid": 0
+        }
+      },
+      "controlFields": {
+        "Architecture": "amd64",
+        "Depends": "libc6 (>= 2.34), libgcc-s1 (>= 3.0), liblz4-1 (>= 1.8.0), liblzma5 (>= 5.1.1alpha+20120614), libstdc++6 (>= 14), zlib1g (>= 1:1.1.4)",
+        "Package": "zstd",
+        "Version": "1.5.7+dfsg-1+deb13u1"
+      },
+      "dpkgInfoName": "zstd",
+      "package": "zstd",
+      "payload": {
+        "usr": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/bin": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/bin/pzstd": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 493,
+          "sha256": "9646b0faedc6fe99e762e6c818b4ad255d46148e4c599c6464a07ea30d89c095",
+          "uid": 0
+        },
+        "usr/bin/unzstd": {
+          "gid": 0,
+          "kind": "symlink",
+          "mode": 511,
+          "target": "zstd",
+          "uid": 0
+        },
+        "usr/bin/zstd": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 493,
+          "sha256": "3db77c98f0ff3f06c6216116c57af09f3e668e0655172f9be983ee0737d2d9b0",
+          "uid": 0
+        },
+        "usr/bin/zstdcat": {
+          "gid": 0,
+          "kind": "symlink",
+          "mode": 511,
+          "target": "zstd",
+          "uid": 0
+        },
+        "usr/bin/zstdgrep": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 493,
+          "sha256": "9bc769b26542ef2efa14ae29b3178b7f10639cd95544207691cb258fe06bbe17",
+          "uid": 0
+        },
+        "usr/bin/zstdless": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 493,
+          "sha256": "60e767b7d41a7eee6204fe34285b47e2b706797cd6ca35ca25989639f1c13159",
+          "uid": 0
+        },
+        "usr/bin/zstdmt": {
+          "gid": 0,
+          "kind": "symlink",
+          "mode": 511,
+          "target": "zstd",
+          "uid": 0
+        },
+        "usr/share": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc/zstd": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/doc/zstd/CODE_OF_CONDUCT.md": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "1ce27940af665ed0b061c37de87b728100f1f548d9dccd4fd78158d2cf8f51f0",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/CONTRIBUTING.md.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "af276f83cf19050ee928ba7f478a4720843f419c96522f4923ddfbaa63d409fc",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/README.md.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "e38bce12c5b63c37db0fafb5299358ba26ce6cc46f606a408fcd71730a8b506d",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/SECURITY.md": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "b05f2cd49c82ae1339cfa26c625770472bd5b204b37518c17aea5c1bd8107d58",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/TESTING.md": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "84cf11926e9ccd1977680933c2b432ccd9f21f95ac75fe693e9ff18350a93cee",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/changelog.Debian.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "9ca18d761d00a81a7c2bb43a745d9ab20fb5020aaa8e9efa212362a3756dc135",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/changelog.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "9d9bc4945d1802ffe12cca4e3c5013839550cf95cfc53ddeaa0280827d45fc6f",
+          "uid": 0
+        },
+        "usr/share/doc/zstd/copyright": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "5cec9fef4d3fa7e0371fbef4ec3fc416e0105dc2a9922117f84e825cb11f50f8",
+          "uid": 0
+        },
+        "usr/share/man": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/man/man1": {
+          "gid": 0,
+          "kind": "directory",
+          "mode": 493,
+          "uid": 0
+        },
+        "usr/share/man/man1/pzstd.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "508b27054155775ad9ca46d81ffb9fac6ce1a1040d3d6f89691f5b06c2d22c1c",
+          "uid": 0
+        },
+        "usr/share/man/man1/unzstd.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "8d492afcdec245fadf1c76186b5ee6e0be5150f98c2f07aba8f2f33acf053f1c",
+          "uid": 0
+        },
+        "usr/share/man/man1/zstd.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "8d492afcdec245fadf1c76186b5ee6e0be5150f98c2f07aba8f2f33acf053f1c",
+          "uid": 0
+        },
+        "usr/share/man/man1/zstdcat.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "8d492afcdec245fadf1c76186b5ee6e0be5150f98c2f07aba8f2f33acf053f1c",
+          "uid": 0
+        },
+        "usr/share/man/man1/zstdgrep.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "f5ea886bfde9d6d4d50756efc6c521058e81ddbce7fa25eaa48a9ba6865e5a5e",
+          "uid": 0
+        },
+        "usr/share/man/man1/zstdless.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "a49eaa51665815b5569f5b27e7ee55ca65c83da055d94b7b8dd34696c4561737",
+          "uid": 0
+        },
+        "usr/share/man/man1/zstdmt.1.gz": {
+          "gid": 0,
+          "kind": "file",
+          "mode": 420,
+          "sha256": "8d492afcdec245fadf1c76186b5ee6e0be5150f98c2f07aba8f2f33acf053f1c",
+          "uid": 0
+        }
+      },
+      "previousVersion": "1.5.7+dfsg-1",
+      "sha256": "eec2690bbe69b317ae9adda028e87e44b60e11b39aeca44b83e325a765cc4a0a",
+      "signedArchiveIndex": {
+        "filename": "pool/updates/main/libz/libzstd/zstd_1.5.7+dfsg-1+deb13u1_amd64.deb",
+        "sha256": "eec2690bbe69b317ae9adda028e87e44b60e11b39aeca44b83e325a765cc4a0a",
+        "sha512": null,
+        "size": 756596,
+        "verifiedWith": "Authenticated apt-get update and signed Packages index in immutable Debian trixie build tools"
+      },
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/zstd_1.5.7+dfsg-1+deb13u1_amd64.deb",
+      "version": "1.5.7+dfsg-1+deb13u1"
+    }
+  ],
+  "parent": "ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c",
+  "schema": "otziv-official-os-packages-v1"
+}

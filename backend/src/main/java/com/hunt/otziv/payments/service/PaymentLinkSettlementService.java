@@ -22,6 +22,8 @@ import com.hunt.otziv.payments.repository.PaymentLinkRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +50,7 @@ import com.hunt.otziv.z_zp.service.PaymentCheckSourceContext;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class PaymentLinkSettlementService {
+public class PaymentLinkSettlementService implements com.hunt.otziv.payments.api.RecordedOrderPaymentEvidence {
 
     private final PaymentLinkAmountPolicy amountPolicy;
 
@@ -429,11 +431,35 @@ public class PaymentLinkSettlementService {
         return applyConfirmedPrepaymentIfReadyLocked(lockedOrder);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void requireRecordedPayment(long orderId, long amountKopecks, java.time.LocalDate paidOn) {
+        Order order = orderRepository.findByIdForCounterUpdate(orderId).orElse(null);
+        if (order == null || !order.hasPaymentDate(paidOn)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Дата и статус учтённой оплаты заказа не совпадают с подтверждённым переводом.");
+        }
+        paymentCheckService.requireSingleRecordedManualPayment(orderId, amountKopecks, paidOn);
+    }
+
     private boolean applyConfirmedPrepaymentIfReadyLocked(Order order) {
         if (order == null || order.getId() == null) {
             return false;
         }
         Optional<PaymentLink> optionalLink = paymentLinkRepository.findFirstByOrder_IdAndStatusAndLastErrorStartingWithOrderByPaidAtDesc(order.getId(), PaymentLinkStatus.CONFIRMED, PREPAID_WAITING_ORDER_COMPLETION);
+        if (optionalLink.isEmpty() && order.awaitsConfirmedPaymentCompletion()) {
+            // Older manual confirmations can have a committed receipt but no deferred-completion marker.
+            // Recover only one full receipt for this exact order, never another paid cycle or an unknown outcome.
+            List<PaymentLink> confirmed = paymentLinkRepository.findByOrderIdForUpdate(order.getId()).stream()
+                    .filter(link -> link.getStatus() == PaymentLinkStatus.CONFIRMED).toList();
+            if (confirmed.size() == 1) {
+                PaymentLink candidate = confirmed.getFirst();
+                if (candidate.getAmountKopecks() > 0 && candidate.getPaidAt() != null
+                        && Objects.equals(candidate.getConfirmedAmountKopecks(), candidate.getAmountKopecks())
+                        && normalize(candidate.getLastError()).isBlank()
+                        && candidate.getReturnRecoveryProcessedAt() == null) optionalLink = Optional.of(candidate);
+            }
+        }
         if (optionalLink.isEmpty()) {
             return false;
         }

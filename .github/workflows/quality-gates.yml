@@ -120,6 +120,9 @@ on:
           - c62-mysql
           - c63-mysql
           - c58-postgres
+          - c64-postgres
+          - c65-nginx
+          - c65-phpmyadmin
           - c61-nginx
           - c61-phpmyadmin
           - c59-nginx
@@ -720,7 +723,7 @@ jobs:
           MYSQL_IMAGE="$(node infrastructure/runtime-security/ci-mysql-fixture.mjs)"
           docker pull --platform linux/amd64 "$MYSQL_IMAGE"
           docker tag "$MYSQL_IMAGE" otziv-mysql-ci
-          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c58-fixture.mjs)"
+          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c64-fixture.mjs)"
           docker pull --platform linux/amd64 "$POSTGRES_IMAGE"
           docker tag "$POSTGRES_IMAGE" otziv-postgres-ci
           node infrastructure/runtime-security/scan.mjs image otziv-mysql-ci "$RUNNER_TEMP/mysql-vulnerabilities.json"
@@ -1525,7 +1528,7 @@ jobs:
               nginx -v 2>&1 | grep -Fx "nginx version: nginx/1.30.7"
               apk --no-network info -v -e pcre2 | grep -Fx pcre2-10.49-r0
               apk --no-network info -v -e libxslt | grep -Fx libxslt-1.1.43-r4
-              apk --no-network info -v -e libxml2 | grep -Fx libxml2-2.13.9-r3
+              apk --no-network info -v -e libxml2 | grep -Fx libxml2-2.13.9-r5
               test -s /usr/share/nginx/html/index.html
               test -s /etc/nginx/templates/default.conf.template
             '

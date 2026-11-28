@@ -3359,6 +3359,71 @@ class PaymentLinkServiceTest {
     }
 
     @Test
+    void fullReceiptWithLostMarkerWaitsForRecoveryAndAppliesOnlyOnce() throws Exception {
+        PaymentLinkService service = service(properties());
+        Order order = order(26486L, "Подтверждённая предоплата", BigDecimal.valueOf(2750));
+        order.setAmount(10);
+        order.setCounter(10);
+        order.setStatus(new OrderStatus());
+        order.getStatus().setTitle("Публикация");
+        PaymentLink link = contractorManualLink(9130L, order, 275000L, PaymentLinkStatus.CONFIRMED, 2935L);
+        LocalDateTime originalPaidAt = LocalDateTime.of(2026, 11, 17, 18, 12);
+        link.setPaidAt(originalPaidAt);
+        link.setConfirmedAmountKopecks(275000L);
+        when(orderRepository.findByIdForCounterUpdate(26486L)).thenReturn(Optional.of(order));
+        when(paymentLinkRepository.findByOrderIdForUpdate(26486L)).thenReturn(List.of(link));
+        when(reviewRecoveryGateService.hasActiveRecoveryTasks(26486L)).thenReturn(true, false);
+        when(orderTransactionService.handlePaymentStatus(order)).thenAnswer(call -> {
+            order.setPayDay(LocalDate.now());
+            order.getStatus().setTitle("Оплачено");
+            return true;
+        });
+
+        assertFalse(service.applyConfirmedPrepaymentIfReady(order));
+        assertTrue(service.applyConfirmedPrepaymentIfReady(order));
+        assertFalse(service.applyConfirmedPrepaymentIfReady(order));
+
+        assertEquals(originalPaidAt, link.getPaidAt());
+        assertEquals(275000L, link.getConfirmedAmountKopecks());
+        verify(orderTransactionService).handlePaymentStatus(order);
+    }
+
+    @Test
+    void recordedPaymentEvidenceRequiresPaidOrderOnExactReceiptDate() throws Exception {
+        PaymentLinkService service = service(properties());
+        var evidence = (com.hunt.otziv.payments.api.RecordedOrderPaymentEvidence)
+                ReflectionTestUtils.getField(service, "settlementService");
+        Order order = order(26194L, "Существующая оплата", BigDecimal.valueOf(1200));
+        order.setStatus(new OrderStatus());
+        order.getStatus().setTitle("Оплачено");
+        LocalDate paidOn = LocalDate.of(2026, 11, 24);
+        order.setPayDay(paidOn);
+        when(orderRepository.findByIdForCounterUpdate(order.getId())).thenReturn(Optional.of(order));
+
+        evidence.requireRecordedPayment(order.getId(), 120000L, paidOn);
+        assertThrows(ResponseStatusException.class,
+                () -> evidence.requireRecordedPayment(order.getId(), 120000L, paidOn.plusDays(1)));
+
+        verify(paymentCheckService).requireSingleRecordedManualPayment(order.getId(), 120000L, paidOn);
+        verify(orderTransactionService, never()).handlePaymentStatus(any(Order.class));
+    }
+
+    @Test
+    void lostPrepaymentMarkerCannotChooseBetweenTwoConfirmedReceipts() throws Exception {
+        PaymentLinkService service = service(properties());
+        Order order = order(26486L, "Неоднозначная предоплата", BigDecimal.valueOf(2750));
+        order.setStatus(new OrderStatus());
+        order.getStatus().setTitle("Публикация");
+        PaymentLink first = contractorManualLink(9130L, order, 275000L, PaymentLinkStatus.CONFIRMED, 2935L);
+        PaymentLink second = contractorManualLink(9131L, order, 275000L, PaymentLinkStatus.CONFIRMED, 2936L);
+        when(orderRepository.findByIdForCounterUpdate(26486L)).thenReturn(Optional.of(order));
+        when(paymentLinkRepository.findByOrderIdForUpdate(26486L)).thenReturn(List.of(first, second));
+
+        assertFalse(service.applyConfirmedPrepaymentIfReady(order));
+        verify(orderTransactionService, never()).handlePaymentStatus(any(Order.class));
+    }
+
+    @Test
     void closeManualAsUnpaidCancelsOnlyInstructionAndPreservesAuditTrail() throws Exception {
         PaymentLinkService service = service(properties());
         Order order = order(151L, "ООО Ручная сверка", BigDecimal.valueOf(1000));

@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 TRANSITIONS = {
+    "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052": "coordinated_postgres_zstd_refresh",
     "ghcr.io/claidd/otziv-security@sha256:32adf590dacac8d07c6dcd5bfbad27d527ae2ddf18e9822a404ba52ce69524a2": "coordinated_postgres_zlib_refresh",
     "ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c": "coordinated_postgres_gosu_refresh",
 }

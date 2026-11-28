@@ -486,4 +486,10 @@ public class PaymentLink {
                 || paymentMethod == PaymentMethod.OWNER_PAPER_INVOICE;
     }
 
+    public boolean hasFullConfirmedReceipt() {
+        return status == PaymentLinkStatus.CONFIRMED && amountKopecks > 0
+                && java.util.Objects.equals(confirmedAmountKopecks, amountKopecks)
+                && paidAt != null && returnRecoveryProcessedAt == null;
+    }
+
 }

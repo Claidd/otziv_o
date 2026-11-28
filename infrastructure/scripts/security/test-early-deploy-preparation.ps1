@@ -105,19 +105,19 @@ try {
         }
         if (-not $rejectedMysql) { throw 'Unaccepted MySQL image entered the coordinated archive.' }
     }
-    $postgresApproved = $postgres[0].manifest.path -eq 'infrastructure/runtime-security/reviewed-images-c58-postgres.json' -and
-        [bool]$postgres[0].PSObject.Properties['postgresC58Acceptance'] -and
+    $postgresApproved = $postgres[0].manifest.path -eq 'infrastructure/runtime-security/reviewed-images-c64-postgres.json' -and
+        [bool]$postgres[0].PSObject.Properties['postgresC64Acceptance'] -and
         $keycloak[0].manifest.path -eq 'infrastructure/runtime-security/reviewed-images-c48-keycloak.json'
     $postgresPaths = @()
     if ($postgresApproved) {
         $postgresPaths = @(Get-OtzivCoordinatedPostgresBundlePaths -Repository $repository)
         $combinedPostgresPaths = @(Get-OtzivDeployBundlePaths -Repository $repository -CoordinatedPostgresRefresh)
-        $acceptancePath = 'infrastructure/runtime-security/proofs/c58-postgres/acceptance.json'
+        $acceptancePath = 'infrastructure/runtime-security/proofs/c64-postgres/acceptance.json'
         if ($postgresPaths.Count -lt 20 -or $acceptancePath -notin $postgresPaths -or
-            'infrastructure/runtime-security/c58-parent-postgres.json' -notin $postgresPaths -or
+            'infrastructure/runtime-security/c64-postgres-parent.json' -notin $postgresPaths -or
             @($postgresPaths | Where-Object { $_ -notin $combinedPostgresPaths }).Count -gt 0 -or
             $acceptancePath -in $ordinaryPaths) {
-            throw 'Reviewed C58 PostgreSQL evidence entered the wrong deployment inventory.'
+            throw 'Reviewed C64 PostgreSQL evidence entered the wrong deployment inventory.'
         }
         $tamperedPostgres = Join-Path $fixture 'postgres-evidence'
         foreach ($path in $postgresPaths) {
@@ -126,7 +126,7 @@ try {
             Copy-Item -LiteralPath (Join-Path $repository $path) -Destination $destination
         }
         $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $tamperedPostgres
-        $replay = Join-Path $tamperedPostgres 'infrastructure/runtime-security/proofs/c58-postgres/rehearsal/replay.json'
+        $replay = Join-Path $tamperedPostgres 'infrastructure/runtime-security/proofs/c64-postgres/rehearsal/replay.json'
         [IO.File]::AppendAllText($replay, 'tampered')
         $rejectedPostgres = $false
         try { $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $tamperedPostgres }
@@ -134,7 +134,7 @@ try {
             if ($_.Exception.Message -ne 'Accepted PostgreSQL refresh evidence changed.') { throw }
             $rejectedPostgres = $true
         }
-        if (-not $rejectedPostgres) { throw 'Changed C58 PostgreSQL rehearsal entered the deployment archive.' }
+        if (-not $rejectedPostgres) { throw 'Changed C64 PostgreSQL rehearsal entered the deployment archive.' }
     } else {
         $rejectedPostgres = $false
         try { $null = Get-OtzivDeployBundlePaths -Repository $repository -CoordinatedPostgresRefresh }

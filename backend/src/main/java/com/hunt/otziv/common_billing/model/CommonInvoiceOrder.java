@@ -120,6 +120,10 @@ public class CommonInvoiceOrder {
         updatedAt = now;
     }
 
+    public Long recordedOrderId() {
+        return order == null ? null : order.getId();
+    }
+
     @PreUpdate
     void onUpdate() {
         updatedAt = LocalDateTime.now();

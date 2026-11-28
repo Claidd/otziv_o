@@ -725,7 +725,13 @@ function Get-OtzivCoordinatedPostgresBundlePaths {
         $targetConfig = 'sha256:d3b2cea02e207999057ee0874c287dd2c4e973ccd1425f977bb6f4c25eab47ee'
         $parentHash = '587c917466a529a0e5dca5ad44bf3c7c4e1526db583c138b30d7d39be2573624'
     }
-    $parentPath = $prefix + $generation + '-parent-postgres.json'
+    if ($postgres.Count -eq 1 -and $postgres[0].reference -ceq 'ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052') {
+        $generation = 'c64'; $parentGeneration = 'c58'; $acceptanceProperty = 'postgresC64Acceptance'
+        $source = 'ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c'; $sourceConfig = 'sha256:d3b2cea02e207999057ee0874c287dd2c4e973ccd1425f977bb6f4c25eab47ee'
+        $target = 'ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052'; $targetConfig = 'sha256:3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6'
+        $parentHash = '26d43ead03e523f231b3e45142ced3e5cf41484188d93a45fa83e784a00630f4'
+    }
+    $parentPath = if ($generation -eq 'c64') { $prefix + 'c64-postgres-parent.json' } else { $prefix + $generation + '-parent-postgres.json' }
     $acceptancePath = $prefix + 'proofs/' + $generation + '-postgres/acceptance.json'
     if ($postgres.Count -ne 1 -or $keycloak.Count -ne 1 -or
         $postgres[0].reference -cne $target -or $keycloak[0].reference -cne $issuer -or

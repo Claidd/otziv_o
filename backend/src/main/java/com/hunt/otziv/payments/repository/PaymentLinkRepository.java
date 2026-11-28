@@ -364,7 +364,12 @@ public interface PaymentLinkRepository extends JpaRepository<PaymentLink, Long> 
         SELECT link.order.id
         FROM PaymentLink link
         WHERE link.status = com.hunt.otziv.payments.model.PaymentLinkStatus.CONFIRMED
-          AND link.lastError LIKE CONCAT(:lastErrorPrefix, '%')
+          AND (link.lastError LIKE CONCAT(:lastErrorPrefix, '%')
+               OR ((link.lastError IS NULL OR TRIM(link.lastError) = '')
+                   AND link.confirmedAmountKopecks = link.amountKopecks
+                   AND link.returnRecoveryProcessedAt IS NULL
+                   AND link.order.payDay IS NULL
+                   AND link.order.status.title IN ('Публикация', 'Опубликовано', 'Выставлен счет', 'Напоминание', 'Не оплачено')))
           AND link.paidAt IS NOT NULL
           AND link.paidAt <= :attemptBefore
           AND (link.order.complete = true OR link.order.counter >= link.order.amount)

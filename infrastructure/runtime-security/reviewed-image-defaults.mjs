@@ -18,6 +18,8 @@ import {validateBrotliC45Activation,couplePostgresC36WithKeycloakC45} from './br
 import {validateAptC48Activation,couplePostgresC36WithKeycloakC48} from './apt-c48-activation.mjs';
 import {overlayForSet, overlayForManifest, overlayCompressedProofs} from './os-package-overlay-registry.mjs';
 import {validateOverlayActivation, coupleOverlayKeycloak} from './os-package-overlay.mjs';
+import {validateC65ActivationScan} from './c65-refresh.mjs';
+import {validateC64Acceptance,validateC64Transition} from './postgres-c64-activation.mjs';
 import {validateC61ActivationScan} from './c61-refresh.mjs';
 import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
@@ -258,7 +260,9 @@ export async function validateActivation(image, entry, manifestBytes, read) {
   const anonymous = await proof(entry.anonymous);
   const identity = { commit: entry.commit, run: entry.run, attempt: entry.attempt };
   const digest = validatePublication(publication.value, identity, publicationImage, sha256(selected.manifestBytes), selected.manifestSet);
-  if (selected.manifestSet === 'c58-postgres') {
+  if (selected.manifestSet === 'c64-postgres') {
+    await validateC64Acceptance(entry,read);
+  } else if (selected.manifestSet === 'c58-postgres') {
     await validateC58Acceptance(entry,read);
   } else if (selected.manifestSet === 'c54-postgres') {
     await validateC54Acceptance(entry,read);
@@ -292,6 +296,9 @@ export async function validateActivation(image, entry, manifestBytes, read) {
   }
   if (selected.manifestSet === 'c55-alloy') {
     await validateAlloyC43ActivationScan(publication.value, entry.publication.path, read, 'c55');
+  }
+  if (['c65-nginx', 'c65-phpmyadmin'].includes(selected.manifestSet)) {
+    await validateC65ActivationScan(publication.value, entry.publication.path, read);
   }
   if (['c61-nginx', 'c61-phpmyadmin'].includes(selected.manifestSet)) {
     await validateC61ActivationScan(publication.value, entry.publication.path, read);
@@ -425,6 +432,8 @@ export async function validateReviewedDefaults(rows, manifestBytes, activations,
         ? validateDatabaseTransitionReadiness(entry, image, read)
         : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c23-postgres.json'
           ? validateSslRefreshTransition(entry, image, read)
+          : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c64-postgres.json'
+            ? validateC64Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c58-postgres.json'
             ? validateC58Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c54-postgres.json'

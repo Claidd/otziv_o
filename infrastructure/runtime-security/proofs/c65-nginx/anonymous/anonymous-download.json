@@ -1,0 +1,81 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "nginx",
+  "commit": "487b1d5d9db0ddb336decd4a4f8f5942f7bfe07c",
+  "run": "46188976102",
+  "attempt": "1",
+  "manifestSet": "c65-nginx",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c65-nginx.json",
+  "runner": "GitHub Actions 1000040745",
+  "startedAt": "2026-11-28T20:58:39.671Z",
+  "sourcePublicationSha256": "93e48adbf3cefed3466087d9685822007151c613ab58f24728c364ced2f2f880",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:71aa4a8ed8112fa32ba2aba2b5ffaefeca62b5ce8963852d9e96e6bba8993407",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:7b1484b4e4afdb62699bac3cd432040618ada2e9cf79db11b97fa4d9e4bcfad3",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:71aa4a8ed8112fa32ba2aba2b5ffaefeca62b5ce8963852d9e96e6bba8993407",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:7b1484b4e4afdb62699bac3cd432040618ada2e9cf79db11b97fa4d9e4bcfad3",
+        "size": 5422
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:d4c7f533019c5392b728562b3036b8ebc08e43fd21cb3700a46a0bce38abd1e7",
+        "size": 37752
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:e868dfa13f53ad926e434009bcc18b2a371792dfd593e389a59140e1f25414c2",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:ec2122bb55c963c53f172f5461cbe740de5a973f6d8efbddded18d7498daa328",
+        "size": 694491
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:3dc57e38d0f85f171935a7f2ca3510a4635f27d6dd0df89dd3eb43f263337606",
+        "size": 29304
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:d4c7f533019c5392b728562b3036b8ebc08e43fd21cb3700a46a0bce38abd1e7",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "487b1d5d9db0ddb336decd4a4f8f5942f7bfe07c",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "nginx",
+    "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; C38 nginx/config/modules and unrelated packages unchanged",
+    "com.otziv.security.c50": "C50: official musl security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c52": "C52: official libxslt security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c59": "Official Nginx 1.30.7 and ABI-matched modules; configuration and unrelated packages unchanged",
+    "com.otziv.security.c61": "Official libxml2/PHP fixes; configuration and unrelated packages unchanged",
+    "com.otziv.security.c65": "Official libxml2 fix; application and unrelated packages unchanged",
+    "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 nginx/config/modules and all other packages unchanged",
+    "com.otziv.security.expat-refresh": "C47: official Alpine3.24 libexpat2.10.0-r0; C41 server/application/config and unrelated packages unchanged",
+    "com.otziv.security.patch": "Official nginx 1.30.6 stable and matching modules; preserve unrelated C31 packages",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; C47 server/application/config and unrelated packages unchanged",
+    "maintainer": "NGINX Docker Maintainers <docker-maint@nginx.com>"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-11-28T20:58:48.615Z"
+}
