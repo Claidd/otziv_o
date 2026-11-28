@@ -121,6 +121,8 @@ on:
           - c63-mysql
           - c58-postgres
           - c64-postgres
+          - c65-nginx
+          - c65-phpmyadmin
           - c61-nginx
           - c61-phpmyadmin
           - c59-nginx

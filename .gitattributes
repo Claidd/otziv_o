@@ -236,3 +236,6 @@ infrastructure/runtime-security/mysql-c56-rehearsal.py -text
 infrastructure/runtime-security/*c64* text eol=lf
 infrastructure/runtime-security/builds/c64-postgres/** text eol=lf
 infrastructure/runtime-security/proofs/c64-postgres/** -text
+infrastructure/runtime-security/*c65* text eol=lf
+infrastructure/runtime-security/builds/c65-*/** text eol=lf
+infrastructure/runtime-security/proofs/c65-*/** -text
