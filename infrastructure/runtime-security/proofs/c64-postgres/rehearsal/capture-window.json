@@ -1,0 +1,239 @@
+{
+  "schema": "otziv-postgres-c64-capture-window-v1",
+  "result": "PASS",
+  "productionAccess": false,
+  "dataWrites": false,
+  "containersRestarted": false,
+  "originalNetwork": "otziv-prod-local_internal_net",
+  "temporaryNetwork": {
+    "name": "otziv-postgres-c64-capture-34f3dd9bd055",
+    "label": "com.otziv.postgres-c64-capture.owner=34f3dd9bd055",
+    "internal": true
+  },
+  "checkUrl": "http://localhost:8088/keycloak/realms/otziv/.well-known/openid-configuration",
+  "executedScriptSha256": "2cac8311e42cccce99c3c47ac3da58685814f97b5dd5e10f969b32ba83ce1b0d",
+  "dockerEndpoint": "npipe",
+  "before": {
+    "keycloak": {
+      "id": "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0",
+      "name": "otziv-prod-local-keycloak-1",
+      "imageId": "sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009",
+      "startedAt": "2026-11-28T20:20:21.857067689Z",
+      "restarts": 16,
+      "running": true,
+      "networks": [
+        "otziv-prod-local_internal_net"
+      ],
+      "portBindings": {},
+      "attachment": {
+        "aliases": [
+          "keycloak",
+          "otziv-prod-local-keycloak-1"
+        ],
+        "ipAddress": "172.18.0.7",
+        "ipamConfig": {
+          "IPv4Address": "172.18.0.7"
+        }
+      }
+    },
+    "keycloak-postgres": {
+      "id": "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984",
+      "name": "otziv-prod-local-keycloak-postgres-1",
+      "imageId": "sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c",
+      "startedAt": "2026-11-28T20:20:23.798594509Z",
+      "restarts": 0,
+      "running": true,
+      "networks": [
+        "otziv-prod-local_internal_net"
+      ],
+      "portBindings": {},
+      "attachment": {
+        "aliases": [
+          "keycloak-postgres",
+          "otziv-prod-local-keycloak-postgres-1"
+        ],
+        "ipAddress": "172.18.0.9",
+        "ipamConfig": null
+      }
+    }
+  },
+  "stackStatusBefore": 200,
+  "windowOpenedAt": "2026-11-28T20:31:01.984907+00:00",
+  "isolated": {
+    "keycloak": {
+      "networks": [
+        "otziv-postgres-c64-capture-34f3dd9bd055"
+      ],
+      "aliases": [
+        "keycloak",
+        "otziv-prod-local-keycloak-1"
+      ]
+    },
+    "keycloak-postgres": {
+      "networks": [
+        "otziv-postgres-c64-capture-34f3dd9bd055"
+      ],
+      "aliases": [
+        "keycloak-postgres",
+        "otziv-prod-local-keycloak-postgres-1"
+      ]
+    }
+  },
+  "captureStartedAt": "2026-11-28T20:31:26.075218+00:00",
+  "captureCompletedAt": "2026-11-28T20:32:44.777114+00:00",
+  "captureExitCode": 0,
+  "captureSha256": "c726eb8278548419ca52225695b2e0e20bb63f780fb02ebf3079aeef329ab351",
+  "captureResult": "PASS",
+  "windowClosedAt": "2026-11-28T20:32:58.487523+00:00",
+  "restoreNotes": [],
+  "after": {
+    "keycloak": {
+      "id": "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0",
+      "name": "otziv-prod-local-keycloak-1",
+      "imageId": "sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009",
+      "startedAt": "2026-11-28T20:20:21.857067689Z",
+      "restarts": 16,
+      "running": true,
+      "networks": [
+        "otziv-prod-local_internal_net"
+      ],
+      "portBindings": {},
+      "attachment": {
+        "aliases": [
+          "keycloak",
+          "otziv-prod-local-keycloak-1"
+        ],
+        "ipAddress": "172.18.0.7",
+        "ipamConfig": {
+          "IPv4Address": "172.18.0.7"
+        }
+      }
+    },
+    "keycloak-postgres": {
+      "id": "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984",
+      "name": "otziv-prod-local-keycloak-postgres-1",
+      "imageId": "sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c",
+      "startedAt": "2026-11-28T20:20:23.798594509Z",
+      "restarts": 0,
+      "running": true,
+      "networks": [
+        "otziv-prod-local_internal_net"
+      ],
+      "portBindings": {},
+      "attachment": {
+        "aliases": [
+          "keycloak-postgres",
+          "otziv-prod-local-keycloak-postgres-1"
+        ],
+        "ipAddress": "172.18.0.9",
+        "ipamConfig": null
+      }
+    }
+  },
+  "nginxReloaded": false,
+  "stackStatus": 200,
+  "temporaryNetworkRemaining": 0,
+  "commands": [
+    [
+      "docker",
+      "network",
+      "create",
+      "--internal",
+      "--label",
+      "com.otziv.postgres-c64-capture.owner=34f3dd9bd055",
+      "otziv-postgres-c64-capture-34f3dd9bd055"
+    ],
+    [
+      "docker",
+      "network",
+      "connect",
+      "--alias",
+      "keycloak",
+      "--alias",
+      "otziv-prod-local-keycloak-1",
+      "otziv-postgres-c64-capture-34f3dd9bd055",
+      "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0"
+    ],
+    [
+      "docker",
+      "network",
+      "disconnect",
+      "otziv-prod-local_internal_net",
+      "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0"
+    ],
+    [
+      "docker",
+      "network",
+      "connect",
+      "--alias",
+      "keycloak-postgres",
+      "--alias",
+      "otziv-prod-local-keycloak-postgres-1",
+      "otziv-postgres-c64-capture-34f3dd9bd055",
+      "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984"
+    ],
+    [
+      "docker",
+      "network",
+      "disconnect",
+      "otziv-prod-local_internal_net",
+      "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984"
+    ],
+    [
+      "python",
+      "-B",
+      "infrastructure/runtime-security/postgres-c64-rehearsal.py",
+      "capture",
+      "--private-directory",
+      "<private>",
+      "--output",
+      "infrastructure/runtime-security/proofs/c64-postgres/rehearsal"
+    ],
+    [
+      "docker",
+      "network",
+      "connect",
+      "--alias",
+      "keycloak",
+      "--alias",
+      "otziv-prod-local-keycloak-1",
+      "--ip",
+      "172.18.0.7",
+      "otziv-prod-local_internal_net",
+      "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0"
+    ],
+    [
+      "docker",
+      "network",
+      "disconnect",
+      "otziv-postgres-c64-capture-34f3dd9bd055",
+      "f4654a0f175c8bc07760356c65942f2e2c95d520f63d338929a0832f87779ec0"
+    ],
+    [
+      "docker",
+      "network",
+      "connect",
+      "--alias",
+      "keycloak-postgres",
+      "--alias",
+      "otziv-prod-local-keycloak-postgres-1",
+      "otziv-prod-local_internal_net",
+      "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984"
+    ],
+    [
+      "docker",
+      "network",
+      "disconnect",
+      "otziv-postgres-c64-capture-34f3dd9bd055",
+      "71caa38c9af79db62eabab858d9547755b1c87edca1946fca8eeac5cc6ada984"
+    ],
+    [
+      "docker",
+      "network",
+      "rm",
+      "otziv-postgres-c64-capture-34f3dd9bd055"
+    ]
+  ],
+  "restoredExactly": true,
+  "addressesPreserved": true
+}

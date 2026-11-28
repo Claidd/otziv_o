@@ -153,6 +153,7 @@ const EXPLICIT_RELEASE_SETS = {
   'c61-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c61-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c61-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c61-phpmyadmin/Dockerfile' },
   'c59-nginx': { component: 'nginx', path: 'infrastructure/runtime-security/reviewed-images-c59-nginx.json', context: 'infrastructure/runtime-security/builds/c59-nginx', dockerfile: 'infrastructure/runtime-security/builds/c59-nginx/Dockerfile' },
   'c58-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c58-postgres.json', context: 'infrastructure/runtime-security/builds/c58-postgres', dockerfile: 'infrastructure/runtime-security/builds/c58-postgres/Dockerfile' },
+  'c64-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c64-postgres.json', context: 'infrastructure/runtime-security/builds/c64-postgres', dockerfile: 'infrastructure/runtime-security/builds/c64-postgres/Dockerfile' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });

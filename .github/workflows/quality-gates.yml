@@ -120,6 +120,7 @@ on:
           - c62-mysql
           - c63-mysql
           - c58-postgres
+          - c64-postgres
           - c61-nginx
           - c61-phpmyadmin
           - c59-nginx
