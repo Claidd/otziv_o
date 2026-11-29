@@ -136,6 +136,7 @@ on:
           - c44-grafana
           - c45-keycloak
           - c48-keycloak
+          - c66-keycloak
           - c48-alloy
   pull_request:
   push:
@@ -740,7 +741,15 @@ jobs:
         run: node infrastructure/scripts/security/ci-issuer-fixtures.mjs
       - name: Reject provisioning configuration drift and inherited claim conflicts
         if: ${{ needs.changes.outputs.issuer == 'true' }}
-        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs
+        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs infrastructure/keycloak/security-generation/provision-passkeys.test.mjs
+      - name: Test optional passkey and password sign-in on the candidate issuer
+        if: ${{ needs.changes.outputs.issuer == 'true' }}
+        working-directory: infrastructure/browser-smoke
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          docker build -f ../keycloak/security-generation/Dockerfile.passkeys -t otziv-passkey-candidate ../keycloak/security-generation
+          node run-passkey-issuer.mjs otziv-passkey-candidate otziv-postgres-ci
       - name: Exercise provisioning, browser PKCE, immutable refresh, external mutations and rollback on journal failure
         if: ${{ needs.changes.outputs.issuer == 'true' }}
         env:

@@ -1,4 +1,5 @@
 <#import "template.ftl" as layout>
+<#import "passkeys.ftl" as passkeys>
 
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=false; section>
   <#if section = "header">
@@ -28,7 +29,7 @@
                 name="username"
                 value="${(login.username!'')}"
                 type="text"
-                autocomplete="username"
+                autocomplete="${(enableWebAuthnConditionalUI?has_content)?then('username webauthn', 'username')}"
                 autocapitalize="none"
                 spellcheck="false"
                 aria-invalid="<#if messagesPerField.existsError('username','password')>true</#if>"
@@ -81,6 +82,7 @@
             </div>
           </#if>
         </form>
+        <@passkeys.conditionalUIData />
       </#if>
     </section>
   <#elseif section = "socialProviders">

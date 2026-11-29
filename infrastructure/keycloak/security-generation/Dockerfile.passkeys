@@ -1,0 +1,10 @@
+FROM maven@sha256:d6e32a254897415a445654a3c43c30fbc731a4d946cf5c66d1cb9184141c20c1 AS provider-build
+WORKDIR /provider
+COPY pom.xml .
+COPY src/ src/
+RUN mvn -B -ntp verify
+
+# Keep the deployed distribution, migration fixes and dependency security updates.
+FROM ghcr.io/claidd/otziv-security@sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009
+COPY --from=provider-build --chown=1000:0 --chmod=0644 /provider/target/otziv-security-generation.jar /opt/keycloak/providers/otziv-security-generation.jar
+RUN /opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true
