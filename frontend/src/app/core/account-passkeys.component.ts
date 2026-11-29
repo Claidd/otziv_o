@@ -3,7 +3,7 @@ import { SKIP_AUTH_REDIRECT_ON_401 } from './auth-http-context';
 import { Component, DestroyRef, Injectable, Input, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, fromEvent, merge } from 'rxjs';
 import { PASSKEY_PANEL_STYLES, PASSKEY_PANEL_TEMPLATE, PasskeyPanel, watchPasskeyResume, type PasskeyStatus } from '@otziv/client-common/passkeys';
 import { businessDateIso, millisecondsUntilNextBusinessDay } from '../shared/business-date';
 import { AuthService } from './auth.service';
@@ -30,6 +30,10 @@ class AccountPasskeys {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    const resumeEvents = merge(fromEvent(window, 'focus'), fromEvent(document, 'visibilitychange'));
+    const refreshIfVisible = () => {
+      if (document.visibilityState !== 'hidden') void this.model.refresh();
+    };
     this.router.events.pipe(takeUntilDestroyed(destroy)).subscribe(event => {
       if (event instanceof NavigationEnd) this.path.set(event.urlAfterRedirects);
     });
@@ -38,7 +42,7 @@ class AccountPasskeys {
       const path = this.path().split(/[?#]/, 1)[0];
       const active = !!subject && this.protectedPath(path);
       const result = this.auth.passkeyReturn?.();
-      if (active) onCleanup(watchPasskeyResume(() => { void this.model.refresh(); }, millisecondsUntilNextBusinessDay));
+      if (active) onCleanup(watchPasskeyResume(refreshIfVisible, millisecondsUntilNextBusinessDay, resumeEvents));
       untracked(() => {
         this.model.account(active ? subject! : '');
         if (active && result) {
@@ -48,9 +52,7 @@ class AccountPasskeys {
             return;
           }
         }
-        if (active && document.visibilityState !== 'hidden') {
-          void this.model.refresh();
-        }
+        if (active) refreshIfVisible();
       });
     });
   }

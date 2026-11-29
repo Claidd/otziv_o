@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import { chromium } from '@playwright/test';
 import { createAdminRequest, provision } from '../keycloak/security-generation/provision-passkeys.mjs';
 
@@ -10,7 +11,6 @@ const issuer = base.href.replace(/\/$/, '');
 const realm = 'passkey-test-' + randomUUID();
 const username = 'passkey-test-user';
 const password = randomBytes(32).toString('base64url');
-const callback = base.origin + '/passkey-proof-callback';
 const clientIds = ['otziv-frontend', 'otziv-mobile'];
 const oidc = issuer + '/realms/' + realm + '/protocol/openid-connect';
 
@@ -28,7 +28,14 @@ const admin = createAdminRequest({ url: issuer, accessToken: adminTokens.access_
 const realmPath = '/admin/realms/' + realm;
 let browser;
 let created = false;
+const callbackServer = createServer((request, response) => {
+  const valid = request.method === 'GET' && request.url.split('?', 1)[0] === '/passkey-proof-callback';
+  response.writeHead(valid ? 200 : 404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+  response.end(valid ? 'Callback' : 'Unknown path');
+});
 try {
+  await new Promise((resolve, reject) => callbackServer.once('error', reject).listen(0, '127.0.0.1', resolve));
+  const callback = 'http://' + base.hostname + ':' + callbackServer.address().port + '/passkey-proof-callback';
   await admin('/admin/realms', { method: 'POST', body: { realm, enabled: true, loginTheme: 'otziv' } });
   created = true;
   for (const clientId of clientIds) {
@@ -67,8 +74,7 @@ try {
     const stage = registration || method;
     console.log('Checking ' + stage + ' with ' + clientId);
     const context = target.context();
-    // Enrollment starts from an existing SSO session. The server itself must
-    // ask for a fresh password, even when the browser does not send max_age.
+    // Both apps begin enrollment from an existing SSO session.
     if (!registration) await context.clearCookies();
     const state = randomUUID();
     const verifier = randomBytes(32).toString('base64url');
@@ -76,10 +82,29 @@ try {
       redirect_uri: callback, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') });
     if (registration) {
       query.set('kc_action', 'webauthn-register-passwordless');
+      if (registration !== 'unconfirmed') {
+        query.set('prompt', 'login');
+        query.set('max_age', '0');
+      }
     }
-    await target.route(callback + '?*', route => route.fulfill({ contentType: 'text/plain', body: 'Callback' }), { times: 1 });
     const login = await target.goto(oidc + '/auth?' + query, { waitUntil: 'domcontentloaded' });
     assert.ok(login.ok(), stage + ' login page status ' + login.status());
+    if (registration === 'unconfirmed') {
+      // With a very recent SSO cookie Keycloak may delegate immediately to the
+      // required action. It must reject enrollment without a verified password.
+      const landed = new URL(target.url());
+      if (landed.origin + landed.pathname === callback) {
+        assert.equal(landed.searchParams.get('state'), state);
+        assert.ok(landed.searchParams.get('error') || ['error', 'cancelled'].includes(landed.searchParams.get('kc_action_status')),
+          'enrollment without a fresh password must be rejected');
+      } else {
+        await target.locator('#password').waitFor();
+        assert.equal(await target.locator('#registerWebAuthn').count(), 0);
+        assert.equal(await target.locator('#authenticateWebAuthnButton').count(), 0);
+      }
+      assert.equal((await passkeys()).length, 0);
+      return;
+    }
     if (method === 'password') {
       await target.locator('#password').waitFor();
       if (registration) assert.equal(await target.locator('#authenticateWebAuthnButton').count(), 0);
@@ -108,7 +133,15 @@ try {
       }
     }
     if (registration) await target.locator(registration === 'cancel' ? '#cancelWebAuthnAIA' : '#registerWebAuthn').click();
-    await target.waitForURL(url => url.origin + url.pathname === callback, { waitUntil: 'commit' });
+    try {
+      await target.waitForURL(url => url.origin + url.pathname === callback, { waitUntil: 'commit' });
+    } catch (error) {
+      // Never log callback query parameters, form inputs or WebAuthn responses.
+      const controls = await target.locator('button[id], input[type=submit][id], [role=alert][id]')
+        .evaluateAll(elements => elements.map(element => element.id));
+      throw new Error(stage + ' did not return from ' + new URL(target.url()).pathname
+        + '; visible form controls: ' + controls.join(','), { cause: error });
+    }
     const result = new URL(target.url()).searchParams;
     assert.equal(result.get('state'), state);
     if (registration) assert.equal(result.get('kc_action_status'), registration === 'cancel' ? 'cancelled' : 'success');
@@ -123,6 +156,7 @@ try {
   }
 
   const before = await authenticate(page, 'password');
+  await authenticate(page, 'password', clientIds[0], 'unconfirmed');
   await authenticate(page, 'password', clientIds[0], 'cancel');
   assert.equal((await passkeys()).length, 0);
   assert.equal(await authenticate(page, 'password'), before);
@@ -159,6 +193,10 @@ try {
   console.log('PASS: enrollment, cancellation, WebAuthn, independent password login, rejection after revocation and reversible provisioning');
 } finally {
   try { await browser?.close(); } finally {
-    if (created) await admin(realmPath, { method: 'DELETE' });
+    try {
+      if (created) await admin(realmPath, { method: 'DELETE' });
+    } finally {
+      callbackServer.close();
+    }
   }
 }

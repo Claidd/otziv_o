@@ -1,19 +1,20 @@
 export const PASSKEY_REGISTER_ACTION = 'webauthn-register-passwordless';
 export type PasskeyPurpose = 'register' | 'reauth';
 
-export function watchPasskeyResume(refresh: () => void, untilNextBusinessDay: () => number): () => void {
-  const resume = () => { if (document.visibilityState !== 'hidden') refresh(); };
+export function watchPasskeyResume(
+  refresh: () => void,
+  untilNextBusinessDay: () => number,
+  resumeEvents: { subscribe(listener: () => void): { unsubscribe(): void } }
+): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const midnight = () => {
-    timer = setTimeout(() => { resume(); midnight(); }, untilNextBusinessDay() + 100);
+    timer = setTimeout(() => { refresh(); midnight(); }, untilNextBusinessDay() + 100);
   };
   midnight();
-  window.addEventListener('focus', resume);
-  document.addEventListener('visibilitychange', resume);
+  const subscription = resumeEvents.subscribe(refresh);
   return () => {
     clearTimeout(timer);
-    window.removeEventListener('focus', resume);
-    document.removeEventListener('visibilitychange', resume);
+    subscription.unsubscribe();
   };
 }
 export const PASSKEY_PANEL_TEMPLATE = `

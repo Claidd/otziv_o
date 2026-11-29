@@ -10,8 +10,6 @@ const BASELINE_PATH = 'infrastructure/runtime-security/reviewed-images.json';
 const C12_PATH = 'infrastructure/runtime-security/reviewed-images-c12-phpmyadmin.json';
 const C12_CONTEXT = 'infrastructure/runtime-security/builds/phpmyadmin-alpine';
 const EXPLICIT_RELEASE_SETS = {
-  'c66-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c66-keycloak.json',
-    context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.passkeys' },
   'c42-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c42-mysql.json', context: 'infrastructure/runtime-security/builds/c42-mysql', dockerfile: 'infrastructure/runtime-security/builds/c42-mysql/Dockerfile' },
   'c46-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c46-mysql.json', context: 'infrastructure/runtime-security/builds/c46-mysql', dockerfile: 'infrastructure/runtime-security/builds/c46-mysql/Dockerfile' },
   'c41-nginx': { component: 'nginx', path: 'infrastructure/runtime-security/reviewed-images-c41-nginx.json', context: 'infrastructure/runtime-security/builds/c41-nginx', dockerfile: 'infrastructure/runtime-security/builds/c41-nginx/Dockerfile' },
@@ -158,6 +156,8 @@ const EXPLICIT_RELEASE_SETS = {
   'c64-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c64-postgres.json', context: 'infrastructure/runtime-security/builds/c64-postgres', dockerfile: 'infrastructure/runtime-security/builds/c64-postgres/Dockerfile' },
   'c65-nginx': { component: 'nginx', path: 'infrastructure/runtime-security/reviewed-images-c65-nginx.json', context: 'infrastructure/runtime-security/builds/c65-nginx', dockerfile: 'infrastructure/runtime-security/builds/c65-nginx/Dockerfile' },
   'c65-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c65-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c65-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c65-phpmyadmin/Dockerfile' },
+  'c66-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c66-keycloak.json',
+    context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.passkeys' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
@@ -184,6 +184,7 @@ export function reviewedImageSet(name = 'baseline') {
 }
 
 export function reviewedImageSetForComponent(component, manifestPath) {
+  // Historical records without an explicit path use the component's first registered manifest.
   const match = Object.entries(RELEASE_SETS).find(([, value]) => value.component === component && (manifestPath === undefined || value.path === manifestPath));
   assert.ok(match, 'activation_versioned_manifest_component');
   return reviewedImageSet(match[0]);

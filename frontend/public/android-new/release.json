@@ -5,8 +5,8 @@
   "minSupportedVersionCode": 0,
   "required": false,
   "notes": "Быстрый вход по отпечатку, лицу или коду устройства. Управление ключами в личном кабинете.",
-  "fileSize": 4440412,
-  "sha256": "78D3D1140B655C6DEBA8D9DDF6B3DC1C000A5B364BAFD68B8326732E4F7C0941",
-  "publishedAt": "2026-11-29T21:52:18Z",
+  "fileSize": 4440236,
+  "sha256": "7BB38AF679C63D0C5C82636D4CAFBDCBFE6E19FF21D5B6BE5FF6FC34543B2650",
+  "publishedAt": "2026-11-29T22:48:46Z",
   "downloadUrl": "/android-new/otziv-v1.0.96.apk"
 }
