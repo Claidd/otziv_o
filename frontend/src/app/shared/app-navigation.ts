@@ -100,7 +100,7 @@ const SECONDARY_LINKS: AppNavigationLink[] = [
     icon: 'dashboard',
     active: 'dashboard',
     group: 'home',
-    routerLink: '/',
+    routerLink: '/cabinet',
     roles: []
   },
   {

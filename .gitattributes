@@ -239,3 +239,10 @@ infrastructure/runtime-security/proofs/c64-postgres/** -text
 infrastructure/runtime-security/*c65* text eol=lf
 infrastructure/runtime-security/builds/c65-*/** text eol=lf
 infrastructure/runtime-security/proofs/c65-*/** -text
+
+# Keep the optional passkey provider build and its acceptance evidence byte-stable.
+infrastructure/keycloak/security-generation/Dockerfile.passkeys text eol=lf
+infrastructure/keycloak/security-generation/provision-passkeys.mjs text eol=lf
+infrastructure/keycloak/security-generation/configure-passkeys.mjs text eol=lf
+infrastructure/runtime-security/*c66* text eol=lf
+infrastructure/runtime-security/proofs/c66-*/** -text

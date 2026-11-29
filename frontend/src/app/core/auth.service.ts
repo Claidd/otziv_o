@@ -1,5 +1,6 @@
 import { Inject, Injectable, InjectionToken, signal } from '@angular/core';
 import Keycloak, { KeycloakProfile, KeycloakTokenParsed } from 'keycloak-js';
+import { PASSKEY_REGISTER_ACTION, type PasskeyPurpose, type PasskeyReturn } from '@otziv/client-common/passkeys';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { appEnvironment } from './app-environment';
 import { clearSessionScopedClientState } from './session-client-state';
@@ -12,6 +13,7 @@ import { clearSessionScopedClientState } from './session-client-state';
 const REFRESH_RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000, 60_000] as const;
 /** Minimum spacing of refresh attempts started by a request that needs a token. */
 const ON_DEMAND_REFRESH_MIN_INTERVAL_MS = 10_000;
+const PASSKEY_PENDING = 'otziv.passkeys.pending';
 
 export type AuthStatus = 'initializing' | 'anonymous' | 'authenticated' | 'refreshing' | 'temporarily-unavailable' | 'expired' | 'error';
 
@@ -44,6 +46,7 @@ export class AuthService {
   readonly profile = signal<KeycloakProfile | null>(null);
   readonly tokenParsed = signal<KeycloakTokenParsed | undefined>(undefined);
   readonly expiresAt = signal<Date | null>(null);
+  readonly passkeyReturn = signal<PasskeyReturn | null>(null);
 
   constructor(@Inject(KEYCLOAK_CLIENT) private readonly keycloak: Keycloak) {}
 
@@ -54,6 +57,13 @@ export class AuthService {
 
     const publicPayment = isPublicPaymentPath(window.location.pathname);
     const returnedFromAuthentication = hasKeycloakAuthenticationCallback(window.location.href);
+    const callbackState = new URLSearchParams(window.location.hash.slice(1)).get('state');
+    let registrationStatus: string | undefined;
+    this.keycloak.onActionUpdate = (status, action) => {
+      // Some issuer responses include just kc_action_status. The adapter state
+      // is separately bound to the exact management request before using it.
+      if (!action || action === PASSKEY_REGISTER_ACTION) registrationStatus = status;
+    };
     this.registerKeycloakCallbacks();
     this.registerBrowserResumeHandlers();
 
@@ -73,6 +83,7 @@ export class AuthService {
 
       if (authenticated) {
         await this.setAuthenticatedState();
+        if (returnedFromAuthentication && callbackState) this.finishPasskeyReturn(callbackState, registrationStatus);
       } else if (returnedFromAuthentication) {
         this.error.set(
           'Сайт получил возврат после ввода пароля, но не смог сохранить сессию. '
@@ -96,6 +107,44 @@ export class AuthService {
     });
   }
 
+  async authenticateForPasskeys(purpose: PasskeyPurpose, targetUrl: string, fromOffer = false): Promise<void> {
+    const claims = this.keycloak.tokenParsed;
+    if (!claims?.sub) throw new Error('Войдите в аккаунт.');
+    const loginUrl = await this.keycloak.createLoginUrl({
+      redirectUri: window.location.origin + safeAuthTarget(targetUrl),
+      action: purpose === 'register' ? PASSKEY_REGISTER_ACTION : undefined,
+      maxAge: 0, prompt: 'login', loginHint: claims['preferred_username']
+    });
+    const authorizationUrl = new URL(loginUrl, window.location.origin);
+    const state = authorizationUrl.searchParams.get('state');
+    if (!state || this.keycloak.tokenParsed?.sub !== claims.sub || this.redirectingToLogin) {
+      throw new Error('Сессия изменилась. Повторите действие.');
+    }
+    sessionStorage.setItem(PASSKEY_PENDING, JSON.stringify({ state, subject: claims.sub, purpose, fromOffer, time: Date.now() }));
+    try {
+      this.replaceBrowserLocation(authorizationUrl.href);
+    } catch (error) {
+      sessionStorage.removeItem(PASSKEY_PENDING);
+      throw error;
+    }
+  }
+
+  private finishPasskeyReturn(state: string, registrationStatus?: string): void {
+    try {
+      const raw = sessionStorage.getItem(PASSKEY_PENDING);
+      if (!raw) return;
+      const pending = JSON.parse(raw);
+      if (pending?.state !== state) return;
+      sessionStorage.removeItem(PASSKEY_PENDING);
+      if (pending?.subject !== this.keycloak.tokenParsed?.sub || !Number.isFinite(pending.time)
+          || Date.now() - pending.time > 15 * 60_000 || !['register', 'reauth'].includes(pending.purpose)) return;
+      this.passkeyReturn.set({ subject: pending.subject, purpose: pending.purpose,
+        declinedOffer: pending.purpose === 'register' && pending.fromOffer === true && registrationStatus === 'cancelled',
+        completed: pending.purpose === 'register' ? registrationStatus === 'success'
+          : Number(this.keycloak.tokenParsed?.['auth_time']) >= Math.floor(pending.time / 1000) });
+    } catch { /* A disabled or cleared tab store cannot complete a management action. */ }
+  }
+
   restartLogin(targetUrl = '/'): Promise<void> {
     this.invalidatePendingAuthentication();
     return this.keycloak.login({
@@ -105,6 +154,8 @@ export class AuthService {
   }
 
   logout(): Promise<void> {
+    try { sessionStorage.removeItem(PASSKEY_PENDING); } catch { /* Storage may be disabled. */ }
+    this.passkeyReturn.set(null);
     this.invalidatePendingAuthentication();
     this.redirectingToLogin = true;
     this.stopRefreshLoop();

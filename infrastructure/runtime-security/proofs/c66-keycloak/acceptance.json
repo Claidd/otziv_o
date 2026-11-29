@@ -1,0 +1,18 @@
+{
+  "schema": "otziv-passkey-c66-acceptance-v1",
+  "result": "PASS",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "imageConfigId": "sha256:41dd58dcb9f4efd361de01bd173724301ecc22a21fed5b7924a6bc9a4e3103b7",
+  "files": {
+    "inspection/runtime.json.gz": "0610a6e958503d14aa06141ecb1b52fcce5cebc6a3358fb1d86259b940eea440",
+    "rehearsal/replay.json": "15010d50d5aa4c4f0dc3927fa50f658e8c35352159a2bc747c9e88a5ba5544ed",
+    "executed/passkeys-c66-inspection.py.txt": "34131fa3ed472b9b5c064f546d24675f08d90cdf109602bd58ab97a675645564",
+    "executed/apt-c48-inspection.py.txt": "32497685fa6db01f6051c10895a0680fde7e9a0e0756616a3cc81ee7466c98f3",
+    "executed/ssl-refresh-inspection.py.txt": "4969ebbd33456ba2fa10e377d2ff6877dca7651334c33536ca03362f83af1e1d",
+    "executed/passkeys-c66-rehearsal.py.txt": "4acfe320c08a14753a20f2a200bde63a474e02b8b0170bcc721501326b3e1357",
+    "executed/private-runtime.py.txt": "f8bee667af239ac739f7912634d1b657ae29c7eecb9f71b73c31b78be2f1189b",
+    "executed/configure-passkeys.mjs.txt": "42ab38a77b3ee7c85d31ff31548e1c1115f1435674a1d148c989f419bb80d0e4",
+    "executed/provision-passkeys.mjs.txt": "a28aec0a1a40b009074f03f304ae34bf49cd182ce05166491e5e281f6928fcd1",
+    "executed/provision.mjs.txt": "c5e081a0c4610f0450be825d02ae8db2b93fe1c4581280e232a3328fdce19567"
+  }
+}

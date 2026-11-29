@@ -1,4 +1,5 @@
 import { PaperInvoiceDialogComponent } from './shared/paper-invoice-dialog.component';
+import { AccountPasskeysComponent } from './core/account-passkeys.component';
 import { ChangeDetectionStrategy } from '@angular/core';
 import { Component, effect, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
@@ -14,11 +15,12 @@ import { MobileThemeService } from './shared/mobile-theme.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-root',
-  imports: [PaperInvoiceDialogComponent, IonApp, IonRouterOutlet, MobileConfirmHostComponent, MobileNativeStatusComponent, MobileUpdateHostComponent],
+  imports: [AccountPasskeysComponent, PaperInvoiceDialogComponent, IonApp, IonRouterOutlet, MobileConfirmHostComponent, MobileNativeStatusComponent, MobileUpdateHostComponent],
   template: `
     <ion-app>
       <app-paper-invoice-dialog />
       <ion-router-outlet />
+      <app-account-passkeys />
       <app-mobile-confirm-host />
       <app-mobile-native-status />
       <app-mobile-update-host />

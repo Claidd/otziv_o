@@ -136,6 +136,7 @@ on:
           - c44-grafana
           - c45-keycloak
           - c48-keycloak
+          - c66-keycloak
           - c48-alloy
   pull_request:
   push:
@@ -386,7 +387,7 @@ jobs:
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c60-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c62-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c63-mysql
-      - name: Verify the reviewed C51 PostgreSQL deployment bundle
+      - name: Verify the historical C64 PostgreSQL deployment bundle and issuer guard
         shell: pwsh
         run: ./infrastructure/scripts/security/test-coordinated-postgres-deploy-bundle.ps1
       - name: Exercise database image continuity and startup guards
@@ -740,7 +741,14 @@ jobs:
         run: node infrastructure/scripts/security/ci-issuer-fixtures.mjs
       - name: Reject provisioning configuration drift and inherited claim conflicts
         if: ${{ needs.changes.outputs.issuer == 'true' }}
-        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs
+        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs infrastructure/keycloak/security-generation/provision-passkeys.test.mjs
+      - name: Test optional passkey and password sign-in on the exact reviewed issuer
+        if: ${{ needs.changes.outputs.issuer == 'true' }}
+        working-directory: infrastructure/browser-smoke
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node run-passkey-issuer.mjs otziv-issuer-ci otziv-postgres-ci
       - name: Exercise provisioning, browser PKCE, immutable refresh, external mutations and rollback on journal failure
         if: ${{ needs.changes.outputs.issuer == 'true' }}
         env:

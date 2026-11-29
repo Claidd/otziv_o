@@ -78,6 +78,16 @@ public class KeycloakAdminClient {
         return result == null ? List.of() : List.of(result);
     }
 
+    public void deleteCredential(String subject, String credentialId) {
+        try {
+            restClient.delete().uri(adminUri("users", subject, "credentials", credentialId))
+                    .headers(this::setBearerAuth).retrieve().toBodilessEntity();
+        } catch (RestClientResponseException error) {
+            // Another device can remove the same verified credential concurrently.
+            if (error.getStatusCode().value() != 404) throw error;
+        }
+    }
+
     /** Includes grants created by offline_access even when interactive consent is disabled. */
     public List<String> offlineClientUuids(String subject) {
         List<Map<String, Object>> consents = userConsents(subject);
@@ -151,7 +161,11 @@ public class KeycloakAdminClient {
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record SessionView(String id, String userId, long start, Map<String, String> clients) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    public record CredentialView(String id, String type, Long createdDate) {}
+    public record CredentialView(String id, String type, Long createdDate, String userLabel) {
+        public CredentialView(String id, String type, Long createdDate) {
+            this(id, type, createdDate, null);
+        }
+    }
 
     private String adminToken;
     private Instant adminTokenExpiresAt = Instant.EPOCH;

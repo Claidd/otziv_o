@@ -12,6 +12,8 @@ import { AuthStorageDurabilityError } from './auth-storage-durability.plugin';
 import { MobilePushService } from './mobile-push.service';
 import { oidcCallbackErrorCode, oidcCallbackErrorMessage } from './auth-callback-errors';
 import { sanitizeDiagnosticRoute } from './mobile-diagnostics-route';
+import { PASSKEY_REGISTER_ACTION, type PasskeyPurpose, type PasskeyReturn } from '@otziv/client-common/passkeys';
+import type { PendingLogin } from './auth.models';
 
 export type MobileLogoutSource = 'home_actions' | 'header_menu' | 'unknown';
 
@@ -33,9 +35,11 @@ export class AuthService {
   private initialized = false;
   private readonly handledNativeAuthUrls = new Set<string>();
   private lastResumeCheckAt = 0;
+  private passkeyReturnAfterRestore: { subject: string; targetUrl: string } | null = null;
 
   readonly status = signal<AuthStatus>('initializing');
   readonly user = signal<AuthUser | null>(null);
+  readonly passkeyReturn = signal<PasskeyReturn | null>(null);
   readonly tokens = signal<StoredTokens | null>(null);
   readonly error = signal<string | null>(null);
 
@@ -91,11 +95,13 @@ export class AuthService {
       void this.recordAuthDiagnostic('auth.session_restored', this.tokenDiagnosticDetails(stored));
       this.scheduleRefresh();
       void this.flushDiagnostics(stored.accessToken);
+      await this.navigateAfterPasskeyRestore();
       return;
     }
 
     void this.recordAuthDiagnostic('auth.init_refresh_required', this.tokenDiagnosticDetails(stored));
     await this.refreshTokens();
+    await this.navigateAfterPasskeyRestore();
   }
 
   isAuthenticated(): boolean {
@@ -129,6 +135,16 @@ export class AuthService {
   }
 
   async login(targetUrl = '/tabs/home'): Promise<void> {
+    return this.startLogin(targetUrl);
+  }
+
+  async authenticateForPasskeys(purpose: PasskeyPurpose, targetUrl: string, fromOffer = false): Promise<void> {
+    const user = this.user();
+    if (!user) throw new Error('Войдите в аккаунт.');
+    await this.startLogin(targetUrl, { purpose, subject: user.subject, startedAt: Date.now(), fromOffer });
+  }
+
+  private async startLogin(targetUrl: string, passkey?: PendingLogin['passkey']): Promise<void> {
     const redirectUri = this.isNative ? mobileEnvironment.keycloak.nativeRedirectUri : webRedirectUri();
     const state = this.randomUrlSafeString(32);
     const codeVerifier = this.randomUrlSafeString(64);
@@ -140,7 +156,8 @@ export class AuthService {
       state,
       codeVerifier,
       targetUrl,
-      redirectUri
+      redirectUri,
+      ...(passkey ? { passkey } : {})
     });
     void this.recordAuthDiagnostic('auth.pending_login_saved');
 
@@ -154,6 +171,13 @@ export class AuthService {
     authUrl.searchParams.set('state', state);
     authUrl.searchParams.set('code_challenge', codeChallenge);
     authUrl.searchParams.set('code_challenge_method', 'S256');
+    if (passkey) {
+      authUrl.searchParams.set('max_age', '0');
+      authUrl.searchParams.set('prompt', 'login');
+      const username = this.user()?.preferredUsername;
+      if (username) authUrl.searchParams.set('login_hint', username);
+      if (passkey.purpose === 'register') authUrl.searchParams.set('kc_action', PASSKEY_REGISTER_ACTION);
+    }
 
     if (this.isNative) {
       await this.openNativeAuthUrl(authUrl.toString());
@@ -165,6 +189,7 @@ export class AuthService {
 
   async completeLoginFromCallback(callbackUrl: string): Promise<void> {
     const generation = this.sessionGeneration;
+    let management: PendingLogin | null = null;
     try {
       const url = new URL(callbackUrl);
       const error = url.searchParams.get('error');
@@ -178,6 +203,7 @@ export class AuthService {
       const pending = await this.storage.readPendingLogin();
       if (generation !== this.sessionGeneration) return;
       const stateMatched = Boolean(state && pending && state === pending.state);
+      if (stateMatched && pending?.passkey) management = pending;
 
       if (!stateMatched && this.isNative) {
         // Any app or web page can open otziv://auth/callback. A callback that
@@ -192,6 +218,10 @@ export class AuthService {
       }
 
       if (error && stateMatched) {
+        if (management) {
+          await this.finishPasskeyCallback(management, false, generation);
+          return;
+        }
         void this.recordAuthDiagnostic('auth.callback_oidc_error', { oidcError: oidcCallbackErrorCode(error) });
         await this.storage.clearPendingLogin();
         if (generation !== this.sessionGeneration) return;
@@ -226,7 +256,26 @@ export class AuthService {
         code_verifier: pending.codeVerifier
       });
 
+      if (management?.passkey) {
+        const expected = management.passkey;
+        const subject = this.user()?.subject;
+        if (this.userFromToken(response.access_token).subject !== expected.subject
+            || (subject && subject !== expected.subject)
+            || Date.now() - expected.startedAt > 15 * 60_000) {
+          await this.finishPasskeyCallback(management, false, generation);
+          return;
+        }
+      }
       if (!await this.acceptTokens(response, undefined, generation)) {
+        return;
+      }
+      if (management?.passkey) {
+        const completed = management.passkey.purpose === 'register'
+          ? url.searchParams.get('kc_action_status') === 'success'
+          : Number(this.parseJwt(response.access_token)['auth_time']) >= Math.floor(management.passkey.startedAt / 1000);
+        const declinedOffer = management.passkey.purpose === 'register' && management.passkey.fromOffer === true
+          && url.searchParams.get('kc_action_status') === 'cancelled';
+        await this.finishPasskeyCallback(management, completed, generation, declinedOffer);
         return;
       }
       await this.recordAuthDiagnostic('auth.login_succeeded');
@@ -242,6 +291,10 @@ export class AuthService {
       await this.router.navigateByUrl(pending.targetUrl || '/tabs/home', { replaceUrl: true });
     } catch (error: unknown) {
       if (generation !== this.sessionGeneration) return;
+      if (management) {
+        await this.finishPasskeyCallback(management, false, generation);
+        return;
+      }
       void this.recordAuthDiagnostic('auth.login_failed', this.errorDiagnosticDetails(error));
       await Browser.close().catch(() => undefined);
       if (generation !== this.sessionGeneration) return;
@@ -252,6 +305,30 @@ export class AuthService {
       if (this.sessionGeneration !== clearedGeneration || this.tokens()) return;
       this.error.set(this.errorMessage(error));
       await this.router.navigateByUrl('/login', { replaceUrl: true });
+    }
+  }
+
+  private async finishPasskeyCallback(pending: PendingLogin, completed: boolean, generation: number, declinedOffer = false): Promise<void> {
+    await this.storage.clearPendingLogin();
+    if (generation !== this.sessionGeneration) return;
+    await Browser.close().catch(() => undefined);
+    if (generation !== this.sessionGeneration || !pending.passkey) return;
+    const { subject, purpose } = pending.passkey;
+    this.passkeyReturn.set({ subject, purpose, completed, ...(declinedOffer ? { declinedOffer: true } : {}) });
+    if (!this.user() && this.status() === 'initializing') {
+      // A cancelled cold-start callback arrives before secure storage has been
+      // read. Let the route guard see the restored account before navigating.
+      this.passkeyReturnAfterRestore = { subject, targetUrl: pending.targetUrl };
+      return;
+    }
+    await this.router.navigateByUrl(pending.targetUrl, { replaceUrl: true });
+  }
+
+  private async navigateAfterPasskeyRestore(): Promise<void> {
+    const target = this.passkeyReturnAfterRestore;
+    this.passkeyReturnAfterRestore = null;
+    if (target && this.user()?.subject === target.subject) {
+      await this.router.navigateByUrl(target.targetUrl, { replaceUrl: true });
     }
   }
 
@@ -819,6 +896,8 @@ export class AuthService {
   }
 
   private clearState(status: AuthStatus): void {
+    this.passkeyReturnAfterRestore = null;
+    this.passkeyReturn.set(null);
     this.resetPushRegistrationState();
     this.tokens.set(null);
     this.user.set(null);

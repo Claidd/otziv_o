@@ -156,6 +156,8 @@ const EXPLICIT_RELEASE_SETS = {
   'c64-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c64-postgres.json', context: 'infrastructure/runtime-security/builds/c64-postgres', dockerfile: 'infrastructure/runtime-security/builds/c64-postgres/Dockerfile' },
   'c65-nginx': { component: 'nginx', path: 'infrastructure/runtime-security/reviewed-images-c65-nginx.json', context: 'infrastructure/runtime-security/builds/c65-nginx', dockerfile: 'infrastructure/runtime-security/builds/c65-nginx/Dockerfile' },
   'c65-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c65-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c65-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c65-phpmyadmin/Dockerfile' },
+  'c66-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c66-keycloak.json',
+    context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.passkeys' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
@@ -182,6 +184,7 @@ export function reviewedImageSet(name = 'baseline') {
 }
 
 export function reviewedImageSetForComponent(component, manifestPath) {
+  // Historical records without an explicit path use the component's first registered manifest.
   const match = Object.entries(RELEASE_SETS).find(([, value]) => value.component === component && (manifestPath === undefined || value.path === manifestPath));
   assert.ok(match, 'activation_versioned_manifest_component');
   return reviewedImageSet(match[0]);
@@ -214,7 +217,7 @@ export function validateReviewedImageSet(name, manifestBytes, baselineBytes = ma
   assert.equal(image.prepare, undefined, 'reviewed_image_set_preparation_forbidden');
   assert.equal(image.sourceBeforeRef, original.sourceBeforeRef, 'reviewed_image_set_historical_source_changed');
   assert.deepEqual(image.defaultReferencesBefore, original.defaultReferencesBefore, 'reviewed_image_set_service_coverage_changed');
-  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak'].includes(name)
+  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak'].includes(name)
     || OVERLAYS.get(name)?.component === 'keycloak')
     assert.equal(image.knownRuntimeDependencyPolicy, C26_POLICY, 'reviewed_image_set_dependency_policy');
   return manifest;

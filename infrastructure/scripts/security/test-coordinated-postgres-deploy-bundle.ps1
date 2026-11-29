@@ -16,7 +16,22 @@ function Fixture-Git([string[]]$Arguments) {
 }
 
 try {
-    $evidence = @(Get-OtzivCoordinatedPostgresBundlePaths -Repository $repository)
+    $prefix = 'infrastructure/runtime-security/'
+    $indexPath = $prefix + 'reviewed-image-activations.json'
+    $active = Get-Content -Raw -LiteralPath (Join-Path $repository $indexPath) | ConvertFrom-Json
+    $pg = @($active.images | Where-Object component -eq 'postgres')[0]
+    $kc = Get-Content -Raw -LiteralPath (Join-Path $repository ($prefix + 'c66-parent-keycloak.json')) | ConvertFrom-Json
+    $currentKc = @($active.images | Where-Object component -eq 'keycloak')[0]
+    if ($currentKc.reference -cne $kc.reference) {
+        try { $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $repository; throw 'Historical PostgreSQL cutover accepted the new issuer.' }
+        catch { if ($_.Exception.Message -cne 'Only the exact accepted PostgreSQL and active C48 Keycloak pair permits this refresh.') { throw } }
+    }
+    $pgProof = Get-Content -Raw -LiteralPath (Join-Path $repository $pg.databaseTransition.path) | ConvertFrom-Json
+    $kcProof = Get-Content -Raw -LiteralPath (Join-Path $repository $kc.migrationAcceptance.path) | ConvertFrom-Json
+    $evidence = @($indexPath, ($prefix + 'c64-postgres-parent.json'), $pg.manifest.path, $kc.manifest.path,
+        $pg.databaseTransition.path, $kc.migrationAcceptance.path) + @($pgProof.files.PSObject.Properties.Name) +
+        @($pgProof.executedSources.PSObject.Properties.Name) + @($kcProof.files.PSObject.Properties.Name)
+    $evidence = @($evidence | Select-Object -Unique)
     foreach ($required in @('infrastructure/runtime-security/reviewed-image-activations.json',
         'infrastructure/runtime-security/c64-postgres-parent.json',
         'infrastructure/runtime-security/proofs/c64-postgres/acceptance.json',
@@ -27,10 +42,15 @@ try {
         if ($required -notin $evidence) { throw "Reviewed PostgreSQL evidence inventory lacks $required" }
     }
     foreach ($path in $evidence) {
+        if ($path -notmatch '^infrastructure/runtime-security/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$') { throw 'Invalid fixture evidence path.' }
         $destination = Join-Path $fixture $path
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repository $path) -Destination $destination
     }
+    $historical = @{schema = $active.schema; images = @($pg, $kc)}
+    [IO.File]::WriteAllText((Join-Path $fixture $indexPath), ($historical | ConvertTo-Json -Depth 20))
+    $verified = @(Get-OtzivCoordinatedPostgresBundlePaths -Repository $fixture)
+    if (Compare-Object $evidence $verified) { throw 'Historical PostgreSQL evidence inventory changed.' }
     $helpers = @('infrastructure/scripts/prod/coordinated_postgres_zlib_refresh.py',
         'infrastructure/scripts/prod/coordinated_postgres_gosu_refresh.py',
         'infrastructure/scripts/prod/coordinated_postgres_zstd_refresh.py',
@@ -60,7 +80,7 @@ try {
         $staged = Join-Path $output ('verified-source/' + $path)
         if ($path -notin $prepared.paths -or -not (Test-Path -LiteralPath $staged) -or
             (Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -cne
-            (Get-FileHash -LiteralPath (Join-Path $repository $path) -Algorithm SHA256).Hash) {
+            (Get-FileHash -LiteralPath (Join-Path $fixture $path) -Algorithm SHA256).Hash) {
             throw "Reviewed PostgreSQL evidence missing or changed in the prepared archive: $path"
         }
     }

@@ -24,7 +24,10 @@ settings={}
 for i,v in enumerate(a[:-1]):
  if v=="-s":
   k,_,value=a[i+1].partition("=");settings[k]=value.strip('"')
-if a[0]=="get" and a[1]=="clients":
+if a[:2]==["get","serverinfo"]:
+ # kcadm omits all child properties when a nested object is selected without children.
+ print(json.dumps({"protocolMapperTypes":{} if "--fields" in a else {"openid-connect":[]}}))
+elif a[0]=="get" and a[1]=="clients":
  query=a[a.index("-q")+1].split("=",1)[1];print({"otziv-frontend":"web","otziv-mobile":"mobile","otziv-backend":"backend"}[query])
 elif a[0]=="update" and a[1]=="realms/master":
  s["master"]=settings
@@ -58,6 +61,9 @@ class KeycloakClientSessionPolicyTest(unittest.TestCase):
             replacement="kc() {\n  "+shlex.quote(sys.executable.replace("\\","/"))+" "+shlex.quote(fake.as_posix())+' "$@"\n}'
             source,count=re.subn(r'^kc\(\) \{\n.*?^\}',lambda _:replacement,source,count=1,flags=re.M|re.S)
             self.assertEqual(count,1)
+            if os.name == "nt":
+                python = shlex.quote(sys.executable.replace("\\", "/"))
+                source = source.replace("set -eu", 'set -eu\npython3() { ' + python + ' "$@"; }', 1)
             script=directory/"settings.sh";script.write_text(source,encoding="utf-8",newline="\n")
             fixture_value=secrets.token_urlsafe(24)
             env=dict(os.environ,KC_TEST_STATE=str(state),KEYCLOAK_ADMIN="test-admin",
@@ -65,7 +71,7 @@ class KeycloakClientSessionPolicyTest(unittest.TestCase):
                 OTZIV_APP_BASE_URL="https://example.invalid",KEYCLOAK_PUBLIC_URL="https://example.invalid/keycloak",
                 OTZIV_MOBILE_SESSION_SECONDS=str(offline_seconds))
             for _ in range(2):
-                result=subprocess.run([SHELL,script.as_posix()],cwd=directory,env=env,capture_output=True,text=True,timeout=30)
+                result=subprocess.run([SHELL,script.as_posix()],cwd=directory,env=env,capture_output=True,text=True,timeout=120 if os.name=="nt" else 30)
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertIn("Keycloak production settings applied.",result.stdout)
                 self.assertNotIn("could not update optional mobile",result.stderr)

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy } from '@angular/core';
+import { AccountPasskeysComponent } from '../core/account-passkeys.component';
 import { ManualPaymentTasksApi } from '../core/manual-payment-tasks.api';
 import { ContractorAccrualHistoryApi, type ContractorSelfAccrualAdjustment } from '../core/contractor-accrual-history.api';
 import { DictionariesApi } from '../core/dictionaries.api';
@@ -129,7 +130,7 @@ const DEFAULT_MANUAL_PAYMENT_BUTTON_LABEL = 'Оплатить через Аль�
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-home',
-  imports: [FormsModule, IonContent, IonModal, MobileActionSheetComponent, MobileContractorPaymentSummaryComponent, MobileContractorAccrualHistoryComponent, ContractorAccrualAdjustmentsComponent, MobileDictionariesComponent, MobileHeaderComponent, MobileStatusSliderComponent, RouterLink],
+  imports: [AccountPasskeysComponent, FormsModule, IonContent, IonModal, MobileActionSheetComponent, MobileContractorPaymentSummaryComponent, MobileContractorAccrualHistoryComponent, ContractorAccrualAdjustmentsComponent, MobileDictionariesComponent, MobileHeaderComponent, MobileStatusSliderComponent, RouterLink],
   template: `
     <div class="ion-page">
       <app-mobile-header [title]="sectionTitle()" />
@@ -197,6 +198,7 @@ const DEFAULT_MANUAL_PAYMENT_BUTTON_LABEL = 'Оплатить через Аль�
             @switch (activeSection()) {
               @case ('profile') {
                 <section class="profile-view">
+                  <app-account-passkeys [settings]="true" />
                   @if (reportReview.state(); as audit) {
                     @if (audit.pending) {
                       <article

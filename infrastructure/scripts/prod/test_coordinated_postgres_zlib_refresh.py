@@ -192,6 +192,7 @@ class CoordinatedPostgresMinorRefreshTest(unittest.TestCase):
         entries = {entry["component"]: entry for entry in json.loads(
             (ROOT / PREFIX / "reviewed-image-activations.json").read_bytes())["images"]}
         entries["postgres"] = json.loads((ROOT / PREFIX / "c58-parent-postgres.json").read_bytes())
+        entries["keycloak"] = json.loads((ROOT / PREFIX / "c66-parent-keycloak.json").read_bytes())
         for entry, key in ((entries["postgres"], "postgresC54Acceptance"), (entries["keycloak"], "aptRefreshAcceptance")):
             paths |= {entry["manifest"]["path"], entry[key]["path"]}
             record = json.loads((ROOT / entry[key]["path"]).read_bytes())

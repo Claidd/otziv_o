@@ -261,19 +261,25 @@ test('activation switches only the current parent to the accepted candidate in t
     const candidate = JSON.parse(await readFile(join(ROOT, proofs + 'activation-candidate.json')));
     const parent = await readFile(join(ROOT, prefix + 'c48-parent-keycloak.json'));
     const index = JSON.parse(await readFile(join(ROOT, prefix + 'reviewed-image-activations.json')));
+    const current = index.images.find(item => item.component === 'keycloak').reference;
     index.images = index.images.map(item => item.component === 'keycloak' ? JSON.parse(parent) : item);
     await mkdir(join(root, proofs), {recursive: true});
     await writeFile(join(root, proofs + 'activation-candidate.json'), JSON.stringify(candidate, null, 2) + '\n');
     await writeFile(join(root, prefix + 'reviewed-image-activations.json'), JSON.stringify(index, null, 2) + '\n');
     const compose = ['compose.yaml', 'compose.prod-local.yaml', 'docker-compose.yaml'];
+    const expected = new Map();
     for (const path of compose) {
       const text = (await readFile(join(ROOT, path), 'utf8')).replaceAll('\r\n', '\n');
-      await writeFile(join(root, path), text.replace(candidate.reference, spec.parent.reference));
+      assert.equal(text.split(current).length, 2, path);
+      expected.set(path, text.replace(current, candidate.reference));
+      await writeFile(join(root, path), text.replace(current, spec.parent.reference));
     }
+    const historicalIndex = {...index, images: index.images.map(item => item.component === 'keycloak' ? candidate : item)};
+    expected.set(prefix + 'reviewed-image-activations.json', JSON.stringify(historicalIndex, null, 2) + '\n');
     assert.equal(python('activate', '--spec', fileURLToPath(here('./fixtures/os-overlay-c48-keycloak.parity.json')), '--root', root).trim(),
       candidate.reference);
-    for (const path of [...compose, prefix + 'reviewed-image-activations.json'])
-      assert.equal((await readFile(join(root, path), 'utf8')), (await readFile(join(ROOT, path), 'utf8')).replaceAll('\r\n', '\n'), path);
+    for (const [path, contents] of expected)
+      assert.equal(await readFile(join(root, path), 'utf8'), contents, path);
     const again = spawnSync(PYTHON, ['-B', CLI, 'activate', '--spec', fileURLToPath(here('./fixtures/os-overlay-c48-keycloak.parity.json')),
       '--root', root], {encoding: 'utf8'});
     assert.notEqual(again.status, 0);

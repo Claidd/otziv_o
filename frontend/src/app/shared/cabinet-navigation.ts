@@ -15,7 +15,7 @@ export const CABINET_HOME_LINK: CabinetNavigationLink = {
   description: 'Вознаграждения, графики и профиль',
   icon: 'dashboard',
   active: 'dashboard',
-  routerLink: '/',
+  routerLink: '/cabinet',
   roles: []
 };
 

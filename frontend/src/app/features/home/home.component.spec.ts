@@ -1,4 +1,3 @@
-import type { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import type { AuthService } from '../../core/auth.service';
@@ -23,8 +22,7 @@ describe('HomeComponent accrual cards', () => {
       {} as ManagerReportReviewAccessApi,
       {} as WorkloadShadowApi,
       {} as ContractorPaymentsApi,
-      {} as ToastService,
-      {} as Router
+      {} as ToastService
     );
     component.cabinet.set({
       workerZp: {
@@ -65,8 +63,7 @@ describe('HomeComponent accrual cards', () => {
       {} as ManagerReportReviewAccessApi,
       {} as WorkloadShadowApi,
       { getMySummary, getMyAccrualAdjustments } as unknown as ContractorPaymentsApi,
-      {} as ToastService,
-      {} as Router
+      {} as ToastService
     );
 
     component.loadContractorPayments();

@@ -397,7 +397,8 @@ body {
   gap: 0.6rem;
 }
 
-.otziv-social__item {
+.otziv-social__item,
+.otziv-login #authenticateWebAuthnButton {
   display: flex;
   min-height: 2.6rem;
   align-items: center;

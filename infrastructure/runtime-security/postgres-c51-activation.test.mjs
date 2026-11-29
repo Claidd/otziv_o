@@ -198,8 +198,8 @@ test('frozen C36 parent is the replaced activation and still replays its C23 -> 
   assert.equal(readiness.postgresReference, PARENT_REFERENCE);
   assert.equal(readiness.postgresConfigId, PARENT_CONFIG_ID);
   assert.equal(readiness.mode, 'COORDINATED_CANDIDATE_PREPARATION');
-  // The active C48 issuer keeps its own proof on the frozen C36 database.
-  const issuer = (await json(R + 'reviewed-image-activations.json')).images.find(item => item.component === 'keycloak');
+  // C48 keeps its original proof on the frozen C36 database.
+  const issuer = await json(R + 'c66-parent-keycloak.json');
   const coupled = await coupleRegisteredKeycloak(readiness, issuer, read);
   assert.equal(coupled.requiredKeycloakReference, C48_KEYCLOAK_REFERENCE);
   assert.equal(coupled.postgresReference, PARENT_REFERENCE);
@@ -207,7 +207,7 @@ test('frozen C36 parent is the replaced activation and still replays its C23 -> 
 
 test('C51 coupling refuses another database pair or issuer before reading issuer acceptance', async () => {
   const unreadable = async () => assert.fail('unexpected_read');
-  const issuer = (await json(R + 'reviewed-image-activations.json')).images.find(item => item.component === 'keycloak');
+  const issuer = await json(R + 'c66-parent-keycloak.json');
   const pair = {keycloakReference: C48_KEYCLOAK_REFERENCE, keycloakConfigId: C48_KEYCLOAK_CONFIG};
   for (const [readiness, entry, error] of [
     [{}, issuer, /postgres_c51_coupling_acceptance_missing/],
@@ -223,8 +223,8 @@ test('C51 coupling refuses another database pair or issuer before reading issuer
     /postgres_c51_coupling_issuer_pair/);
 });
 
-test('C51 coupling with the active C48 issuer binds the issuer acceptance', async () => {
-  const issuer = (await json(R + 'reviewed-image-activations.json')).images.find(item => item.component === 'keycloak');
+test('C51 coupling with its C48 issuer binds the issuer acceptance', async () => {
+  const issuer = await json(R + 'c66-parent-keycloak.json');
   assert.equal(issuer.manifest.path, R + 'reviewed-images-c48-keycloak.json');
   const readiness = {component: 'postgres', mode: 'COORDINATED_CANDIDATE_PREPARATION', postgresC51Acceptance: {},
     postgresC51Pair: {keycloakReference: C48_KEYCLOAK_REFERENCE, keycloakConfigId: C48_KEYCLOAK_CONFIG}};
@@ -254,15 +254,15 @@ test('actual C51 acceptance binds all three rehearsal records and both executed 
   assert.equal(replay.candidatePostgresLocalId, index(draft.reference));
 });
 
-test('actual C51 activation replays the C36 lineage and couples to the active C48 issuer only', async () => {
-  const active = (await json(R + 'reviewed-image-activations.json')).images;
+test('actual C51 activation replays the C36 lineage and couples to its C48 issuer only', async () => {
+  const issuer = await json(R + 'c66-parent-keycloak.json');
   assert.deepEqual(await json(R + 'c54-parent-postgres.json'), candidate);
   const {validateActivation} = await import('./reviewed-image-defaults.mjs');
   assert.equal(await validateActivation(image, candidate, baseline, read), candidate.reference);
   const readiness = await validatePostgresC51Transition(candidate, image, read);
   assert.equal(readiness.postgresReference, candidate.reference);
   assert.equal(readiness.ordinaryDeploymentUpgradeAuthorized, false);
-  const coupled = await coupleRegisteredKeycloak(readiness, active.find(item => item.component === 'keycloak'), read);
+  const coupled = await coupleRegisteredKeycloak(readiness, issuer, read);
   assert.equal(coupled.requiredKeycloakReference, C48_KEYCLOAK_REFERENCE);
   const previous = JSON.parse(await read(R + 'c48-parent-keycloak.json'));
   await assert.rejects(coupleRegisteredKeycloak(readiness, previous, read), /postgres_c51_coupling_registry_issuer/);

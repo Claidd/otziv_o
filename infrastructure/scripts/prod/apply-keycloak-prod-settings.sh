@@ -362,13 +362,38 @@ else
   echo "Warning: backend Keycloak client $BACKEND_CLIENT_ID was not found." >&2
 fi
 
-# Public Nginx refuses /keycloak/admin and /keycloak/realms/master. The admin
-# console is reached through an SSH tunnel to the loopback port published in
-# docker-compose.yaml; it logs in through the master realm's frontend URL, so
-# that URL must be the loopback address as well. Brute-force detection guards
-# the admin password. Direct grants on admin-cli stay enabled: this script
-# authenticates with the kcadm password grant. Runs last because changing the
-# frontend URL changes the issuer of the current kcadm token.
+passkeys="${OTZIV_KEYCLOAK_ENABLE_PASSKEYS:-$(env_value OTZIV_KEYCLOAK_ENABLE_PASSKEYS)}"
+if [ -z "$passkeys" ]; then
+  # The earlier reviewed issuer uses password sign-in. A rollout of the new
+  # image advertises the readiness mapper before we change any realm settings.
+  server_info="$(kc_retry get serverinfo)"
+  passkeys="$(printf '%s' "$server_info" | python3 -c '
+import json, sys
+mappers = json.load(sys.stdin)["protocolMapperTypes"]["openid-connect"]
+print("true" if any(row.get("id") == "otziv-passkey-readiness" for row in mappers) else "")
+')"
+fi
+case "$passkeys" in
+  true|false)
+    issuer_container="$(compose ps -q keycloak)"
+    node_container="$(compose ps -q whatsapp_lika)"
+    node_image="$(docker inspect -f '{{.Image}}' "$node_container")"
+    scripts="$PWD/infrastructure/keycloak/security-generation"
+    # Release sources are readable by the deploying user and may have mode 0600.
+    printf '%s\n' "$ADMIN_USER" "$ADMIN_PASSWORD" | docker run --rm -i --user "$(id -u):$(id -g)" \
+      --network "container:$issuer_container" --read-only --cap-drop ALL --security-opt no-new-privileges \
+      --mount "type=bind,source=$scripts/configure-passkeys.mjs,target=/runner/configure-passkeys.mjs,readonly" \
+      --mount "type=bind,source=$scripts/provision.mjs,target=/runner/provision.mjs,readonly" \
+      --mount "type=bind,source=$scripts/provision-passkeys.mjs,target=/runner/provision-passkeys.mjs,readonly" \
+      --entrypoint node "$node_image" /runner/configure-passkeys.mjs \
+      http://127.0.0.1:8080/keycloak "$REALM" "$MOBILE_CLIENT_ID" "$passkeys"
+    ;;
+  '') ;;
+  *) echo "OTZIV_KEYCLOAK_ENABLE_PASSKEYS must be true or false." >&2; exit 1 ;;
+esac
+
+# Changing master's frontend URL changes the issuer of the current kcadm token.
+# Apply this last. The admin console is reached through a loopback SSH tunnel.
 kc_retry update realms/master \
   -s bruteForceProtected=true \
   -s permanentLockout=false \
@@ -379,5 +404,4 @@ kc_retry update realms/master \
   -s maxFailureWaitSeconds=900 \
   -s maxDeltaTimeSeconds=43200 \
   -s "attributes.frontendUrl=$ADMIN_CONSOLE_URL"
-
 echo "Keycloak production settings applied."

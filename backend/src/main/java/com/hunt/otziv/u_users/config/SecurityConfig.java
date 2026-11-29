@@ -194,6 +194,7 @@ public class SecurityConfig {
         auth.requestMatchers("/api/auth", "/api/auth/**").permitAll();
         auth.requestMatchers(HttpMethod.GET, "/api/mobile-update", "/api/mobile-update/**").permitAll();
         auth.requestMatchers("/api/me").authenticated();
+        auth.requestMatchers("/api/me/passkeys", "/api/me/passkeys/**").authenticated();
         auth.requestMatchers(HttpMethod.POST, "/api/me/telegram-link")
                 .hasAnyRole("ADMIN", "OWNER", "MANAGER", "WORKER", "OPERATOR", "MARKETOLOG");
         auth.requestMatchers(HttpMethod.GET, "/api/contractor-payments/me").authenticated();

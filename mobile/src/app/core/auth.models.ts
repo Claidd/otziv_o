@@ -36,6 +36,7 @@ export interface PendingLogin {
   codeVerifier: string;
   targetUrl: string;
   redirectUri: string;
+  passkey?: { purpose: 'register' | 'reauth'; subject: string; startedAt: number; fromOffer?: boolean };
 }
 
 export interface TokenEndpointResponse {

@@ -8,6 +8,7 @@ import { repositoryInventory } from './upstream-images.mjs';
 const manifest = await readFile(new URL('./reviewed-images.json', import.meta.url));
 const original = JSON.parse(manifest).images.find(image => image.component === 'mysql');
 const originalPostgres = JSON.parse(manifest).images.find(image => image.component === 'postgres');
+const originalIssuer = JSON.parse(manifest).images.find(image => image.component === 'keycloak');
 const activations = JSON.parse(await readFile(new URL('./reviewed-image-activations.json', import.meta.url)));
 const base = 'infrastructure/runtime-security/proofs/c7-published/mysql';
 const underlyingRead = await createEvidenceReader(process.cwd()), cache = new Map();
@@ -23,14 +24,17 @@ const entry = { component: 'mysql', reference: publication.reference, commit: pu
   publication: await proof(base + '/publication/publication.json'),
   anonymous: await proof(base + '/anonymous/anonymous-download.json'),
   databaseTransition: await proof('infrastructure/runtime-security/proofs/c14-mysql-vps/actual-result.json') };
-// This scenario grants only the MySQL transition. Keep PostgreSQL at its source
-// even when the repository independently has a reviewed PostgreSQL transition.
-const rows = (await repositoryInventory()).map(row => row.references.some(reference =>
-  originalPostgres.defaultReferencesBefore.some(source => source.path === reference.path && source.service === reference.service))
-  ? { ...row, image: originalPostgres.sourceBeforeRef }
-  : row.references.some(reference => original.defaultReferencesBefore.some(source => source.path === reference.path && source.service === reference.service))
-    ? { ...row, image: entry.reference } : row);
-const index = candidate => ({ ...activations, images: [...activations.images.filter(image => !['mysql', 'postgres'].includes(image.component)), candidate] });
+// This historical scenario exercises only MySQL, with the original PostgreSQL and issuer pair.
+const selected = new Map([[originalPostgres, originalPostgres.sourceBeforeRef], [originalIssuer, originalIssuer.sourceBeforeRef],
+  [original, entry.reference]]);
+const rows = (await repositoryInventory()).map(row => {
+  for (const [component, reference] of selected) {
+    if (row.references.some(ref => component.defaultReferencesBefore.some(source => source.path === ref.path && source.service === ref.service)))
+      return {...row, image: reference};
+  }
+  return row;
+});
+const index = candidate => ({ ...activations, images: [...activations.images.filter(image => !['mysql', 'postgres', 'keycloak'].includes(image.component)), candidate] });
 
 test('actual VPS replay plus full C7 OCI/anonymous pair admits only coordinated MySQL candidate preparation', async () => {
   const checks = await validateReviewedDefaults(rows, manifest, index(entry), read, true);
