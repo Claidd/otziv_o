@@ -203,6 +203,9 @@ public class PaymentLinkArchiveRepository {
      * its own two-phase strict reconciliation and intentionally bypasses this
      * selection-only fence.
      */
+    // The durable decision of a prepared route is SHADOW while routing was only observed and LIVE since live
+    // routing decides the recipient (24.08.2026): such links never get a SHADOW row, and requiring one stopped
+    // every nightly order archive from 23.11.2026 on.
     private static final String CONTRACTOR_ARCHIVE_SELECTION_BLOCKER_SQL = """
             (
             (
@@ -211,7 +214,7 @@ public class PaymentLinkArchiveRepository {
                 AND NOT EXISTS (
                     SELECT 1
                     FROM contractor_payment_allocations prepared_shadow
-                    WHERE prepared_shadow.mode = 'SHADOW'
+                    WHERE prepared_shadow.mode IN ('SHADOW', 'LIVE')
                       AND prepared_shadow.source_type = 'PAYMENT_LINK'
                       AND prepared_shadow.source_id = pl.id
                       AND prepared_shadow.source_generation_snapshot = pl.shadow_route_generation

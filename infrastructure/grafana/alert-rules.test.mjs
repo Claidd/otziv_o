@@ -24,6 +24,14 @@ function fixtureDir(prefix) {
   return dir;
 }
 
+test('a rule removed from this file is deleted from Grafana explicitly', () => {
+  // File provisioning never drops a rule that only disappeared from the file: the old one-line notice about an
+  // unlinked WhatsApp group kept firing next to the application's detailed notice until it was deleted here.
+  const deleted = (provisioning.deleteRules || []).map(entry => entry.uid);
+  assert.deepEqual(provisioning.deleteRules, [{ orgId: 1, uid: 'otziv-whatsapp-unlinked-message' }]);
+  for (const uid of deleted) assert.ok(!rules.some(rule => rule.uid === uid), uid);
+});
+
 test('every rule is a threshold on one Prometheus query with Russian text safe for Telegram HTML', () => {
   assert.equal(new Set(rules.map(r => r.uid)).size, rules.length);
   assert.equal(new Set(rules.map(r => r.title)).size, rules.length);

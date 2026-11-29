@@ -98,6 +98,16 @@ class OrderArchiveDryRunRepositoryContractTest {
         String contract = String.join("\n", sql.getAllValues());
         assertTrue(contract.contains("source_generation_snapshot"));
         assertTrue(contract.contains("shadow_route_generation"));
+        // Since live routing (24.08.2026) the durable decision is the LIVE row; requiring SHADOW stopped every
+        // nightly archive from 23.11 on.
+        assertTrue(!contract.contains("allocation.mode = 'SHADOW'"));
+        // Guard: every routing mode the system writes is a durable decision here; a new mode fails this test
+        // instead of silently stopping the nightly archive.
+        String flat = contract.replaceAll("\\s+", " ");
+        for (var mode : com.hunt.otziv.contractor_payments.model.ContractorAllocationMode.values()) {
+            assertTrue(flat.contains("WHERE allocation.mode IN (") && flat.matches("(?s).*allocation\\.mode IN \\([^)]*'" + mode.name() + "'.*"),
+                    "archive fence does not accept the " + mode + " decision");
+        }
         assertTrue(contract.contains("contractor_evidence_original_link_id"));
         assertTrue(contract.contains("MANUAL_EVIDENCE:"));
     }

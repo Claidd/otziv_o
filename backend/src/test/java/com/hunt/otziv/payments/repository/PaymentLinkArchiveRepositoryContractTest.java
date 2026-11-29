@@ -54,6 +54,27 @@ class PaymentLinkArchiveRepositoryContractTest {
         assertFalse(sql.getValue().contains("FOR UPDATE"));
     }
 
+    /**
+     * Guard: a prepared route is archivable once the decision of any routing mode exists. Requiring SHADOW only
+     * stopped every nightly order archive from 23.11.2026 (live routing writes LIVE). A new mode must be added
+     * here and to the fence deliberately, never discovered by a silent nightly failure.
+     */
+    @Test
+    void preparedRouteFenceAcceptsTheDecisionOfEveryRoutingMode() {
+        when(jdbc.queryForList(anyString(), any(MapSqlParameterSource.class), eq(Long.class))).thenReturn(List.of());
+        repository.findArchiveCandidateIds(LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), 100);
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).queryForList(sql.capture(), any(MapSqlParameterSource.class), eq(Long.class));
+        String fence = sql.getValue().replaceAll("\\s+", " ");
+        int start = fence.indexOf("FROM contractor_payment_allocations prepared_shadow WHERE prepared_shadow.mode IN (");
+        assertTrue(start >= 0, "prepared-route fence must list the accepted decision modes");
+        String modes = fence.substring(start, fence.indexOf(')', start));
+        for (var mode : com.hunt.otziv.contractor_payments.model.ContractorAllocationMode.values()) {
+            assertTrue(modes.contains("'" + mode.name() + "'"), "archive fence does not accept the " + mode + " decision");
+        }
+        assertFalse(fence.contains("prepared_shadow.mode = 'SHADOW'"));
+    }
+
     @Test
     void autoArchiveLocksOrdersBeforeRevalidatingAndLockingPaymentLinks() {
         when(jdbc.queryForList(anyString(), anyMap(), eq(Long.class)))

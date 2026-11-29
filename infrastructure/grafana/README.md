@@ -44,6 +44,11 @@ and [Grafana file provisioning](https://grafana.com/docs/grafana/latest/administ
 Grafana's own alerting evaluates the rules in `provisioning/alerting/otziv-alert-rules.json`
 and sends them to the admin chats through the application bot. There is no Alertmanager.
 
+- **Removing a rule.** File provisioning never deletes a rule that only disappeared from the
+  file: Grafana keeps it in its database and keeps sending it. Name its `uid` under
+  `deleteRules` in the same file (as for `otziv-whatsapp-unlinked-message`, which repeated the
+  application's own unlinked-group notice after 08.11.2026); the deploy recreates Grafana.
+
 - **Delivery.** `alerting-entrypoint.sh` runs before the image's `/run.sh` at every start.
   It copies the read-only provisioning to `/tmp/otziv-grafana-provisioning` and adds one
   Telegram integration per id in `TELEGRAM_ADMIN_CHAT_IDS` (the application's value, taken

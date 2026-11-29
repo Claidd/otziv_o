@@ -34,9 +34,39 @@ class CommonInvoiceBadReviewDispatchTest {
                 BackgroundDispatchBudget.Admission.allow());
         worker.tick();
         verify(invoices, never()).sendPreparedPaymentMessage(any());
-        verify(invoices).finishQueuedMessage(eq(first), eq(notice), argThat(r -> reason.equals(r.errorCode())), eq(true));
+        verify(invoices).finishQueuedMessage(eq(first), eq(notice), argThat(r -> reason.equals(r.errorCode())), eq(true), isNull());
         worker.tick();
         verify(invoices, times(1)).sendPreparedPaymentMessage(notice);
+    }
+
+    @Test
+    void heldReminderComesBackAtTheSlotTheAutoresponderNamed() {
+        // ТопБанкрот, 28–29.11.2026: a fixed five-minute recheck lost every free slot to the ordinary autoresponder.
+        ReflectionTestUtils.setField(worker, "dispatchBudget", budget);
+        var reminder = new PreparedCommonInvoiceMessage(268L, null, "whatsapp_vika", "group", "Напоминаем об оплате", null,
+                true, false, false, "invoice-message:268:op", false, null, 790000);
+        var claim = new CommonInvoiceMessageQueue.Claim(reminder.operationId(), 268L, "RETRYABLE", 0, "held");
+        var slot = java.time.LocalDateTime.now().plusSeconds(37);
+        when(queue.claim()).thenReturn(Optional.of(claim), Optional.empty());
+        when(queue.snapshot(reminder.operationId())).thenReturn(reminder);
+        when(invoices.messageDeliveryEnabled()).thenReturn(true);
+        when(invoices.queuedMessageMayDispatch(reminder)).thenReturn(true);
+        when(budget.reserveForSender(BackgroundDispatchBudget.Purpose.PAYMENT_REMINDER, "COMMON_INVOICE", 268L,
+                reminder.chatCompany(), "whatsapp_vika"))
+                .thenReturn(new BackgroundDispatchBudget.Admission(false, "rate_limited", "Следующий слот", slot));
+        worker.tick();
+        verify(invoices, never()).sendPreparedPaymentMessage(any());
+        verify(invoices).finishQueuedMessage(eq(claim), eq(reminder), argThat(r -> "rate_limited".equals(r.errorCode())),
+                eq(true), eq(slot));
+    }
+
+    @Test
+    void heldRecheckDelayFollowsTheSlotWithinFiveMinutes() {
+        var now = java.time.LocalDateTime.of(2026, 11, 29, 15, 46, 9);
+        org.assertj.core.api.Assertions.assertThat(CommonInvoiceDeliveryService.heldRecheckDelaySeconds(now.plusSeconds(37), now)).isEqualTo(38);
+        org.assertj.core.api.Assertions.assertThat(CommonInvoiceDeliveryService.heldRecheckDelaySeconds(now.minusSeconds(5), now)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(CommonInvoiceDeliveryService.heldRecheckDelaySeconds(now.plusHours(9), now)).isEqualTo(300);
+        org.assertj.core.api.Assertions.assertThat(CommonInvoiceDeliveryService.heldRecheckDelaySeconds(null, now)).isEqualTo(300);
     }
 
     @Test
@@ -49,7 +79,7 @@ class CommonInvoiceBadReviewDispatchTest {
         worker.tick();
         verify(invoices, never()).sendPreparedPaymentMessage(any());
         verifyNoInteractions(budget);
-        verify(invoices).finishQueuedMessage(eq(claim), eq(notice), argThat(r -> !r.sent()), eq(false));
+        verify(invoices).finishQueuedMessage(eq(claim), eq(notice), argThat(r -> !r.sent()), eq(false), isNull());
     }
 
     @ParameterizedTest

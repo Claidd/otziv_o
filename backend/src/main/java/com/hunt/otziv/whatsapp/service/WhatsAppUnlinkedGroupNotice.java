@@ -22,8 +22,23 @@ public record WhatsAppUnlinkedGroupNotice(
         List<CompanyHint> hints,
         int moreHints,
         LocalDateTime nextAttemptAt,
-        LocalDateTime deleteAt
+        LocalDateTime deleteAt,
+        FormerCompany formerCompany
 ) {
+    WhatsAppUnlinkedGroupNotice(String groupName, String clientId, List<String> accountManagers, String senderName,
+            Sender sender, LocalDateTime sentAt, String text, long newMessages, String reason, List<CompanyHint> hints,
+            int moreHints, LocalDateTime nextAttemptAt, LocalDateTime deleteAt) {
+        this(groupName, clientId, accountManagers, senderName, sender, sentAt, text, newMessages, reason, hints,
+                moreHints, nextAttemptAt, deleteAt, null);
+    }
+
+    /**
+     * The company the chat history attributes this group to: the group was its chat before the company's link
+     * moved elsewhere or was removed. {@code linkedElsewhere}: the company now points to another group.
+     */
+    public record FormerCompany(String title, long messages, LocalDateTime lastMessageAt, boolean linkedElsewhere,
+            boolean invitePending) { }
+
     static final int TEXT_PREVIEW = 300;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM HH:mm");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
@@ -66,6 +81,9 @@ public record WhatsAppUnlinkedGroupNotice(
         }
         out.append('\n');
         line(out, "Почему не привязана", reasonText(reason));
+        if (formerCompany != null && hasText(formerCompany.title())) {
+            line(out, "Раньше это группа компании", formerCompanyText(formerCompany));
+        }
         out.append('\n');
         if (hints == null || hints.isEmpty()) {
             out.append("<b>Похожих компаний</b> по названию группы нет.\n");
@@ -84,10 +102,24 @@ public record WhatsAppUnlinkedGroupNotice(
                 + ", дальше реже, до раза в сутки. Если группу привяжут"
                 + (deleteAt == null ? "" : " до " + deleteAt.format(DAY))
                 + ", сообщения обработаются, иначе удалятся.");
-        line(out, "Что сделать", "если это группа клиента, укажите ссылку на неё в карточке компании. Если у компании уже "
-                + "есть другая группа, после замены ссылки все сообщения бота по этой компании пойдут в новую группу. "
-                + "Если группа не клиентская, ничего делать не нужно.");
+        if (formerCompany != null && hasText(formerCompany.title())) {
+            line(out, "Что сделать", "если клиент снова пишет здесь, укажите ссылку на эту группу в карточке «"
+                    + escape(formerCompany.title().trim()) + "»: сохранённые сообщения обработаются, а сообщения бота "
+                    + "по этой компании пойдут сюда. Если клиент перешёл в другую группу, ничего делать не нужно.");
+        } else {
+            line(out, "Что сделать", "если это группа клиента, укажите ссылку на неё в карточке компании. Если у компании уже "
+                    + "есть другая группа, после замены ссылки все сообщения бота по этой компании пойдут в новую группу. "
+                    + "Если группа не клиентская, ничего делать не нужно.");
+        }
         return out.toString().trim();
+    }
+
+    private static String formerCompanyText(FormerCompany former) {
+        String last = former.lastMessageAt() == null ? "" : ", последнее " + former.lastMessageAt().format(DAY);
+        String now = former.linkedElsewhere() ? " Сейчас компания привязана к другой группе."
+                : former.invitePending() ? " Сейчас в карточке новая ссылка: бот ждёт подтверждения новой группы."
+                : " Сейчас у компании нет привязанной группы.";
+        return "«" + escape(former.title().trim()) + "» (" + former.messages() + " сообщ. в истории" + last + ")." + now;
     }
 
     private String author() {

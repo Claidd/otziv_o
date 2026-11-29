@@ -162,8 +162,43 @@ public class WhatsAppUnlinkedGroupNotifier {
                 shown,
                 hints.size() - shown.size(),
                 batch.nextAttemptAt(),
-                batch.firstSeenAt() == null ? null : batch.firstSeenAt().plusDays(KEEP_DAYS)
+                batch.firstSeenAt() == null ? null : batch.firstSeenAt().plusDays(KEEP_DAYS),
+                formerCompany(group.groupId())
         );
+    }
+
+    /**
+     * The company whose chat this group was, by the saved chat history: a client often keeps writing in the old
+     * group after the company card got another link (Мир тентов, 29.11.2026: a month of bot messages went to a
+     * group nobody answered in, while the client's group became «unlinked»). Display only; never relinks.
+     */
+    WhatsAppUnlinkedGroupNotice.FormerCompany formerCompany(String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            return null;
+        }
+        try {
+            return jdbc.query("""
+                    SELECT c.company_title, COUNT(*) AS messages, MAX(m.message_at) AS last_at,
+                           MAX(c.company_group_id) AS linked_group, MAX(c.company_whatsapp_invite_pending) AS invite_pending
+                    FROM client_chat_messages m
+                    JOIN companies c ON c.company_id = m.company_id
+                    WHERE m.platform = 'WHATSAPP' AND m.chat_id = ? AND m.company_id IS NOT NULL
+                    GROUP BY m.company_id, c.company_title
+                    ORDER BY last_at DESC
+                    LIMIT 1
+                    """, (rs, row) -> {
+                String linkedGroup = rs.getString("linked_group");
+                var lastAt = rs.getTimestamp("last_at");
+                return new WhatsAppUnlinkedGroupNotice.FormerCompany(rs.getString("company_title"), rs.getLong("messages"),
+                        lastAt == null ? null : lastAt.toLocalDateTime(),
+                        linkedGroup != null && !linkedGroup.isBlank() && !linkedGroup.trim().equals(groupId.trim()),
+                        rs.getBoolean("invite_pending"));
+            }, groupId).stream().findFirst().orElse(null);
+        } catch (RuntimeException unavailable) {
+            log.warn("Chat history unavailable for an unlinked group notice: exceptionType={}",
+                    unavailable.getClass().getSimpleName());
+            return null;
+        }
     }
 
     private List<String> accountManagers(String clientId) {

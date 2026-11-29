@@ -270,6 +270,9 @@ public class CommonInvoiceInitializationService {
         if (invoice.getStatus() == CommonInvoiceStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Архивный общий счет недоступен для оплаты");
         }
+        // The client is paying: a reminder still waiting for the autoresponder is obsolete and must not
+        // refuse the payment. One that a worker is sending right now keeps the short refusal below.
+        retireWaitingReminder(invoice, "client_payment_started");
         ensureNoOperationInProgress(invoice);
         List<CommonInvoiceOrder> items = invoiceOrderRepository.findByInvoiceIdWithOrders(invoice.getId());
         try {
@@ -1049,6 +1052,55 @@ public class CommonInvoiceInitializationService {
             invoice.setLastError(limit(MESSAGE_SEND_STALE + ": отправка сообщения зависла; можно повторить отправку вручную", 512));
         }
         invoiceRepository.save(invoice);
+    }
+
+    /**
+     * The invoice's only unconfirmed message is an automatic reminder that still waits for the autoresponder
+     * and never reached the messenger. It repeats the payment page and the requisites the client already
+     * received with the delivered invoice, so it must not hold a payment, a change of the payment method or the
+     * manager's own message: those actions retire it (see {@link #retireWaitingReminder}).
+     */
+    boolean hasRetirableWaitingReminder(CommonInvoice invoice) {
+        if (invoice == null || invoice.getId() == null || invoice.isPaymentMessageConfirmed() || invoice.getSentAt() == null
+                || !"REMINDER".equals(invoice.getPaymentMessageOperationKind())
+                || !MESSAGE_SEND_IN_PROGRESS.equals(normalize(invoice.getLastError()))) {
+            return false;
+        }
+        String operation = normalize(invoice.getPaymentMessageOperationId());
+        if (operation.isBlank() || !messageQueue.isWaitingUndispatched(invoice.getId(), operation)) {
+            return false;
+        }
+        try {
+            PreparedCommonInvoiceMessage prepared = messageQueue.snapshot(operation);
+            return prepared.reminder() && !prepared.manual() && !prepared.paymentRouteChanged()
+                    && !prepared.alreadyConfirmed() && !prepared.badReviewNotice() && !prepared.automaticRecovery();
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    /**
+     * Retires a waiting automatic reminder under the invoice lock. The next automatic reminder follows the
+     * usual interval from now. False when the reminder is not retirable or a worker took it meanwhile.
+     */
+    boolean retireWaitingReminder(CommonInvoice invoice, String reason) {
+        if (!hasRetirableWaitingReminder(invoice)) {
+            return false;
+        }
+        String operation = invoice.getPaymentMessageOperationId();
+        if (!messageQueue.retireWaitingUndispatched(invoice.getId(), operation, reason)) {
+            return false;
+        }
+        invoice.setPaymentMessageOperationId(null);
+        invoice.setPaymentMessageOperationKind(null);
+        invoice.setPaymentMessageConfirmed(false);
+        invoice.setPaymentMessageChannel(null);
+        invoice.setLastError(null);
+        invoice.setNextReminderAt(settlementService.nextAutomaticPaymentReminderAt(LocalDateTime.now()));
+        invoiceRepository.save(invoice);
+        log.info("Waiting automatic reminder of a common invoice retired: invoiceId={}, operationId={}, reason={}",
+                invoice.getId(), operation, reason);
+        return true;
     }
 
     boolean hasUnresolvedLegacyMessage(CommonInvoice invoice) {

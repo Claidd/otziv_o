@@ -31,6 +31,7 @@ public class CommonInvoiceMessageWorker {
                 var prepared = queue.snapshot(claim.operationId());
                 ClientMessageSendResult result;
                 boolean paused = false;
+                java.time.LocalDateTime retryAt = null;
                 if (!claim.mayDispatch()) {
                     // A restarted or timed-out claim can only consult an existing receipt.
                     result = delivery.recordedOutcome(claim.operationId());
@@ -48,15 +49,18 @@ public class CommonInvoiceMessageWorker {
                     var admission = automaticMessageAdmission(prepared);
                     if (admission != null && !admission.allowed()) {
                         // Pause, master switch, business window, shared daily limit or interval:
-                        // keep the frozen message queued and retry later; nothing was sent.
+                        // keep the frozen message queued and retry later; nothing was sent. Come back exactly
+                        // when the autoresponder names the next free slot: a fixed five-minute recheck lost every
+                        // slot to the ordinary autoresponder, which takes each one as soon as it opens.
                         paused = true;
+                        retryAt = admission.nextAttemptAt();
                         result = ClientMessageSendResult.failed(admission.code(), admission.reason());
                     } else {
                         queue.markDispatchStarted(claim);
                         result = invoices.sendPreparedPaymentMessage(prepared);
                     }
                 }
-                invoices.finishQueuedMessage(claim, prepared, result, paused);
+                invoices.finishQueuedMessage(claim, prepared, result, paused, retryAt);
             } catch (RuntimeException failure) {
                 // Leave the lease/barrier committed. Recovery is receipt-only after expiry.
                 log.warn("Common invoice delivery held: invoiceId={}, errorType={}", claim.invoiceId(), failure.getClass().getSimpleName());

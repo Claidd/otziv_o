@@ -190,6 +190,21 @@ generation сохраняются в той же транзакции, где в
 `Illegal mix of collations`. Prod-like smoke исполняет эти join фактически, а
 не только проверяет metadata.
 
+**Архив заказов и боевое решение маршрута (29.11.2026).** Подготовленный маршрут
+(`shadow_route_generation` + `shadow_route_prepared_at`) не архивируется, пока нет
+долговременного решения для того же поколения.
+- До боевой маршрутизации таким решением была строка `SHADOW`.
+- С 24.08.2026 решение — строка `LIVE` с тем же `source_generation_snapshot`, а
+  `SHADOW` не создаётся.
+- Обе проверки принимают `mode IN ('SHADOW', 'LIVE')`:
+  `OrderArchiveDryRunRepository.hasPreparedCandidateUnmaterializedShadowRoutes` и
+  `CONTRACTOR_ARCHIVE_SELECTION_BLOCKER_SQL` в `PaymentLinkArchiveRepository`.
+
+До исправления ночной архив с 23.11 (первая отсечка, попавшая на ссылки после
+24.08) останавливался на первой из них. На копии VPS от 30.11 это 2 196 ссылок и
+166 общих счетов; после правки — 0. Боевой запуск на стенде прошёл до конца:
+пачка 249, 107 заказов.
+
 Миграция V229 добавляет singleton `contractor_payment_rollout_state`. Он
 отделяет необратимого владельца учёта (`LEGACY` или `COMPLETION`) от обратимой
 паузы новых реквизитов, хранит immutable дату начала и optimistic revision.

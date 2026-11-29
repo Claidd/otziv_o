@@ -134,7 +134,7 @@ public class CommonInvoiceManualPaymentWorkflow {
         if (!isOwnerPaperInvoice(invoice) || invoice.getPaperInvoiceIssuedAt() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Подтвердить оплату можно только после отправки бумажного счёта");
         }
-        ensureCommonInvoiceNotNeedsAttention(invoice);
+        ensurePaymentMayBeRecorded(invoice);
         List<CommonInvoiceOrder> items = invoiceOrderRepository.findByInvoiceIdWithOrders(invoiceId);
         refreshInvoiceAmounts(invoice, items);
         promoteCollectingInvoiceToReadyIfPossible(invoice, items);
@@ -161,7 +161,7 @@ public class CommonInvoiceManualPaymentWorkflow {
                 || invoice.getPaidKopecks() != 0 || items.isEmpty() || items.stream().anyMatch(item -> !item.isReady() || item.isPaid())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Состав или сумма общего счёта изменились; нужна сверка");
         }
-        ensureCommonInvoiceNotNeedsAttention(invoice);
+        ensurePaymentMayBeRecorded(invoice);
         promoteCollectingInvoiceToReadyIfPossible(invoice, items);
         ensureCommonInvoiceCanBeMarkedPaid(invoice);
         ensurePaperModeSwitchHasNoFinancialEvidence(invoice);
@@ -230,7 +230,7 @@ public class CommonInvoiceManualPaymentWorkflow {
         actualPaymentAttributionFlowPolicy.requireLegacyFlowLocked();
         ensureCommonInvoiceVisibleForCurrentUser(invoice);
         ensureGenericConfirmationDoesNotUseContractorSource(invoice);
-        ensureCommonInvoiceNotNeedsAttention(invoice);
+        ensurePaymentMayBeRecorded(invoice);
         if (invoice.getStatus() == CommonInvoiceStatus.PAID || invoice.getStatus() == CommonInvoiceStatus.DISABLED || invoice.getStatus() == CommonInvoiceStatus.BAN) {
             ensureCommonInvoiceCanBeMarkedPaid(invoice);
         }
@@ -351,7 +351,7 @@ public class CommonInvoiceManualPaymentWorkflow {
             invoice.setStatus(CommonInvoiceStatus.UNPAID);
             invoice.setLastError(null);
         }
-        ensureCommonInvoiceNotNeedsAttention(invoice);
+        ensurePaymentMayBeRecorded(invoice);
         if (invoice.getStatus() == CommonInvoiceStatus.DISABLED || invoice.getStatus() == CommonInvoiceStatus.BAN) {
             ensureCommonInvoiceCanBeMarkedPaid(invoice);
         }
@@ -489,7 +489,7 @@ public class CommonInvoiceManualPaymentWorkflow {
         if (taskHold) verifyBadReviewReceipt(invoice, invoiceOrderRepository.findByInvoiceIdWithOrders(invoiceId), request);
         CommonInvoiceStatus originalStatus = taskHold ? CommonInvoiceStatus.UNPAID : manualPaymentReconciliationOriginalStatus(invoice);
         if (!MARK_PAID_STATUSES.contains(originalStatus)) {
-            ensureCommonInvoiceNotNeedsAttention(invoice);
+            ensurePaymentMayBeRecorded(invoice);
             ensureCommonInvoiceCanBeMarkedPaid(invoice);
         }
         if (!hasCurrentTbankPaymentBinding(invoice)) {
@@ -988,6 +988,15 @@ public class CommonInvoiceManualPaymentWorkflow {
 
     void ensureCommonInvoiceNotNeedsAttention(CommonInvoice invoice) {
         invoiceDelivery.ensureCommonInvoiceNotNeedsAttention(invoice);
+    }
+
+    /**
+     * Recording money the client paid is never held by an automatic reminder that still waits for the
+     * autoresponder: the payment makes it obsolete, so it is retired first (invoice locked by the caller).
+     */
+    void ensurePaymentMayBeRecorded(CommonInvoice invoice) {
+        invoiceDelivery.retireWaitingReminder(invoice, "manual_payment_recorded");
+        ensureCommonInvoiceNotNeedsAttention(invoice);
     }
 
     void ensureCommonInvoiceCanBeMarkedPaid(CommonInvoice invoice) {
