@@ -47,7 +47,9 @@ function issuer() {
       const current = mappings.get(parts[2]);
       if (method === 'POST') current.push({ ...body, id: 'passkey' });
       if (method === 'DELETE') mappings.set(parts[2], current.filter(mapper => mapper.id !== parts[5]));
-      return structuredClone(current);
+      return structuredClone(current.map(({consentRequired, ...mapper}) => ({
+        ...mapper, config: { 'introspection.token.claim': mapper.config['access.token.claim'], ...mapper.config }
+      })));
     }
     throw Error('Unexpected fixture request ' + method + ' ' + url);
   }
@@ -72,6 +74,7 @@ test('enrollment requires the hardened provider and preserves the existing passw
   assert.equal(f.action.config.max_auth_age, '0');
   assert.equal(f.state.webAuthnPolicyPasswordlessUserVerificationRequirement, 'required');
   assert.equal(f.state.webAuthnPolicyPasswordlessResidentKey, 'required');
+  assert.equal(f.state.webAuthnPolicyPasswordlessMediation, 'none');
   assert.equal(f.state.attributes.retained, 'yes');
   assert.equal(f.state.attributes['otziv.security.passkeys.managed'], 'true');
   for (const mappers of f.mappings.values()) assert.equal(mappers.filter(mapper => mapper.protocolMapper === passkeyMapper.protocolMapper).length, 1);

@@ -1,0 +1,90 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "keycloak",
+  "commit": "8683a8c5e1d8cd29cc74b4709f43eb45e2b6fa80",
+  "run": "46311792633",
+  "attempt": "1",
+  "manifestSet": "c66-keycloak",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c66-keycloak.json",
+  "runner": "GitHub Actions 1000041264",
+  "startedAt": "2026-11-29T21:25:46.652Z",
+  "sourcePublicationSha256": "1ce4a0299bd7b129ed6c8898a9fb1f5097ce95fa2bc49aa3ef67bb99308d7ff9",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:71fd082906fb61b6af6b34bf7bae893f86388957565db1eee1886bc1c8e4c171",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+        "size": 858
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:71fd082906fb61b6af6b34bf7bae893f86388957565db1eee1886bc1c8e4c171",
+        "size": 16136
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:41dd58dcb9f4efd361de01bd173724301ecc22a21fed5b7924a6bc9a4e3103b7",
+        "size": 38321
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:680baed8ba1235164aa698f534907a9b4b92ba0e3b67d3705b505b8545bcbc23",
+        "size": 1113
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:c479558f938d2aa69188b965ae5e46f6c25e206ec69d85182e294fede4ca517f",
+        "size": 5929044
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:af864be45d400abdf6518aeb065c3e8bcdd66fe275e353b1161b5d300bf3b010",
+        "size": 56220
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:41dd58dcb9f4efd361de01bd173724301ecc22a21fed5b7924a6bc9a4e3103b7",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "8683a8c5e1d8cd29cc74b4709f43eb45e2b6fa80",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "keycloak",
+    "org.opencontainers.image.version": "22.04",
+    "otziv.apt": "2.4.15ubuntu0.1",
+    "otziv.apt-advisory": "CVE-2026-109518",
+    "otziv.bouncycastle": "1.85",
+    "otziv.bouncycastle-advisories": "CVE-2026-8763,CVE-2026-13506",
+    "otziv.brotli": "1.0.9-2ubuntu0.1",
+    "otziv.brotli-advisory": "CVE-2026-111497",
+    "otziv.freemarker": "2.3.35",
+    "otziv.freemarker-advisory": "CVE-2026-84939",
+    "otziv.guava": "33.7.2-jre",
+    "otziv.guava-advisory": "CVE-2026-102554",
+    "otziv.netty": "4.1.139.Final",
+    "otziv.netty-handler": "4.1.139.Final",
+    "otziv.netty-handler-advisory": "CVE-2026-75595",
+    "otziv.netty-tcnative": "2.0.84.Final",
+    "otziv.quarkus-descriptor-ordering": "3.33.3.1-otziv.1",
+    "otziv.realm-migration-fix": "26.7.3-otziv.1",
+    "otziv.realm-migration-upstream-proposal": "85a8379427a1d031afdd24f8c688bbcd2917fcca",
+    "otziv.vertx": "4.5.35",
+    "otziv.vertx-advisory": "CVE-2026-102477"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-11-29T21:26:04.360Z"
+}

@@ -83,6 +83,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       }));
     }),
     catchError((error: unknown) => {
+      // A background offer must not interrupt the user's current screen.
+      if (request.method === 'GET' && requestPath === '/api/me/passkeys') return throwError(() => error);
       if (error instanceof HttpErrorResponse && error.status === 401) {
         // This response belongs to the credentials used for this request. A
         // different login or refresh must not be revoked by a late old 401.

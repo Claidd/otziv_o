@@ -5,9 +5,10 @@ import { AuthService, hasKeycloakAuthenticationCallback, safeAuthTarget } from '
 const keycloak = vi.hoisted(() => ({
   authenticated: true,
   token: 'access-token' as string | undefined,
-  tokenParsed: { exp: 4_102_444_800 },
+  tokenParsed: { exp: 4_102_444_800, sub: 'actor', preferred_username: 'manager' },
   init: vi.fn(),
   login: vi.fn(),
+  createLoginUrl: vi.fn(),
   logout: vi.fn(),
   clearToken: vi.fn(),
   updateToken: vi.fn(),
@@ -36,6 +37,22 @@ describe('AuthService revoked-session recovery', () => {
     keycloak.login.mockReset().mockResolvedValue(undefined);
     keycloak.clearToken.mockReset();
     keycloak.updateToken.mockReset().mockResolvedValue(false);
+  });
+
+  it.each(['relative', 'absolute'])('uses a %s issuer URL for fresh passkey authentication and returns to the same internal page', async kind => {
+    const auth = new TestAuthService();
+    const issuerPath = '/keycloak/auth?state=adapter-generated-state&code_challenge=pkce-from-adapter';
+    const loginUrl = window.location.origin + issuerPath;
+    keycloak.createLoginUrl.mockResolvedValue(kind === 'relative' ? issuerPath : loginUrl);
+    await auth.authenticateForPasskeys('register', '/worker?day=2');
+    expect(keycloak.createLoginUrl).toHaveBeenCalledWith({
+      redirectUri: window.location.origin + '/worker?day=2', action: 'webauthn-register-passwordless',
+      maxAge: 0, prompt: 'login', loginHint: 'manager'
+    });
+    expect(auth.fallbackUrls).toEqual([loginUrl]);
+    expect(JSON.parse(sessionStorage.getItem('otziv.passkeys.pending')!).state).toBe('adapter-generated-state');
+    await auth.logout();
+    expect(sessionStorage.getItem('otziv.passkeys.pending')).toBeNull();
   });
 
   it('ends the Keycloak SSO session once before restarting a revoked login', async () => {

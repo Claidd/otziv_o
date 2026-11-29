@@ -20,6 +20,8 @@ import {overlayForSet, overlayForManifest, overlayCompressedProofs} from './os-p
 import {validateOverlayActivation, coupleOverlayKeycloak} from './os-package-overlay.mjs';
 import {validateC65ActivationScan} from './c65-refresh.mjs';
 import {validateC64Acceptance,validateC64Transition} from './postgres-c64-activation.mjs';
+import {coupleC64WithC66, validateC66Acceptance, manifest as passkeyManifest} from './passkeys-c66-activation.mjs';
+import {selectPostgresC64Fixture} from './ci-postgres-c64-fixture.mjs';
 import {validateC61ActivationScan} from './c61-refresh.mjs';
 import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
@@ -57,6 +59,10 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c66-keycloak/publication/registry-attestation-0-payload-0.json', 'c479558f938d2aa69188b965ae5e46f6c25e206ec69d85182e294fede4ca517f'],
+  ['infrastructure/runtime-security/proofs/c66-keycloak/anonymous/registry-attestation-0-payload-0.json', 'c479558f938d2aa69188b965ae5e46f6c25e206ec69d85182e294fede4ca517f'],
+  ['infrastructure/runtime-security/proofs/c66-keycloak/publication/vulnerabilities.json', 'cdeceb2244920c668737f42f79b5622af758f675e435d6a623e4fcd43e168b2b'],
+  ['infrastructure/runtime-security/proofs/c66-keycloak/publication/vulnerabilities.sbom.cdx.json', 'fe93e1ecd0865f8b95d6984306d8285087543ce582fad4e26fe9635306b7be63'],
   ["infrastructure/runtime-security/proofs/c55-alloy/anonymous/registry-attestation-0-payload-0.json", "5b180e666e43498271534b6f9787ae30b6d59714a36412c1a9d942884cfd4964"],
   ["infrastructure/runtime-security/proofs/c55-alloy/publication/registry-attestation-0-payload-0.json", "5b180e666e43498271534b6f9787ae30b6d59714a36412c1a9d942884cfd4964"],
   ["infrastructure/runtime-security/proofs/c55-alloy/publication/vulnerabilities.json", "f3c369c9c4c7149eb99524142d43b57e26a06d75e23e3d0683d5825baecb6a44"],
@@ -102,7 +108,8 @@ export async function resolveActivationManifest(image, entry, manifestBytes, pro
 }
 
 export async function validateUnadjudicatedActivationScan(publication, publicationPath, read) {
-  assert.ok(['mc', 'minio'].includes(publication.component), 'activation_raw_scan_component');
+  assert.ok(['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
+    && publication.manifestSet === 'c66-keycloak', 'activation_raw_scan_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes, triageBytes] = await Promise.all([
     read(directory + '/vulnerabilities.json'), read(directory + '/vulnerabilities.adjudications.json'),
@@ -123,12 +130,12 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
   assert.equal(raw.Metadata?.ImageID, publication.imageId, 'activation_raw_scan_image');
   assert.equal(triage.scanCreatedAt, raw.CreatedAt, 'activation_raw_scan_created_at');
   const actual = summarizeReport(raw);
+  const applicationPackageType = publication.component === 'keycloak' ? 'jar' : 'gobinary';
   assert.ok(raw.Results.some(result => result.Class === 'os-pkgs' && result.Packages?.length > 0)
-    && raw.Results.some(result => result.Type === 'gobinary' && result.Packages?.length > 0), 'activation_raw_scan_coverage');
+    && raw.Results.some(result => result.Type === applicationPackageType && result.Packages?.length > 0), 'activation_raw_scan_coverage');
   const summary = publication.security;
   for (const [key, value] of Object.entries(actual)) assert.equal(summary[key], value, 'activation_raw_scan_summary_' + key);
-  // Neither local S3 candidate has a reviewed exception. Raw HIGH/CRITICAL
-  // findings cannot be hidden behind a successful presentation summary.
+  // These candidates have no reviewed exception for HIGH or CRITICAL findings.
   assert.equal(actual.high + actual.critical, 0, 'activation_raw_scan_findings');
   assert.deepEqual(triage.findings, [], 'activation_raw_scan_triage_findings');
   for (const key of ['adjudicatedFixedHighOrCritical', 'effectiveBlockingFixedHighOrCritical',
@@ -276,6 +283,10 @@ export async function validateActivation(image, entry, manifestBytes, read) {
   if (['mc', 'minio'].includes(publicationImage.component)) {
     await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
   }
+  if (selected.manifestSet === 'c66-keycloak') {
+    await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
+    await validateC66Acceptance(entry, publication.value, read, validateActivation);
+  }
   if (selected.manifestSet === 'c43-alloy') {
     await validateAlloyC43ActivationScan(publication.value, entry.publication.path, read);
   }
@@ -395,6 +406,8 @@ const SSL_REFRESH_KEYCLOAK_MANIFESTS = new Set([
 ]);
 
 export async function coupleRegisteredKeycloak(readiness, issuer, read) {
+  if (issuer?.manifest?.path === passkeyManifest)
+    return coupleC64WithC66(readiness, issuer, read, validateActivation);
   // A C51 database transition is accepted only with its own C48 issuer pairing.
   if (readiness?.postgresC51Acceptance)
     return couplePostgresC51WithKeycloakC48(readiness, issuer, read, validateActivation);
@@ -421,6 +434,9 @@ export async function validateReviewedDefaults(rows, manifestBytes, activations,
   if (activations) assert.equal(activations.schema, 'otziv-reviewed-image-activations-v1', 'activation_index_schema');
   const entries = activations?.images || [];
   assert.ok(Array.isArray(entries), 'activation_index_images');
+  if (entries.some(entry => entry.component === 'keycloak' && entry.manifest?.path === passkeyManifest)) {
+    selectPostgresC64Fixture(activations, rows);
+  }
   const registered = new Map();
   const databasePreparations = new Map();
   for (const entry of entries) {
@@ -449,7 +465,7 @@ export async function validateReviewedDefaults(rows, manifestBytes, activations,
   if (databasePreparations.has('postgres')) {
     const issuer = registered.get('keycloak');
     const coupled = await coupleRegisteredKeycloak(databasePreparations.get('postgres'), issuer, read);
-    assertPostgresKeycloakCoupling(coupled, registered.get('keycloak'), rows,
+    assertPostgresKeycloakCoupling(coupled, issuer, rows,
       images.find(image => image.component === 'keycloak'));
   }
   const checks = [];

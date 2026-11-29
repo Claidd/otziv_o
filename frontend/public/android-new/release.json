@@ -1,12 +1,12 @@
 {
   "enabled": true,
-  "versionCode": 95,
-  "versionName": "1.0.95",
+  "versionCode": 96,
+  "versionName": "1.0.96",
   "minSupportedVersionCode": 0,
   "required": false,
-  "notes": "Банк: список «Требует решения», сверка поступления с датой по выписке, журнал всегда виден.",
-  "fileSize": 4435376,
-  "sha256": "FE138696365D9EE625DC60517A6EDC4C6A31FD745F31BAADAD2718F9CD6C10E4",
-  "publishedAt": "2026-11-23T12:50:39Z",
-  "downloadUrl": "/android-new/otziv-v1.0.95.apk"
+  "notes": "Быстрый вход по отпечатку, лицу или коду устройства. Управление ключами в личном кабинете.",
+  "fileSize": 4440412,
+  "sha256": "78D3D1140B655C6DEBA8D9DDF6B3DC1C000A5B364BAFD68B8326732E4F7C0941",
+  "publishedAt": "2026-11-29T21:52:18Z",
+  "downloadUrl": "/android-new/otziv-v1.0.96.apk"
 }

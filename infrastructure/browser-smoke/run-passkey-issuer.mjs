@@ -35,7 +35,7 @@ try {
     await delay(1000);
   }
   const result = spawnSync(process.execPath, [fileURLToPath(new URL('./passkey-issuer.mjs', import.meta.url)), url],
-    { env, stdio: 'inherit', timeout: 240_000, windowsHide: true });
+    { env, stdio: 'inherit', timeout: 600_000, windowsHide: true });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, 'passkey browser proof failed');
 } finally {

@@ -435,6 +435,29 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "C66 acceptance checksums of the two executed public issuer scripts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)infrastructure/runtime-security/proofs/c66-keycloak/acceptance\.json$''']
+regexes = [
+  '''^\n?    "executed/configure-passkeys\.mjs\.txt": "42ab38a77b3ee7c85d31ff31548e1c1115f1435674a1d148c989f419bb80d0e4",\r?$''',
+  '''^\n?    "executed/provision-passkeys\.mjs\.txt": "a28aec0a1a40b009074f03f304ae34bf49cd182ce05166491e5e281f6928fcd1",\r?$''',
+]
+
+[[allowlists]]
+description = "C66 rehearsal checksums of the three public source files"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)infrastructure/runtime-security/proofs/c66-keycloak/rehearsal/replay\.json$''']
+regexes = [
+  '''^\n?    "infrastructure/runtime-security/passkeys-c66-rehearsal\.py": "4acfe320c08a14753a20f2a200bde63a474e02b8b0170bcc721501326b3e1357",\r?$''',
+  '''^\n?    "infrastructure/keycloak/security-generation/configure-passkeys\.mjs": "42ab38a77b3ee7c85d31ff31548e1c1115f1435674a1d148c989f419bb80d0e4",\r?$''',
+  '''^\n?    "infrastructure/keycloak/security-generation/provision-passkeys\.mjs": "a28aec0a1a40b009074f03f304ae34bf49cd182ce05166491e5e281f6928fcd1",\r?$''',
+]
+
+[[allowlists]]
 description = "Exact public Grafana Tempo commit in C36 Grafana CycloneDX advisory"
 targetRules = ["sourcegraph-access-token"]
 condition = "AND"

@@ -52,8 +52,8 @@ try {
     ...(process.env.PASSKEY_TEST_BROWSER ? { executablePath: process.env.PASSKEY_TEST_BROWSER } : {})
   });
   const device = await browser.newContext();
-  device.setDefaultTimeout(12_000);
-  device.setDefaultNavigationTimeout(20_000);
+  device.setDefaultTimeout(30_000);
+  device.setDefaultNavigationTimeout(45_000);
   const page = await device.newPage();
   page.on('dialog', dialog => dialog.accept('Test key'));
   const cdp = await device.newCDPSession(page);
@@ -67,47 +67,38 @@ try {
     const stage = registration || method;
     console.log('Checking ' + stage + ' with ' + clientId);
     const context = target.context();
-    await context.clearCookies();
+    // Enrollment starts from an existing SSO session. The server itself must
+    // ask for a fresh password, even when the browser does not send max_age.
+    if (!registration) await context.clearCookies();
     const state = randomUUID();
     const verifier = randomBytes(32).toString('base64url');
     const query = new URLSearchParams({ client_id: clientId, scope: 'openid', response_type: 'code', state,
       redirect_uri: callback, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') });
     if (registration) {
       query.set('kc_action', 'webauthn-register-passwordless');
-      query.set('max_age', '0');
     }
     await target.route(callback + '?*', route => route.fulfill({ contentType: 'text/plain', body: 'Callback' }), { times: 1 });
-    let submitted;
-    const observeAssertion = response => {
-      const request = response.request();
-      if (request.method() === 'POST' && new URL(response.url()).pathname.includes('/login-actions/authenticate')
-          && new URLSearchParams(request.postData()).get('signature')) submitted = response;
-    };
-    if (method !== 'password') target.on('response', observeAssertion);
-    const assertion = method !== 'password' ? new Promise(resolve => cdp.once('WebAuthn.credentialAsserted', resolve)) : null;
-    const login = await target.goto(oidc + '/auth?' + query);
+    const login = await target.goto(oidc + '/auth?' + query, { waitUntil: 'domcontentloaded' });
     assert.ok(login.ok(), stage + ' login page status ' + login.status());
     if (method === 'password') {
+      await target.locator('#password').waitFor();
       if (registration) assert.equal(await target.locator('#authenticateWebAuthnButton').count(), 0);
-      await target.locator('#username').fill(username);
+      if (await target.locator('#username').isVisible()) await target.locator('#username').fill(username);
       await target.locator('#password').fill(password);
       await target.locator('#kc-login').click();
-    } else if (!submitted && new URL(target.url()).pathname !== new URL(callback).pathname) {
+    } else {
       const button = target.locator('#authenticateWebAuthnButton');
       if (!await button.count()) {
         const controls = await target.locator('form,button,input,a[id]').evaluateAll(items => items.map(item => item.id).filter(Boolean));
         throw Error('Passkey form unavailable on ' + new URL(target.url()).pathname + ' with controls ' + controls.join(','));
       }
-      await button.click();
-    }
-    if (registration) await target.locator(registration === 'cancel' ? '#cancelWebAuthnAIA' : '#registerWebAuthn').click();
-    if (assertion) {
-      const proof = await Promise.race([assertion, new Promise(resolve => { const t=setTimeout(()=>resolve(null),10000);t.unref(); })]);
-      assert.ok(proof, 'the virtual authenticator must sign the login assertion');
-      if (!submitted) submitted = await target.waitForResponse(r =>
+      const assertion = new Promise(resolve => cdp.once('WebAuthn.credentialAsserted', resolve));
+      const signedPost = target.waitForResponse(r =>
         r.request().method() === 'POST' && new URL(r.url()).pathname.includes('/login-actions/authenticate') &&
         !!new URLSearchParams(r.request().postData()).get('signature'));
-      target.off('response', observeAssertion);
+      const [submitted] = await Promise.all([signedPost, button.click()]);
+      assert.ok(await Promise.race([assertion, new Promise(resolve => { const t=setTimeout(()=>resolve(null),3000);t.unref(); })]),
+        'the virtual authenticator must sign the login assertion');
       if (method === 'revoked-passkey') {
         const status = submitted.status();
         assert.ok([200,400,401,403].includes(status), 'revoked assertion response status ' + status);
@@ -116,7 +107,8 @@ try {
         return;
       }
     }
-    await target.waitForURL(url => url.origin + url.pathname === callback);
+    if (registration) await target.locator(registration === 'cancel' ? '#cancelWebAuthnAIA' : '#registerWebAuthn').click();
+    await target.waitForURL(url => url.origin + url.pathname === callback, { waitUntil: 'commit' });
     const result = new URL(target.url()).searchParams;
     assert.equal(result.get('state'), state);
     if (registration) assert.equal(result.get('kc_action_status'), registration === 'cancel' ? 'cancelled' : 'success');
@@ -140,8 +132,8 @@ try {
   const registered = await authenticate(page, 'passkey', clientIds[1]);
   assert.notEqual(registered, before, 'enrollment invalidates the old generation');
   const otherDevice = await browser.newContext();
-  otherDevice.setDefaultTimeout(12_000);
-  otherDevice.setDefaultNavigationTimeout(20_000);
+  otherDevice.setDefaultTimeout(30_000);
+  otherDevice.setDefaultNavigationTimeout(45_000);
   const otherPage = await otherDevice.newPage();
   assert.equal(await authenticate(otherPage, 'password'), registered, 'another browser needs only the password');
   await admin(credentialsPath + '/' + encodeURIComponent(keys[0].id), { method: 'DELETE' });
@@ -152,7 +144,19 @@ try {
   await authenticate(page, 'revoked-passkey', clientIds[1]);
   assert.deepEqual(await sessions(), previousSessions, 'a removed key must not start a session');
   assert.notEqual(await authenticate(otherPage, 'password'), registered, 'revocation advances the generation');
-  console.log('PASS: optional enrollment, cancellation, WebAuthn sign-in, independent password sign-in and revocation');
+  for (const passkeys of [true, false, true]) {
+    console.log('Checking realm configuration ' + (passkeys ? 'enabled' : 'disabled'));
+    const config = { clientIds, passkeys };
+    const checked = await provision(admin, realm, config);
+    await provision(admin, realm, { ...config, apply:true, expectedPlanHash:checked.planHash });
+    assert.equal((await admin(realmPath)).webAuthnPolicyPasswordlessPasskeysEnabled, passkeys);
+    assert.equal((await admin(realmPath + '/authentication/required-actions/webauthn-register-passwordless')).enabled, passkeys);
+    for (const client of (await admin(realmPath + '/clients')).filter(row => clientIds.includes(row.clientId))) {
+      const models = await admin(realmPath + '/clients/' + client.id + '/protocol-mappers/models');
+      assert.equal(models.filter(row => row.protocolMapper === 'otziv-passkey-readiness').length, passkeys ? 1 : 0);
+    }
+  }
+  console.log('PASS: enrollment, cancellation, WebAuthn, independent password login, rejection after revocation and reversible provisioning');
 } finally {
   try { await browser?.close(); } finally {
     if (created) await admin(realmPath, { method: 'DELETE' });

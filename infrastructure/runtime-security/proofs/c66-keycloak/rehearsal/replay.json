@@ -1,0 +1,215 @@
+{
+  "schema": "otziv-passkey-c66-replay-v1",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "accepted_private_dump",
+      "passed": true
+    },
+    {
+      "name": "accepted_critical_fingerprints",
+      "passed": true
+    },
+    {
+      "name": "local_docker_only",
+      "passed": true
+    },
+    {
+      "name": "internal_network",
+      "passed": true
+    },
+    {
+      "name": "accepted_stable_tables_restored",
+      "passed": true
+    },
+    {
+      "name": "restored_critical_records_exact",
+      "passed": true
+    },
+    {
+      "name": "source-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "source-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "source-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "source_login",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_source-kc",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "candidate_login",
+      "passed": true
+    },
+    {
+      "name": "candidate_preserves_credentials_roles",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated_provider_denied",
+      "passed": true
+    },
+    {
+      "name": "realm_configuration_true",
+      "passed": true
+    },
+    {
+      "name": "realm_configuration_false",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_candidate-kc",
+      "passed": true
+    },
+    {
+      "name": "issuer_did_not_migrate_schema",
+      "passed": true
+    },
+    {
+      "name": "configuration_preserves_credentials_roles",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_database",
+      "passed": true
+    },
+    {
+      "name": "same-volume_all_tables_exact",
+      "passed": true
+    },
+    {
+      "name": "same-volume-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "same-volume-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "same-volume-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "same-volume_login",
+      "passed": true
+    },
+    {
+      "name": "same-volume_credentials_roles_exact",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_same-volume-kc",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_same-volume-pg",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore_all_tables_exact",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore_login",
+      "passed": true
+    },
+    {
+      "name": "fresh-restore_credentials_roles_exact",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_fresh-restore-kc",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_fresh-restore-pg",
+      "passed": true
+    },
+    {
+      "name": "no_host_ports",
+      "passed": true
+    }
+  ],
+  "mode": "PUBLISHED_DIGEST",
+  "productionAccess": false,
+  "privateRowsPublished": false,
+  "publishedPorts": 0,
+  "captureSha256": "c726eb8278548419ca52225695b2e0e20bb63f780fb02ebf3079aeef329ab351",
+  "dumpSha256": "f12c87cf15e2a1f4638c3d8b741b9e1f8f5c434c81b1871a00fcdd672e5449a7",
+  "candidate": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "parent": "ghcr.io/claidd/otziv-security@sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009",
+  "postgres": "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+  "sources": {
+    "infrastructure/runtime-security/passkeys-c66-rehearsal.py": "4acfe320c08a14753a20f2a200bde63a474e02b8b0170bcc721501326b3e1357",
+    "infrastructure/keycloak/security-generation/c14-migration-fix/private-runtime.py": "f8bee667af239ac739f7912634d1b657ae29c7eecb9f71b73c31b78be2f1189b",
+    "infrastructure/keycloak/security-generation/configure-passkeys.mjs": "42ab38a77b3ee7c85d31ff31548e1c1115f1435674a1d148c989f419bb80d0e4",
+    "infrastructure/keycloak/security-generation/provision-passkeys.mjs": "a28aec0a1a40b009074f03f304ae34bf49cd182ce05166491e5e281f6928fcd1",
+    "infrastructure/keycloak/security-generation/provision.mjs": "c5e081a0c4610f0450be825d02ae8db2b93fe1c4581280e232a3328fdce19567"
+  },
+  "imageIds": {
+    "postgres": "sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+    "parent": "sha256:2e935efdb594ee4a3f0bc8343b1e6a76def33d70a4981cbd730ce5942ff47009",
+    "candidate": "sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2"
+  },
+  "tableCount": 102,
+  "keycloakChecks": {
+    "source-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "candidate-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "same-volume-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "fresh-restore-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    }
+  },
+  "ownedResourcesRemaining": {
+    "container": 0,
+    "volume": 0,
+    "network": 0
+  }
+}

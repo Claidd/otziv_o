@@ -78,6 +78,49 @@ describe('mobile authentication lifecycle', () => {
     expect(transport).not.toHaveBeenCalled();
   });
 
+  it.each(['cancelled', 'other-subject'])('preserves the original account after passkey management returns %s', async (outcome) => {
+    const original = retain(300);
+    storage.readPendingLogin.mockResolvedValue({
+      state: 'known', codeVerifier: 'verifier', redirectUri: 'https://example.test/callback',
+      targetUrl: '/tabs/home/profile', passkey: { subject: 'old', purpose: 'register', startedAt: Date.now() }
+    });
+    transport.mockResolvedValue(refreshedResponse());
+    const query = outcome === 'cancelled' ? 'error=access_denied' : 'code=code&kc_action_status=success';
+    await auth.completeLoginFromCallback('https://example.test/callback?state=known&' + query);
+    expect(auth.tokens()).toBe(original);
+    expect(storage.writeTokens).not.toHaveBeenCalled();
+    expect(auth.passkeyReturn()).toEqual({ subject: 'old', purpose: 'register', completed: false });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/tabs/home/profile', { replaceUrl: true });
+  });
+
+  it('restores the original account from secure storage before returning from a cancelled cold-start registration', async () => {
+    storage.readPendingLogin.mockResolvedValue({
+      state: 'known', redirectUri: 'otziv://auth/callback', codeVerifier: 'verifier',
+      targetUrl: '/tabs/home/profile', passkey: { subject: 'old', purpose: 'register', startedAt: Date.now() }
+    });
+    const stored = { accessToken: jwt('old'), tokenType: 'Bearer', expiresAt: Date.now() + 300_000 };
+    storage.readTokens.mockResolvedValue(stored);
+    await auth.completeLoginFromCallback('otziv://auth/callback?state=known&error=access_denied');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    await auth.init();
+    expect(auth.user()?.subject).toBe('old');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/tabs/home/profile', { replaceUrl: true });
+    expect(auth.passkeyReturn()?.declinedOffer).not.toBe(true);
+  });
+
+  it.each([false, true])('attributes an explicit registration cancellation to the launching offer only (offer=%s)', async fromOffer => {
+    retain(300);
+    storage.readPendingLogin.mockResolvedValue({
+      state: 'known', redirectUri: 'otziv://auth/callback', codeVerifier: 'verifier',
+      targetUrl: '/tabs/home/profile', passkey: { subject: 'old', purpose: 'register', startedAt: Date.now(), fromOffer }
+    });
+    transport.mockResolvedValue(new Response(JSON.stringify({ access_token: jwt('old'), expires_in: 300, refresh_token: 'fresh' })));
+    await auth.completeLoginFromCallback('otziv://auth/callback?state=known&code=code&kc_action_status=cancelled');
+    expect(Boolean(auth.passkeyReturn()?.declinedOffer)).toBe(fromOffer);
+    expect(auth.passkeyReturn()?.completed).toBe(false);
+    expect(auth.user()?.subject).toBe('old');
+  });
+
   it.each(['network', 503])('retains an expired session without claiming a usable token after %s', async (failure) => {
     const saved = retain();
     if (failure === 'network') { transport.mockRejectedValue(new TypeError('offline')); }

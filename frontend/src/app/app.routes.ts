@@ -1,6 +1,8 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import type { UrlMatchResult, UrlSegment } from '@angular/router';
 import { roleGuard } from './core/role.guard';
+import { AuthService } from './core/auth.service';
 
 /** «Справочники» ask before leaving with unsaved edits: the page itself knows what is unsaved. */
 export const confirmLeaveDictionaries = (component: { confirmLeavePage?: () => boolean } | null): boolean =>
@@ -21,11 +23,27 @@ export function reviewShortLinkMatcher(segments: UrlSegment[]): UrlMatchResult |
   };
 }
 
+const loadHome = () => import('./features/home/home.component').then(m => m.HomeComponent);
+
+const homeLanding: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isAuthenticated() && auth.hasAnyRealmRole(['ADMIN', 'OWNER'])
+    ? inject(Router).createUrlTree(['/admin/analyse'])
+    : true;
+};
+
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./features/home/home.component')
-      .then((m) => m.HomeComponent)
+    pathMatch: 'full',
+    canActivate: [homeLanding],
+    loadComponent: loadHome
+  },
+  {
+    path: 'cabinet',
+    pathMatch: 'full',
+    canActivate: [roleGuard],
+    loadComponent: loadHome
   },
   {
     path: 'services',

@@ -103,9 +103,13 @@ def plan(root, env, changed, full=False):
 
 def settings_hash(root, env):
     root=Path(root)
-    keys=re.compile(r'^(?:KEYCLOAK_|KC_|OTZIV_MOBILE_|OTZIV_APP_BASE_URL=)')
+    keys=re.compile(r'^(?:KEYCLOAK_|KC_|OTZIV_MOBILE_|OTZIV_KEYCLOAK_ENABLE_PASSKEYS=|OTZIV_APP_BASE_URL=)')
     lines=[line for line in (root/env).read_text().splitlines() if keys.match(line)]
-    payload=(root/'infrastructure/scripts/prod/apply-keycloak-prod-settings.sh').read_bytes()+b'\0'+'\n'.join(sorted(lines)).encode()
+    scripts=('infrastructure/scripts/prod/apply-keycloak-prod-settings.sh',
+             'infrastructure/keycloak/security-generation/provision.mjs',
+             'infrastructure/keycloak/security-generation/provision-passkeys.mjs',
+             'infrastructure/keycloak/security-generation/configure-passkeys.mjs')
+    payload=b'\0'.join((root/path).read_bytes() for path in scripts)+b'\0'+'\n'.join(sorted(lines)).encode()
     return hashlib.sha256(payload).hexdigest()
 
 

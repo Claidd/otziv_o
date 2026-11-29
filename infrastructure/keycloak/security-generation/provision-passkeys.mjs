@@ -7,9 +7,11 @@ const register = 'webauthn-register-passwordless';
 const protectedForm = 'otziv-generation-browser-password';
 export const passkeyMapper = { name: 'otziv protected passkey enrollment', protocol: 'openid-connect',
   protocolMapper: 'otziv-passkey-readiness', consentRequired: false,
-  config: { 'claim.name': 'otziv_passkeys_ready', 'access.token.claim': 'true' } };
+  // The 26.7 admin API returns the effective mapper. It materializes the
+  // introspection default from access.token.claim even on first read-back.
+  config: { 'claim.name': 'otziv_passkeys_ready', 'access.token.claim': 'true', 'introspection.token.claim': 'true' } };
 const policy = { webAuthnPolicyPasswordlessPasskeysEnabled: true, webAuthnPolicyPasswordlessResidentKey: 'required',
-  webAuthnPolicyPasswordlessUserVerificationRequirement: 'required' };
+  webAuthnPolicyPasswordlessUserVerificationRequirement: 'required', webAuthnPolicyPasswordlessMediation: 'none' };
 const enc = encodeURIComponent;
 function hash(value) {
   return createHash('sha256').update(JSON.stringify(value, (_, field) =>
@@ -33,15 +35,17 @@ async function inspectMapping(request, realmPath, clientId) {
   assert.ok(mappers.length <= 1, 'multiple_passkey_mappers');
   if (mappers.length) {
     const { id, ...mapper } = mappers[0];
-    assert.equal(hash(mapper), hash(passkeyMapper), 'unexpected_passkey_mapper');
+    // The boolean defaults to false in Keycloak's representation; some admin
+    // responses omit that default. Every effective config value still must match.
+    assert.equal(hash({consentRequired:false,...mapper}), hash(passkeyMapper), 'unexpected_passkey_mapper');
     assert.ok(id, 'passkey_mapper_id_missing');
   }
   const scopeLists = await Promise.all(['default','optional'].map(kind => request(path + '/' + kind + '-client-scopes')));
   const scopes = new Set(scopeLists.flat().map(scope => scope.id));
-  await Promise.all([...scopes].map(async id => {
+  for (const id of scopes) {
     const inherited = await request(realmPath + '/client-scopes/' + enc(id) + '/protocol-mappers/models');
     assert.ok(!inherited.some(writesClaim), 'inherited_passkey_mapper_requires_review');
-  }));
+  }
   return mappers[0]?.id || null;
 }
 
@@ -73,6 +77,9 @@ export async function provision(request, realm, { clientIds, passkeys = true, ap
   // the same assigned scopes in a different order on consecutive admin reads.
   async function generationRequest(endpoint, options) {
     const response = await request(endpoint, options);
+    if (endpoint.endsWith('/protocol-mappers/models') && (options?.method || 'GET') === 'GET') {
+      return response.map(mapper => ({consentRequired:false,...mapper}));
+    }
     if (endpoint !== path + '/clients' || (options?.method || 'GET') !== 'GET') return response;
     return response.map(client => {
       const copy = { ...client };

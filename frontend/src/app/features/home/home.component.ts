@@ -1,6 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { AccountPasskeysComponent } from '../../core/account-passkeys.component';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import {
   CabinetApi,
@@ -108,6 +109,7 @@ const DEFAULT_MANUAL_PAYMENT_BUTTON_LABEL = 'Оплатить через Аль�
 @Component({
   selector: 'app-home',
   imports: [
+    AccountPasskeysComponent,
     AdminLayoutComponent,
     CabinetNavigationComponent,
     FormsModule,
@@ -439,14 +441,8 @@ export class HomeComponent {
     readonly reportReviewAccess: ManagerReportReviewAccessApi,
     private readonly workloadShadowApi: WorkloadShadowApi,
     private readonly contractorPaymentsApi: ContractorPaymentsApi,
-    private readonly toastService: ToastService,
-    private readonly router: Router
+    private readonly toastService: ToastService
   ) {
-    if (this.shouldOpenAnalyticsHome()) {
-      void this.router.navigate(['/admin/analyse']);
-      return;
-    }
-
     if (this.auth.isAuthenticated()) {
       this.loadCurrentUser();
       if (!this.isClientUser()) {
@@ -1287,10 +1283,6 @@ export class HomeComponent {
     }
 
     this.toastService.info('Сервер ответил с предупреждением', message);
-  }
-
-  private shouldOpenAnalyticsHome(): boolean {
-    return this.auth.isAuthenticated() && this.auth.hasAnyRealmRole(['ADMIN', 'OWNER']);
   }
 
   dailyChartFrom(map?: string | null): CabinetBarChart {

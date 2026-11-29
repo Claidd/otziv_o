@@ -64,6 +64,27 @@ class UserSessionSecurityMySqlIntegrationTest {
                 .thenReturn(new KeycloakSessionAuthority.Evidence(true,"active",1000,2000,false));
     }
 
+    @Test void passkeyOfferMonthIsSharedByExactActiveSubjectAndOnlyAdvances() {
+        jdbc.update("INSERT INTO users VALUES (2,true,'another',1),(3,false,'disabled',1)");
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V1_10_411__user_passkey_offer_month.sql"))
+                .execute(java.util.Objects.requireNonNull(jdbc.getDataSource()));
+        var offers = new com.hunt.otziv.u_users.repository.PasskeyOfferRepository(jdbc);
+        var december = java.time.LocalDate.of(2026, 12, 1);
+        var january = december.plusMonths(1);
+        assertThat(offers.activeAccount("subject").orElseThrow().dismissedMonth()).isNull();
+        assertThat(offers.activeAccount("SUBJECT")).isEmpty();
+        offers.dismiss("subject", december);
+        offers.dismiss("subject", january);
+        offers.dismiss("subject", december);
+        offers.dismiss("SUBJECT", january.plusMonths(1));
+        offers.dismiss("disabled", january);
+        assertThat(offers.activeAccount("subject").orElseThrow().dismissedMonth()).isEqualTo(january);
+        assertThat(offers.activeAccount("another").orElseThrow().dismissedMonth()).isNull();
+        assertThat(offers.activeAccount("disabled")).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE passkey_offer_dismissed_month IS NOT NULL",
+                Integer.class)).isOne();
+    }
+
     @Test void refreshedOldSessionCannotBindToNewEpochButFreshLoginCan() {
         activeEvidence();
         assertThat(service.verify(user, token("old-sid")).allowed()).isTrue();

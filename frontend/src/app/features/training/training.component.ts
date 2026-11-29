@@ -66,7 +66,7 @@ export const TRAINING_TABS: Record<TrainingAudience, TrainingTab> = {
     completionNote:
       'Работа менеджера считается выполненной, когда ни на одной странице раздела менеджера не осталось карточек.',
     shortcuts: [
-      { label: 'Личный кабинет', icon: 'dashboard', routerLink: '/' },
+      { label: 'Личный кабинет', icon: 'dashboard', routerLink: '/cabinet' },
       { label: 'Рейтинг', icon: 'leaderboard', routerLink: '/admin/score' },
       { label: 'Лиды', icon: 'notifications_active', routerLink: '/leads' },
       { label: 'Компании', icon: 'business', routerLink: '/companies' },
@@ -325,7 +325,7 @@ export const TRAINING_TABS: Record<TrainingAudience, TrainingTab> = {
     completionNote:
       'Работа специалиста считается выполненной, когда ни на одной странице раздела специалиста не осталось карточек.',
     shortcuts: [
-      { label: 'Личный кабинет', icon: 'dashboard', routerLink: '/' },
+      { label: 'Личный кабинет', icon: 'dashboard', routerLink: '/cabinet' },
       { label: 'Рейтинг', icon: 'leaderboard', routerLink: '/admin/score' },
       { label: 'Открыть специалиста', icon: 'engineering', routerLink: '/worker' },
     ],

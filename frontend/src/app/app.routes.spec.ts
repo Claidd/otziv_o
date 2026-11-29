@@ -1,11 +1,31 @@
 import '@angular/compiler';
-import type { UrlSegment } from '@angular/router';
+import { Injector, runInInjectionContext } from '@angular/core';
+import { Router, type ActivatedRouteSnapshot, type CanActivateFn, type RouterStateSnapshot, type UrlSegment } from '@angular/router';
 import { reviewShortLinkMatcher, routes } from './app.routes';
 import { roleGuard } from './core/role.guard';
+import { AuthService } from './core/auth.service';
+import { ManagerReportReviewAccessApi } from './core/manager-report-review-access.api';
+import { appNavigationLinksForGroup } from './shared/app-navigation';
 
 describe('routes', () => {
   const route = (path: string) => routes.find((candidate) => candidate.path === path);
   const segment = (path: string): UrlSegment => ({ path, parameters: {}, parameterMap: null as never });
+
+  it.each(['ADMIN', 'OWNER'])('keeps the personal cabinet accessible from the %s analytics landing page', async role => {
+    const injector = Injector.create({ providers: [
+      { provide: AuthService, useValue: { isAuthenticated: () => true, hasAnyRealmRole: (roles: string[]) => roles.includes(role), hasRealmRole: (value: string) => value === role } },
+      { provide: Router, useValue: { createUrlTree: (commands: string[]) => commands.join('') } },
+      { provide: ManagerReportReviewAccessApi, useValue: {} }
+    ] });
+    const activate = (path: string) => {
+      const guard = route(path)!.canActivate![0] as CanActivateFn;
+      return runInInjectionContext(injector, () => guard({ data: {} } as ActivatedRouteSnapshot, { url: '/' + path } as RouterStateSnapshot));
+    };
+    expect(await activate('')).toBe('/admin/analyse');
+    expect(appNavigationLinksForGroup('home', [role]).find(link => link.id === 'personal-cabinet')?.routerLink).toBe('/cabinet');
+    expect(await activate('cabinet')).toBe(true);
+    expect(route('cabinet')?.loadComponent).toBe(route('')?.loadComponent);
+  });
 
   it('lazy-loads main feature routes instead of putting them in the initial bundle', () => {
     [

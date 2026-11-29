@@ -161,7 +161,7 @@ export const MANAGER_MOBILE_NAV_LINKS: MobileNavLink[] = [
   { label: 'Компании', routerLink: '/companies' },
   { label: 'Заказы', routerLink: '/orders' },
   { label: 'Специалист', routerLink: '/worker' },
-  { label: 'Личный кабинет', routerLink: '/' }
+  { label: 'Личный кабинет', routerLink: '/cabinet' }
 ];
 
 export function managerReviewCheckPath(orderDetailsId: string): string {
