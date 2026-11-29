@@ -1297,6 +1297,115 @@ class CommonBillingServiceTest {
         verify(invoiceRepository, never()).save(any());
     }
 
+    private static final String WAITING_REMINDER = "invoice-message:10:waiting-reminder";
+
+    /** An invoice delivered earlier whose next automatic reminder waits for the autoresponder (ТопБанкрот, 28–29.11.2026). */
+    private CommonInvoice invoiceWithWaitingReminder() {
+        CommonInvoice invoice = invoice(account());
+        invoice.setStatus(CommonInvoiceStatus.REMINDER);
+        invoice.setSentAt(LocalDateTime.of(2026, 11, 14, 10, 19));
+        invoice.setPaymentMessageOperationId(WAITING_REMINDER);
+        invoice.setPaymentMessageOperationKind("REMINDER");
+        invoice.setLastError("message_send_in_progress");
+        lenient().when(messageQueue.isWaitingUndispatched(10L, WAITING_REMINDER)).thenReturn(true);
+        lenient().when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(false, false, WAITING_REMINDER));
+        lenient().when(messageQueue.retireWaitingUndispatched(eq(10L), eq(WAITING_REMINDER), anyString())).thenReturn(true);
+        return invoice;
+    }
+
+    private static PreparedCommonInvoiceMessage waitingReminderSnapshot(boolean manual, boolean routeChanged, String operation) {
+        return new PreparedCommonInvoiceMessage(10L, null, "whatsapp_vika", "group", "Напоминаем об оплате общего счета", null,
+                true, manual, routeChanged, operation, false, null, 790_000L);
+    }
+
+    /**
+     * Which pending messages hold a change of the payment method. Only an automatic reminder that never reached the
+     * messenger stays out of the way (the change retires it); an unconfirmed invoice, a manual or route-change message,
+     * a started dispatch, a recovery or bad-review command still require the reconciliation.
+     */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"waitingReminder", "manualReminder", "routeChangeMessage",
+            "invoiceKind", "dispatchStarted", "neverDelivered", "recovery", "otherOperation"})
+    void onlyAnAutomaticReminderThatNeverReachedTheMessengerLetsTheMethodChange(String condition) {
+        CommonInvoice invoice = invoiceWithWaitingReminder();
+        switch (condition) {
+            case "manualReminder" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(true, false, WAITING_REMINDER));
+            case "routeChangeMessage" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(false, true, WAITING_REMINDER));
+            case "invoiceKind" -> invoice.setPaymentMessageOperationKind("INVOICE");
+            case "dispatchStarted" -> when(messageQueue.isWaitingUndispatched(10L, WAITING_REMINDER)).thenReturn(false);
+            case "neverDelivered" -> invoice.setSentAt(null);
+            case "recovery" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(
+                    waitingReminderSnapshot(false, false, "invoice-recovery:10:one"));
+            case "otherOperation" -> invoice.setLastError("operation_unknown: timeout");
+            default -> { }
+        }
+        String reason = ReflectionTestUtils.invokeMethod(service, "commonInvoiceRouteChangeBlockReason", invoice, List.of());
+        if (condition.equals("waitingReminder")) {
+            assertTrue(reason == null || !reason.contains("не подтверждена"), reason);
+        } else {
+            assertNotNull(reason, condition);
+            assertTrue(reason.contains("не подтверждена"), condition + ": " + reason);
+        }
+        verify(messageQueue, never()).retireWaitingUndispatched(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void routeChangeRetiresTheWaitingReminderBeforeItsMessageFence() {
+        CommonInvoice invoice = invoiceWithWaitingReminder();
+        when(invoiceRepository.findByIdWithAccountForUpdate(10L)).thenReturn(Optional.of(invoice));
+        when(paymentRefRepository.findByInvoiceIdForUpdate(10L)).thenReturn(List.of());
+        String token = ReflectionTestUtils.invokeMethod(service, "commonInvoiceRouteChangeToken", invoice, List.of());
+        var request = new CommonInvoicePaymentRouteChangeRequest(CommonInvoicePaymentRouteChangeTarget.OWNER_TBANK, true, token);
+        try {
+            ReflectionTestUtils.invokeMethod(service, "replaceCommonInvoicePaymentRouteLocked", 10L, request, "manager");
+        } catch (ResponseStatusException later) {
+            // This fixture has no frozen route; any later refusal is fine, the message fence is not.
+            assertFalse(later.getReason().contains("не подтверждена"), later.getReason());
+        }
+        verify(messageQueue).retireWaitingUndispatched(10L, WAITING_REMINDER, "payment_route_change");
+        assertNull(invoice.getPaymentMessageOperationId());
+        assertNull(invoice.getPaymentMessageOperationKind());
+        assertNotEquals("message_send_in_progress", invoice.getLastError());
+    }
+
+    @Test
+    void reminderTakenByAWorkerMeanwhileKeepsTheRouteChangeFence() {
+        CommonInvoice invoice = invoiceWithWaitingReminder();
+        when(messageQueue.retireWaitingUndispatched(eq(10L), eq(WAITING_REMINDER), anyString())).thenReturn(false);
+        when(invoiceRepository.findByIdWithAccountForUpdate(10L)).thenReturn(Optional.of(invoice));
+        when(paymentRefRepository.findByInvoiceIdForUpdate(10L)).thenReturn(List.of());
+        // The worker claimed it between the preview and the click: it is no longer «waiting».
+        String token = ReflectionTestUtils.invokeMethod(service, "commonInvoiceRouteChangeToken", invoice, List.of());
+        when(messageQueue.isWaitingUndispatched(10L, WAITING_REMINDER)).thenReturn(true, false);
+        var request = new CommonInvoicePaymentRouteChangeRequest(CommonInvoicePaymentRouteChangeTarget.OWNER_TBANK, true, token);
+        ResponseStatusException refusal = assertThrows(ResponseStatusException.class,
+                () -> ReflectionTestUtils.invokeMethod(service, "replaceCommonInvoicePaymentRouteLocked", 10L, request, "manager"));
+        assertTrue(refusal.getReason().contains("сверку сообщения"), refusal.getReason());
+        assertEquals(WAITING_REMINDER, invoice.getPaymentMessageOperationId());
+        verifyNoInteractions(contractorPaymentLiveRoutingService, tbankClient, messageSender);
+    }
+
+    @Test
+    void paperModeSwitchRetiresAReminderStillWaitingForTheAutoresponder() {
+        CommonBillingAccount account = account();
+        CommonInvoice invoice = invoiceWithWaitingReminder();
+        invoice.setAccount(account);
+        invoice.setInvoicePaymentMode(InvoicePaymentMode.AUTO_ROUTING);
+        invoice.setPaymentRouteType("TBANK_LINK");
+        invoice.setPaymentRouteProfileId(1L);
+        invoice.setPaymentRouteSelectedAt(LocalDateTime.of(2026, 11, 14, 10, 0));
+        Order order = order(101L);
+        CommonInvoiceOrder invoiceItem = item(invoice, order);
+        stubPaymentModeChangeInvoice(invoice, invoiceItem, order);
+
+        service.changeInvoicePaymentMode(invoice.getId(),
+                new InvoicePaymentModeChangeRequest(InvoicePaymentMode.OWNER_PAPER_INVOICE, true), () -> "owner");
+
+        verify(messageQueue).retireWaitingUndispatched(10L, WAITING_REMINDER, "payment_mode_change");
+        assertEquals(InvoicePaymentMode.OWNER_PAPER_INVOICE, invoice.getInvoicePaymentMode());
+        assertNull(invoice.getPaymentMessageOperationId());
+    }
+
     @Test
     void messageStartingAfterRoutePreviewInvalidatesThePreviewToken() {
         CommonInvoice invoice = invoice(account());

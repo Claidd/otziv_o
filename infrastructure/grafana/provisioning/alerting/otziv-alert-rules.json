@@ -1,5 +1,11 @@
 {
   "apiVersion": 1,
+  "deleteRules": [
+    {
+      "orgId": 1,
+      "uid": "otziv-whatsapp-unlinked-message"
+    }
+  ],
   "groups": [
     {
       "orgId": 1,

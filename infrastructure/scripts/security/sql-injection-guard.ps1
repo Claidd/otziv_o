@@ -192,9 +192,13 @@ $reviewedSql004 = @{
 # Bank tidy-up audit (24.11.2026): the summary gained four fixed COUNT columns
 # (active, created, manual, failed) and the 'failed' predicate lost the literal
 # 'EXPIRED'; all are string literals, no request text or new concatenation.
+# Archive LIVE decision audit (29.11.2026): the prepared-route fence of
+# CONTRACTOR_ARCHIVE_SELECTION_BLOCKER_SQL accepts the literal mode list
+# ('SHADOW', 'LIVE') instead of 'SHADOW' only, plus a comment; no request
+# text, parameter or concatenation changed.
 $reviewedArchiveOrder = @{
     Path = 'backend/src/main/java/com/hunt/otziv/payments/repository/PaymentLinkArchiveRepository.java'
-    SourceSha256 = '680045fd8a7760f6d89e9e63d525474a71b20e8bbb9b08c537f9321989a63dc3'
+    SourceSha256 = 'd363594b2ba4174c1406a1f12601cc914cc1003f8fbd43e6c6904ace2d64a762'
     Lines = @(
         '""" + filterWhereClause() + " ORDER BY apl.created_at " + order + ", apl.id " + order + """'
     )

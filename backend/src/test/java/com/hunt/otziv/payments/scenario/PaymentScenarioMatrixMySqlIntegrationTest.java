@@ -1798,6 +1798,106 @@ class PaymentScenarioMatrixMySqlIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("25 общий счёт — напоминание ждёт рабочего окна автоответчика: клиент платит по ссылке, менеджер жмёт «Напомнить» и «Выдать номер карты» без отказа; ожидавшее напоминание снимается, не уходя клиенту")
+    void s25_aReminderWaitingForTheAutoresponderNeverHoldsThePaymentOrTheCardNumber() {
+        // My parfumer и ТопБанкрот, 28–29.11.2026: a reminder held outside the business window kept the invoice in
+        // «отправка выполняется» for a day; the client got «Отправка сообщения общего счета уже выполняется» and
+        // the manager «Отправка прежних реквизитов ещё не подтверждена».
+        // Nobody can take the invoice at first, so it goes to the owner's bank link (as at My parfumer).
+        Person anna = world.specialist("Анна Ожидание");
+        long annaProfile = world.payable(anna, ContractorRole.SPECIALIST, 100_00);
+        CommonInvoiceSeed invoice = invoiceOnUnpaidTbankLink(anna);
+        long remindersAtStart = clientMessages.stream().filter(message -> message.contains("Напоминаем")).count();
+        String businessWindows = settings.getString(AppSettingService.CLIENT_MESSAGES_BUSINESS_WINDOWS, "");
+        var irkutskNow = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Irkutsk"));
+        int closedHour = irkutskNow.plusHours(6).getHour();
+        settings.setString(AppSettingService.CLIENT_MESSAGES_BUSINESS_WINDOWS,
+                String.format("%02d:00-%02d:30", closedHour, closedHour));
+        try {
+            // 1. The client pays while the reminder waits: the payment page answers, the reminder is retired unsent.
+            String first = heldReminder(invoice);
+            int sentBefore = clientMessages.size();
+            SecurityContextHolder.clearContext();
+            var payment = billing.initPublicPayment(invoice.token(), "client@scenario.test", true, true, true);
+            assertThat(payment.paymentUrl()).isNotBlank();
+            assertThat(queueRow(first)).containsEntry("state", "SUPERSEDED").containsEntry("error_code", "client_payment_started");
+            Map<String, Object> afterPayment = invoice(invoice);
+            assertThat(afterPayment.get("last_error")).isNull();
+            assertThat(afterPayment.get("payment_message_operation_id")).isNull();
+            assertThat((LocalDateTime) afterPayment.get("next_reminder_at")).isAfter(LocalDateTime.now().plusDays(1));
+            assertThat(clientMessages).hasSize(sentBefore);
+
+            // 2. «Напомнить»: the manager's reminder goes out at once and replaces the waiting one; no duplicate.
+            String second = heldReminder(invoice);
+            login(world.manager);
+            billing.sendManualReminder(invoice.invoiceId());
+            deliverQueuedClientMessages();
+            assertThat(queueRow(second)).containsEntry("state", "SUPERSEDED").containsEntry("error_code", "manager_message_requested");
+            assertThat(clientMessages).hasSize(sentBefore + 1);
+            assertThat(clientMessages.getLast()).contains("Напоминаем об оплате");
+            assertThat(invoice(invoice)).containsEntry("payment_message_operation_kind", "REMINDER")
+                    .containsEntry("payment_message_confirmed", true);
+
+            // 3. «Выдать номер карты»: the window does not refuse, the bank link is handed over, the route-change
+            //    message replaces the waiting reminder.
+            jdbc.update("UPDATE contractor_payment_profiles SET opening_balance_kopecks = ? WHERE id = ?", 100_000_00, annaProfile);
+            String third = heldReminder(invoice);
+            login(world.manager);
+            var window = billing.commonInvoicePaymentRouteChangeContext(invoice.invoiceId());
+            // The open bank link is handed over through the bank (the site opens the card window when this is
+            // available); before the fix the waiting reminder hid it behind «…ещё не подтверждена».
+            assertThat(window.bankRecipientChangeAvailable()).as(window.blockReason()).isTrue();
+            assertThat(window.blockReason()).doesNotContain("не подтверждена");
+            recipientChanges.invoice(invoice.invoiceId(), cardNumber(invoice, null), world.manager.auth(), false);
+            deliverQueuedClientMessages();
+            assertThat(queueRow(third)).containsEntry("state", "SUPERSEDED").containsEntry("error_code", "payment_route_change");
+            assertThat(recipientChangeJobs(invoice)).last().isEqualTo("DONE");
+            assertThat(invoice(invoice)).containsEntry("status", "INVOICED");
+            assertThat(invoice(invoice).get("payment_route_type")).isNotEqualTo("BANK_LINK");
+            assertThat(clientMessages.getLast()).contains("Способ оплаты изменён").doesNotContain("Напоминаем");
+            assertThat(queuedClientMessages(invoice)).isEmpty();
+
+            // 4. «Оплатили»: the client paid the card while the next reminder waits; the payment is recorded and the
+            //    waiting reminder retired, never sent.
+            String fourth = heldReminder(invoice);
+            login(world.manager);
+            billing.markPaidWithAttributions(invoice.invoiceId(),
+                    receipt("Клиент перевёл на карту из счёта", row("r1", candidate(invoice, anna.specialistProfileId), 3_000_00)),
+                    world.manager.auth());
+            deliverQueuedClientMessages();
+            assertThat(queueRow(fourth)).containsEntry("state", "SUPERSEDED").containsEntry("error_code", "manual_payment_recorded");
+            assertThat(invoice(invoice)).containsEntry("status", "PAID");
+            // Over the whole scenario the client got exactly one reminder: the one the manager asked for.
+            assertThat(clientMessages.stream().filter(message -> message.contains("Напоминаем")).count())
+                    .isEqualTo(remindersAtStart + 1);
+        } finally {
+            settings.setString(AppSettingService.CLIENT_MESSAGES_BUSINESS_WINDOWS, businessWindows);
+        }
+    }
+
+    /** The automatic reminder falls due outside the business window: queued, held by the worker, not sent. */
+    private String heldReminder(CommonInvoiceSeed invoice) {
+        jdbc.update("UPDATE common_invoices SET next_reminder_at = ? WHERE invoice_id = ?",
+                LocalDateTime.now().minusMinutes(10), invoice.invoiceId());
+        SecurityContextHolder.clearContext();
+        int sentBefore = clientMessages.size();
+        assertThat(billing.sendDueReminders(50)).isPositive();
+        deliverQueuedClientMessages();
+        Map<String, Object> waiting = invoice(invoice);
+        assertThat(waiting).containsEntry("last_error", "message_send_in_progress")
+                .containsEntry("payment_message_operation_kind", "REMINDER");
+        String operation = (String) waiting.get("payment_message_operation_id");
+        assertThat(queueRow(operation)).containsEntry("state", "RETRYABLE");
+        assertThat(queueRow(operation).get("dispatch_started_at")).isNull();
+        assertThat(clientMessages).hasSize(sentBefore);
+        return operation;
+    }
+
+    private Map<String, Object> queueRow(String operationId) {
+        return jdbc.queryForMap("SELECT * FROM common_invoice_message_queue WHERE operation_id = ?", operationId);
+    }
+
     /** Puts the bank profile a scenario has turned into an owner's card (or into «только банк») back as it was. */
     private void restoreOwnerCardProfile(Map<String, Object> profileBefore, long profileId) {
         jdbc.update("""

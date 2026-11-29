@@ -39,6 +39,24 @@ class WhatsAppUnlinkedGroupNoticeTest {
     }
 
     @Test
+    void aGroupTheHistoryGivesToACompanyNamesItAndTellsExactlyWhereToPutTheLink() {
+        // Мир тентов, 29.11.2026: since 01.11 the card pointed to a group only the bot wrote in, while the client
+        // kept writing in the old group, which the notice could only guess by title.
+        var former = new WhatsAppUnlinkedGroupNotice.FormerCompany("Мир <тентов>", 125, LocalDateTime.of(2026, 10, 31, 21, 49), true, false);
+        String html = new WhatsAppUnlinkedGroupNotice("❗️ВИ Мир Тентов Отзывы", "whatsapp_vika", List.of("Вика Ц."), "Мария",
+                Sender.STAFF, SENT, "Хорошо, будем так публиковать", 27, "company_missing", List.of(), 0, null, null, former).html();
+
+        assertThat(html).contains("<b>Раньше это группа компании:</b> «Мир &lt;тентов&gt;» (125 сообщ. в истории, последнее 31.10)."
+                        + " Сейчас компания привязана к другой группе.")
+                .contains("укажите ссылку на эту группу в карточке «Мир &lt;тентов&gt;»: сохранённые сообщения обработаются")
+                .doesNotContain("все сообщения бота по этой компании пойдут в новую группу");
+        assertThat(new WhatsAppUnlinkedGroupNotice("G", "c", List.of(), "M", Sender.STAFF, SENT, "x", 1, "invite_pending",
+                List.of(), 0, null, null, new WhatsAppUnlinkedGroupNotice.FormerCompany("Счастье есть", 8, null, false, true)).html())
+                .contains("«Счастье есть» (8 сообщ. в истории). Сейчас в карточке новая ссылка: бот ждёт подтверждения новой группы.");
+        assertThat(mediafix(1, List.of(), 0).html()).doesNotContain("Раньше это группа компании");
+    }
+
+    @Test
     void severalMessagesAndManyHintsAreSummedUp() {
         var hint = new CompanyHint("English World", "Бан", "Анжелика Б.", LinkState.BANNED, null);
         String html = mediafix(3, List.of(hint, new CompanyHint("World", null, null, LinkState.NO_GROUP, null),

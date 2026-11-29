@@ -392,8 +392,17 @@ class ManagerControlInvoiceDiagnosticsTest {
                         LocalDateTime.now().minusHours(50))));
 
         assertThat(diagnostics.resolvedForAudit(invoice.getId())).isFalse();
-        assertThat(reason(invoice, List.of())).contains("ещё не отправлялось", "очереди автоответчика",
-                "исчерпан дневной лимит").doesNotContain("не подтвержден");
+        assertThat(reason(invoice, List.of())).contains("ещё не отправлялось", "очереди автоответчика 50 ч (с ",
+                "исчерпан дневной лимит", "«Напомнить»").doesNotContain("не подтвержден", "больше 2 суток");
+    }
+
+    @Test
+    void theWaitIsTheRealOneNeverAFixedLimit() {
+        var now = LocalDateTime.of(2026, 11, 29, 21, 12);
+        assertThat(ManagerControlInvoiceDiagnostics.waitingFor(LocalDateTime.of(2026, 11, 28, 20, 52), now))
+                .isEqualTo(" 24 ч (с 28.11 20:52)");
+        assertThat(ManagerControlInvoiceDiagnostics.waitingFor(now.minusMinutes(7), now)).isEqualTo(" 7 мин (с 29.11 21:05)");
+        assertThat(ManagerControlInvoiceDiagnostics.waitingFor(null, now)).isEmpty();
     }
 
     @Test

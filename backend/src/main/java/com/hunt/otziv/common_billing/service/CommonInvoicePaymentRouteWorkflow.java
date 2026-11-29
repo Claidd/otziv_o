@@ -284,6 +284,8 @@ public class CommonInvoicePaymentRouteWorkflow {
         if (expectedToken.isBlank() || !MessageDigest.isEqual(expectedToken.getBytes(StandardCharsets.UTF_8), currentToken.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Способ оплаты общего счёта уже изменился. Обновите карточку и повторите");
         }
+        // The route-change message replaces a reminder that still waits for the autoresponder.
+        invoiceInitialization.retireWaitingReminder(invoice, "payment_route_change");
         String blockReason = commonInvoiceRouteChangeBlockReason(invoice, paymentRefs);
         if (blockReason != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, blockReason);
@@ -567,9 +569,12 @@ public class CommonInvoicePaymentRouteWorkflow {
         if (invoiceInitialization.hasUnresolvedLegacyMessage(invoice)) {
             return true;
         }
-        return (invoice.getPaymentMessageOperationId() != null && !invoice.isPaymentMessageConfirmed())
+        boolean unresolved = (invoice.getPaymentMessageOperationId() != null && !invoice.isPaymentMessageConfirmed())
                 || MESSAGE_SEND_IN_PROGRESS.equals(normalize(invoice.getLastError()))
                 || PAYMENT_ROUTE_CHANGED_MESSAGE_IN_PROGRESS.equals(normalize(invoice.getLastError()));
+        // An automatic reminder still waiting for the autoresponder carries the requisites the client already
+        // received with the delivered invoice. The change itself retires it under the invoice lock.
+        return unresolved && !invoiceInitialization.hasRetirableWaitingReminder(invoice);
     }
 
     String commonInvoiceRouteLabel(CommonInvoice invoice) {
@@ -641,6 +646,7 @@ public class CommonInvoicePaymentRouteWorkflow {
         if (invoice.getInvoicePaymentMode() == requestedMode) {
             return PreparedInvoicePaymentModeChange.completed(invoiceId, requestedMode, actor);
         }
+        invoiceInitialization.retireWaitingReminder(invoice, "payment_mode_change");
         if (hasUnresolvedPaymentMessage(invoice)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Отправка прежних реквизитов ещё не подтверждена. Сначала выполните сверку сообщения");

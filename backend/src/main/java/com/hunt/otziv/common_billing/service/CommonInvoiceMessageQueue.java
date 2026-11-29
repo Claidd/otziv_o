@@ -82,6 +82,34 @@ public class CommonInvoiceMessageQueue implements com.hunt.otziv.client_messages
                 """, invoiceId, operationId) == 1;
     }
 
+    /**
+     * A command that never reached the messenger and that no worker holds now: queued or held by the
+     * autoresponder (business window, daily limit, interval, pause), with no dispatch start recorded.
+     */
+    boolean isWaitingUndispatched(long invoiceId, String operationId) {
+        if (operationId == null || operationId.isBlank()) return false;
+        Integer waiting = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM common_invoice_message_queue
+                WHERE invoice_id=? AND operation_id=? AND replacement_operation_id IS NULL AND dispatch_started_at IS NULL
+                  AND state IN ('QUEUED','RETRYABLE') AND lease_until IS NULL AND claim_token IS NULL
+                """, Integer.class, invoiceId, operationId);
+        return waiting != null && waiting == 1;
+    }
+
+    /**
+     * Retires such a command under the invoice lock. The same conditions are rechecked in the update, so a
+     * worker that claimed it in the meantime keeps it, and a later dispatch attempt of the retired claim fails.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    boolean retireWaitingUndispatched(long invoiceId, String operationId, String reason) {
+        return jdbc.update("""
+                UPDATE common_invoice_message_queue SET state='SUPERSEDED',error_code=?,
+                    reviewed_at=CURRENT_TIMESTAMP(6),reviewed_by='system:waiting-reminder-retired',updated_at=CURRENT_TIMESTAMP(6)
+                WHERE invoice_id=? AND operation_id=? AND replacement_operation_id IS NULL AND dispatch_started_at IS NULL
+                  AND state IN ('QUEUED','RETRYABLE') AND lease_until IS NULL AND claim_token IS NULL
+                """, reason, invoiceId, operationId) == 1;
+    }
+
     Optional<PreparedCommonInvoiceMessage> unresolved(long invoiceId) {
         return jdbc.query("SELECT operation_id FROM common_invoice_message_queue WHERE invoice_id=? AND replacement_operation_id IS NULL AND state NOT IN ('SENT','SUPERSEDED') ORDER BY created_at LIMIT 1",
                 (rs, row) -> rs.getString(1), invoiceId).stream().findFirst().map(this::snapshot);

@@ -488,8 +488,10 @@ public class OrderArchiveDryRunRepository {
     }
 
     /** Must be evaluated after candidate Orders and common invoices are
-     * locked. A prepared source is not archivable until the durable SHADOW
-     * decision for that exact generation exists. */
+     * locked. A prepared source is not archivable until the durable routing
+     * decision for that exact generation exists: the SHADOW one while routing
+     * was only observed, the LIVE one since live routing decides the recipient
+     * (from 24.08.2026; such sources never get a SHADOW row). */
     public boolean hasPreparedCandidateUnmaterializedShadowRoutes() {
         Long missing = jdbc.queryForObject("""
                 SELECT EXISTS (
@@ -502,7 +504,7 @@ public class OrderArchiveDryRunRepository {
                       AND NOT EXISTS (
                           SELECT 1
                           FROM contractor_payment_allocations allocation
-                          WHERE allocation.mode = 'SHADOW'
+                          WHERE allocation.mode IN ('SHADOW', 'LIVE')
                             AND allocation.source_type = 'PAYMENT_LINK'
                             AND allocation.source_id = link.id
                             AND allocation.source_generation_snapshot = link.shadow_route_generation
@@ -517,7 +519,7 @@ public class OrderArchiveDryRunRepository {
                       AND NOT EXISTS (
                           SELECT 1
                           FROM contractor_payment_allocations allocation
-                          WHERE allocation.mode = 'SHADOW'
+                          WHERE allocation.mode IN ('SHADOW', 'LIVE')
                             AND allocation.source_type = 'COMMON_INVOICE'
                             AND allocation.source_id = invoice.invoice_id
                             AND allocation.source_generation_snapshot = invoice.shadow_route_generation

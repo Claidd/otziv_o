@@ -175,7 +175,8 @@ public class CommonInvoiceDeliveryService {
             return new CommonInvoiceMessageRecovery(confirmed, pending, confirmed
                     ? "Отправка счёта подтверждена по WhatsApp. Повторного сообщения не было."
                     : heldByAutoresponder ? "Сообщение по счёту ещё не отправлялось: оно ждёт в очереди автоответчика "
-                        + "(рабочее окно, дневной лимит, интервал или пауза) и уйдёт автоматически. Ничего делать не нужно."
+                        + "(рабочее окно, дневной лимит, интервал или пауза) и уйдёт автоматически в ближайший свободный слот. "
+                        + "Чтобы напомнить клиенту сейчас, нажмите «Напомнить»: ожидающее напоминание отменится."
                     : pending ? "Система сверяет исходную отправку счёта с историей WhatsApp и продолжит проверку автоматически. Повторное сообщение заблокировано."
                     : "Отправка проверена, но в счёте осталось расхождение. Повторное сообщение не отправлялось.");
         });
@@ -230,6 +231,12 @@ public class CommonInvoiceDeliveryService {
                 ensureCommonInvoiceNotNeedsAttention(invoice);
             }
             var existing = messageQueue.unresolved(invoiceId);
+            // The manager's own invoice or reminder goes out now; an automatic reminder that still waits for
+            // the autoresponder and never reached the messenger is retired instead of blocking it.
+            if (existing.isPresent() && manual
+                    && invoiceInitialization.retireWaitingReminder(invoice, "manager_message_requested")) {
+                existing = messageQueue.unresolved(invoiceId);
+            }
             if (existing.isPresent()) {
                 var saved = existing.get();
                 if (SEND_INVOICE_STATUSES.contains(invoice.getStatus()) && remainingKopecks(invoice) > 0
@@ -624,6 +631,24 @@ public class CommonInvoiceDeliveryService {
 
     void finishQueuedMessage(CommonInvoiceMessageQueue.Claim claim, PreparedCommonInvoiceMessage prepared,
             ClientMessageSendResult result, boolean pausedBeforeDispatch) {
+        finishQueuedMessage(claim, prepared, result, pausedBeforeDispatch, null);
+    }
+
+    /** Seconds until a held message is checked again: the slot the autoresponder named, at most five minutes. */
+    static int heldRecheckDelaySeconds(LocalDateTime retryAt, LocalDateTime now) {
+        if (retryAt == null || now == null) return HELD_RECHECK_MAX_SECONDS;
+        long seconds = java.time.Duration.between(now, retryAt).toSeconds();
+        return (int) Math.max(1, Math.min(HELD_RECHECK_MAX_SECONDS, seconds + 1));
+    }
+
+    static final int HELD_RECHECK_MAX_SECONDS = 300;
+
+    /**
+     * @param retryAt when the autoresponder lets a held message go (its next free slot or window start);
+     *        null keeps the five-minute recheck
+     */
+    void finishQueuedMessage(CommonInvoiceMessageQueue.Claim claim, PreparedCommonInvoiceMessage prepared,
+            ClientMessageSendResult result, boolean pausedBeforeDispatch, LocalDateTime retryAt) {
         writeTransaction(() -> {
             // Preserve the same order as preparation and payment mutations: orders, payments, invoice, queue.
             var invoice = lockedInvoiceAfterStandalonePaymentPrelude(prepared.invoiceId()).invoice();
@@ -675,7 +700,8 @@ public class CommonInvoiceDeliveryService {
                 state = "UNKNOWN";
             }
             // A hold is not a send attempt: only real sends count towards the retry limit.
-            int delaySeconds = held || "UNKNOWN".equals(state) ? 300 : Math.min(300, 15 << Math.min(claim.previousAttempts(), 4));
+            int delaySeconds = held && "RETRYABLE".equals(state) ? heldRecheckDelaySeconds(retryAt, LocalDateTime.now())
+                    : held || "UNKNOWN".equals(state) ? 300 : Math.min(300, 15 << Math.min(claim.previousAttempts(), 4));
             messageQueue.finish(claim, state, code, delaySeconds, held && "RETRYABLE".equals(state));
             return null;
         });
@@ -759,6 +785,11 @@ public class CommonInvoiceDeliveryService {
 
     void ensureNoOperationInProgress(CommonInvoice invoice) {
         invoiceInitialization.ensureNoOperationInProgress(invoice);
+    }
+
+    /** See {@link CommonInvoiceInitializationService#retireWaitingReminder}; the invoice must be locked. */
+    boolean retireWaitingReminder(CommonInvoice invoice, String reason) {
+        return invoiceInitialization.retireWaitingReminder(invoice, reason);
     }
 
     void ensureCommonInvoiceCanSendPaymentMessages(CommonInvoice invoice) {

@@ -281,6 +281,31 @@ class PaymentLinkArchiveMySqlIntegrationTest {
     }
 
     @Test
+    void preparedRouteDecidedByLiveRoutingDoesNotHoldTheArchive() {
+        // Since 24.08.2026 live routing writes the LIVE decision and never a SHADOW row; requiring SHADOW stopped
+        // every nightly order archive from 23.11.2026 on.
+        insertOldLink(LINK_ID, "CONFIRMED");
+        jdbc.update("""
+                UPDATE payment_links SET shadow_route_generation = 'route-g1',
+                    shadow_route_prepared_at = '2025-01-01 00:00:00.000000' WHERE id = ?
+                """, LINK_ID);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).isEmpty();
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isTrue();
+
+        // A decision for another generation is still no decision for this route.
+        jdbc.update("""
+                INSERT INTO contractor_payment_allocations
+                    (mode, source_type, source_id, source_generation_snapshot, attempt_no, status, last_reconciled_at)
+                VALUES ('LIVE', 'PAYMENT_LINK', ?, 'route-g0', 1, 'CONFIRMED', '2025-01-02 00:00:00.000000')
+                """, LINK_ID);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).isEmpty();
+
+        jdbc.update("UPDATE contractor_payment_allocations SET source_generation_snapshot = 'route-g1' WHERE source_id = ?", LINK_ID);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).containsExactly(LINK_ID);
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isFalse();
+    }
+
+    @Test
     void activePaymentCheckKeepsExactSourceLiveUntilFinancialCycleCloses() {
         insertOldLink(LINK_ID, "REFUNDED");
         jdbc.update("""

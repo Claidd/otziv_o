@@ -490,6 +490,16 @@ public class ManagerControlInvoiceDiagnostics {
         return overdueAt == null || afterNotice.isAfter(overdueAt) ? afterNotice : overdueAt;
     }
 
+    /** « 26 ч (с 28.11 20:52)»: how long the message really waits, never a fixed limit. */
+    static String waitingFor(LocalDateTime queuedAt, LocalDateTime now) {
+        if (queuedAt == null || now == null || queuedAt.isAfter(now)) {
+            return "";
+        }
+        long minutes = java.time.Duration.between(queuedAt, now).toMinutes();
+        String length = minutes < 60 ? Math.max(1, minutes) + " мин" : (minutes / 60) + " ч";
+        return " " + length + " (с " + queuedAt.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm")) + ")";
+    }
+
     static String autoresponderHoldLabel(String code) {
         return switch (code == null ? "" : code) {
             case "outside_business_window" -> "вне рабочего окна";
@@ -778,10 +788,12 @@ public class ManagerControlInvoiceDiagnostics {
         }
         var heldTooLong = autoresponderWait(invoice);
         if (heldTooLong.isPresent()) {
-            return "Напоминание по счёту ещё не отправлялось: больше " + (AUTORESPONDER_WAIT_LIMIT_HOURS / 24)
-                    + " суток оно ждёт в очереди автоответчика (" + autoresponderHoldLabel(heldTooLong.get().reasonCode())
-                    + "). Проверьте паузу, рабочие окна и дневной лимит автоответчика. Повторно вручную не отправляйте: "
-                    + "сообщение уйдёт само, как только автоответчик его пропустит.";
+            return "Напоминание по счёту ещё не отправлялось: оно ждёт в очереди автоответчика"
+                    + waitingFor(heldTooLong.get().queuedAt(), LocalDateTime.now())
+                    + " (сейчас: " + autoresponderHoldLabel(heldTooLong.get().reasonCode()) + "). "
+                    + "Оно уйдёт само в ближайший свободный слот. Если клиенту нужно напомнить сейчас, нажмите "
+                    + "«Напомнить» в счёте: напоминание уйдёт сразу, а ожидающее автоматическое отменится, дубля не будет. "
+                    + "Если ожидание затянулось, проверьте паузу, рабочие окна и дневной лимит автоответчика.";
         }
         if (error.startsWith("message_send_stale") || error.startsWith("message_send_in_progress")
                 || error.startsWith("message_send_unknown")) {

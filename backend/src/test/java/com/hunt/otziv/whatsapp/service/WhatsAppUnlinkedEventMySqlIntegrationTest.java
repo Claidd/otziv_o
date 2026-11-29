@@ -55,7 +55,7 @@ class WhatsAppUnlinkedEventMySqlIntegrationTest {
         jdbc.execute("CREATE TABLE companies(company_id BIGINT PRIMARY KEY,company_title VARCHAR(45),company_status BIGINT,company_manager BIGINT,"
                 +"company_group_id VARCHAR(1000),company_whatsapp_invite_pending TINYINT(1) NOT NULL DEFAULT 0,company_active BIT(1))");
         jdbc.execute("CREATE TABLE client_chat_messages(id BIGINT AUTO_INCREMENT PRIMARY KEY,platform VARCHAR(24),chat_id VARCHAR(160),"
-                +"chat_title VARCHAR(255),message_at DATETIME(6))");
+                +"chat_title VARCHAR(255),message_at DATETIME(6),company_id BIGINT NULL)");
         jdbc.execute("DROP TABLE IF EXISTS scheduled_client_message_state");
         jdbc.execute("DROP TABLE IF EXISTS whatsapp_inbound_receipts");
         jdbc.execute("CREATE TABLE scheduled_client_message_state(state_id BIGINT PRIMARY KEY)");
@@ -138,6 +138,22 @@ class WhatsAppUnlinkedEventMySqlIntegrationTest {
         assertThat(store.dueNotices()).isEmpty();
         assertThat(noticeQueue()).isZero();
     }
+    @Test void aGroupWhoseHistoryBelongsToACompanyLinkedElsewhereIsNamedInTheNotice() {
+        // Мир тентов, 29.11.2026: the client kept writing in the group the company had before its card got a new link.
+        seedMediafix();
+        jdbc.update("INSERT INTO client_chat_messages(platform,chat_id,chat_title,message_at,company_id) VALUES"
+                +"('WHATSAPP','mediafix@g.us','ВИ Mediafix 2 гис','2026-10-30 10:00:00',748),"
+                +"('WHATSAPP','mediafix@g.us','ВИ Mediafix 2 гис','2026-10-31 21:49:29',748),"
+                +"('WHATSAPP','other@g.us','Другая','2026-11-20 10:00:00',156)");
+        accept(mediafix("tents","Хорошо, будем так публиковать"));
+        quietPeriodElapsed();
+        when(telegram.sendHtmlAlertToAdmins(anyString())).thenReturn(true);
+        recovery.recover();
+        assertThat(sentNotice()).contains("<b>Раньше это группа компании:</b> «Авто СПА, Mediafix» (2 сообщ. в истории, последнее 31.10)."
+                        + " Сейчас компания привязана к другой группе.")
+                .contains("укажите ссылку на эту группу в карточке «Авто СПА, Mediafix»");
+    }
+
     @Test void aNoticeNamesTheGroupAuthorTextAndTheCompanyLinkedElsewhereAndIsMarkedOnlyAfterTelegramAcceptedIt() {
         seedMediafix();
         accept(mediafix("bill","Авто СПА, Mediafix - Mediafix,Полярная\n\nЗдравствуйте, ваш заказ выполнен. К оплате: 2400 руб."));

@@ -416,4 +416,58 @@ class CommonInvoiceMessageQueueMySqlIntegrationTest {
         assertThat(CommonInvoiceDeliveryWait.AUTORESPONDER_HOLD_CODES).containsAll(CommonInvoiceDeliveryWait.SCHEDULE_HOLD_CODES);
         assertThat(CommonInvoiceDeliveryWait.SCHEDULE_HOLD_CODES).doesNotContain("automation_paused", "live_disabled");
     }
+
+    private static final String WAITING = "invoice-message:268:waiting";
+
+    private PreparedCommonInvoiceMessage waitingReminder() {
+        return new PreparedCommonInvoiceMessage(268L, new ClientMessageDelivery.Target(7L, "Company", "https://t.me/test", -1001L, null),
+                "whatsapp_vika", "group", "Напоминаем об оплате общего счета", null, true, false, false, WAITING, false, null, 790000);
+    }
+
+    // ТопБанкрот and My parfumer, 28–29.11.2026: a held reminder refused the client's payment and the manager's
+    // card number for a day. A command that never reached the messenger may be retired; its envelope stays.
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"QUEUED", "RETRYABLE"})
+    void waitingReminderThatNeverReachedTheMessengerIsRetiredWithItsHistory(String state) {
+        tx.executeWithoutResult(status -> queue.enqueue(waitingReminder()));
+        jdbc.update("UPDATE common_invoice_message_queue SET state=?,error_code='outside_business_window'", state);
+        assertThat(queue.isWaitingUndispatched(268L, WAITING)).isTrue();
+        assertThat(queue.isWaitingUndispatched(269L, WAITING)).isFalse();
+
+        assertThat(tx.<Boolean>execute(s -> queue.retireWaitingUndispatched(268L, WAITING, "client_payment_started"))).isTrue();
+
+        assertThat(queue.status(WAITING).status()).isEqualTo("SUPERSEDED");
+        assertThat(queue.status(WAITING).errorCode()).isEqualTo("client_payment_started");
+        assertThat(queue.unresolved(268L)).isEmpty();
+        assertThat(queue.claim()).isEmpty();
+        assertThat(queue.snapshot(WAITING).message()).isEqualTo("Напоминаем об оплате общего счета");
+        assertThat(tx.<Boolean>execute(s -> queue.retireWaitingUndispatched(268L, WAITING, "again"))).isFalse();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"SENDING", "UNKNOWN", "SENT", "FAILED", "started", "lease", "claim", "replacement"})
+    void reminderThatMayHaveReachedTheMessengerIsNeverRetired(String condition) {
+        tx.executeWithoutResult(status -> queue.enqueue(waitingReminder()));
+        jdbc.update("UPDATE common_invoice_message_queue SET state='RETRYABLE',error_code='rate_limited'");
+        switch (condition) {
+            case "SENDING", "UNKNOWN", "SENT", "FAILED" -> jdbc.update("UPDATE common_invoice_message_queue SET state=?", condition);
+            case "started" -> jdbc.update("UPDATE common_invoice_message_queue SET dispatch_started_at=NOW(6)");
+            case "lease" -> jdbc.update("UPDATE common_invoice_message_queue SET lease_until=NOW(6)-INTERVAL 1 HOUR");
+            case "claim" -> jdbc.update("UPDATE common_invoice_message_queue SET claim_token='owner'");
+            case "replacement" -> jdbc.update("UPDATE common_invoice_message_queue SET replacement_operation_id='replacement'");
+            default -> { }
+        }
+        assertThat(queue.isWaitingUndispatched(268L, WAITING)).isFalse();
+        assertThat(tx.<Boolean>execute(s -> queue.retireWaitingUndispatched(268L, WAITING, "client_payment_started"))).isFalse();
+        assertThat(queue.status(WAITING).status()).isNotEqualTo("SUPERSEDED");
+    }
+
+    @Test void workerThatClaimedTheReminderKeepsItAndARetiredClaimCannotStartDispatch() {
+        tx.executeWithoutResult(status -> queue.enqueue(waitingReminder()));
+        var claim = queue.claim().orElseThrow();
+        assertThat(tx.<Boolean>execute(s -> queue.retireWaitingUndispatched(268L, WAITING, "client_payment_started"))).isFalse();
+        tx.executeWithoutResult(s -> queue.finish(claim, "RETRYABLE", "outside_business_window", 300, true));
+        assertThat(tx.<Boolean>execute(s -> queue.retireWaitingUndispatched(268L, WAITING, "client_payment_started"))).isTrue();
+        assertThatThrownBy(() -> queue.markDispatchStarted(claim)).isInstanceOf(IllegalStateException.class);
+    }
 }
