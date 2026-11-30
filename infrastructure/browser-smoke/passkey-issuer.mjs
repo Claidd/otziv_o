@@ -237,16 +237,24 @@ try {
       await target.locator('#password').fill(password);
       if (cancelToPassword) {
         assert.equal(await target.evaluate(() => window.modalAttempts), 1, 'typing a password must not reopen the sheet');
+        await target.locator('#password').press('Enter');
+      } else {
+        await target.locator('#kc-login').click();
       }
-      await target.locator('#kc-login').click();
     } else {
-      if (method === 'manual-passkey') {
+      if (method === 'manual-passkey' || method === 'keyboard-passkey') {
         const button = target.locator('#authenticateWebAuthnButton');
         await expect(button).toBeVisible();
+        await expect(button).toHaveAttribute('type', 'button');
         const box = await button.boundingBox();
         const passwordBox = await target.locator('#password').boundingBox();
-        assert.ok(box.height >= 44 && box.y + box.height <= passwordBox.y, 'fast login is a prominent button above the password');
-        await button.click();
+        const optionsBottom = await target.locator('.otziv-login__options').evaluate(el => el.getBoundingClientRect().bottom);
+        const submitBox = await target.locator('#kc-login').boundingBox();
+        assert.ok(box.height >= 44 && passwordBox.y + passwordBox.height <= box.y && optionsBottom <= box.y && box.y + box.height <= submitBox.y,
+          'the fast-login button follows the password options and sits above the password submit button');
+        await expect(button).toHaveCSS('background-image', /linear-gradient\(/);
+        if (method === 'keyboard-passkey') await button.press('Enter');
+        else await button.click();
       }
       const submitted = await signedResponse;
       if (submitted instanceof Error) throw submitted;
@@ -299,6 +307,8 @@ try {
   await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
   assert.equal(await authenticate(page, 'manual-passkey'), registered);
   assert.equal(await authenticate(page, 'auto-passkey'), registered, 'using an existing key enables automatic sign-in next time');
+  await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
+  assert.equal(await authenticate(page, 'keyboard-passkey'), registered);
   const otherDevice = await browser.newContext();
   otherDevice.setDefaultTimeout(30_000);
   otherDevice.setDefaultNavigationTimeout(45_000);

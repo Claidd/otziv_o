@@ -7,8 +7,8 @@
     <#assign appBaseUrl=(properties.appBaseUrl!'')>
     <#assign passkeyLogin=realm.password && enableWebAuthnConditionalUI?has_content>
     <#if passkeyLogin>
-      <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-passkey-login.css">
-      <script type="module" src="${url.resourcesPath}/js/otziv-passkey-login.js"></script>
+      <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-passkey-login.css?v=2">
+      <script type="module" src="${url.resourcesPath}/js/otziv-passkey-login.js?v=2"></script>
     </#if>
 
     <section class="otziv-login<#if passkeyLogin> otziv-passkey-login</#if>">
@@ -24,17 +24,6 @@
 
       <#if realm.password>
         <#if passkeyLogin>
-          <div id="passkey-choice" hidden>
-            <button type="button" id="authenticateWebAuthnButton" class="otziv-passkey-login__button" tabindex="1" disabled>
-              <span class="otziv-passkey-login__lock" aria-hidden="true"></span>
-              <span class="otziv-passkey-login__caption">
-                <strong>${msg("otzivPasskeyQuickSignIn")}</strong>
-                <span>${msg("otzivQuickSignInHint")}</span>
-              </span>
-            </button>
-            <p id="passkey-login-status" role="status" aria-live="polite"></p>
-            <div class="otziv-passkey-login__divider">${msg("otzivPasskeyPasswordOption")}</div>
-          </div>
           <form id="webauth" action="${url.loginAction}" method="post" hidden
                 data-realm="${realm.name}" data-codec-url="${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js"
                 data-challenge="${challenge}" data-rp="${rpId}" data-verification="${userVerification}"
@@ -107,7 +96,19 @@
 
           <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>>
 
-          <button tabindex="5" class="otziv-login__submit" name="login" id="kc-login" type="submit">
+          <#if passkeyLogin>
+            <div id="passkey-choice" hidden>
+              <button type="button" id="authenticateWebAuthnButton" class="otziv-passkey-login__button" tabindex="5" disabled>
+                <span class="otziv-passkey-login__lock" aria-hidden="true"></span>
+                <span class="otziv-passkey-login__caption">
+                  <strong>${msg("otzivPasskeyQuickSignIn")}</strong>
+                  <span>${msg("otzivQuickSignInHint")}</span>
+                </span>
+              </button>
+              <p id="passkey-login-status" role="status" aria-live="polite"></p>
+            </div>
+          </#if>
+          <button tabindex="6" class="otziv-login__submit" name="login" id="kc-login" type="submit">
             ${msg("doLogIn")}
           </button>
 

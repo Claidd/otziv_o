@@ -21,6 +21,7 @@ function stopRequest() {
 }
 
 function usePassword(event) {
+    if (choice.contains(event.target)) return;
     fieldIntent = event.target;
     // Conditional UI belongs to username autofill. Keep it while the user types there.
     if (pending?.mode !== "conditional" || event.target !== username) stopRequest();
