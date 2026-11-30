@@ -1,56 +1,111 @@
 <section class="bank-attention" aria-label="Требует решения">
-  <header>
+  <header class="attention-header">
+    <span class="attention-header-icon material-icons-sharp" aria-hidden="true">{{ items().length ? 'priority_high' : 'task_alt' }}</span>
     <div>
-      <p class="eyebrow">БАНК</p>
-      <h2>Требует решения <span [class.empty]="!items().length">{{ items().length }}</span></h2>
-      <p>Запросы владельцу, остановленные ручные оплаты и платежи на сверку. Сначала самые старые.</p>
+      <h2>Требует решения <span class="attention-count" [class.empty]="!items().length">{{ items().length }}</span></h2>
+      <p>Самые старые — первыми. Действие открывается прямо из карточки.</p>
     </div>
-    <button type="button" class="refresh" (click)="load()" [disabled]="loading()">Обновить</button>
   </header>
+
+  @if (groups().length > 2) {
+    <div class="attention-groups" role="group" aria-label="Вид дела">
+      @for (group of groups(); track group.key) {
+        <button
+          type="button"
+          class="attention-group"
+          [class.active]="filter() === group.key"
+          [attr.aria-pressed]="filter() === group.key"
+          (click)="setFilter(group.key)"
+        >{{ group.label }} <b>{{ group.count }}</b></button>
+      }
+    </div>
+  }
 
   @if (error(); as message) {
     <p class="attention-error" role="alert">{{ message }}</p>
   }
-  @if (loading() && !items().length) {
+  @if (loading() && !items().length && !autoConfirming().length) {
     <p class="attention-empty">Проверяем, что ждёт решения…</p>
   } @else if (!items().length && !error()) {
-    <p class="attention-empty">Сейчас ничего не ждёт решения.</p>
+    <p class="attention-empty attention-done">Сейчас ничего не ждёт решения.</p>
   } @else {
     <ul class="attention-list">
       @for (item of visible(); track trackItem(item)) {
         <li class="attention-item" [class.attention-old]="overdue(item)">
-          <span class="material-icons-sharp attention-icon" aria-hidden="true">{{ kindIcon(item) }}</span>
-          <div class="attention-body">
-            <div class="attention-head">
-              <strong>{{ item.title }}</strong>
-              <span class="attention-wait" [title]="formatDate(item.since)">{{ waiting(item) }}</span>
-            </div>
-            <p class="attention-meta">
-              @if (item.orderId) { Заказ №{{ item.orderId }} }
-              @if (item.companyTitle) { · {{ item.companyTitle }} }
-              @if (item.orderStatus) { · «{{ item.orderStatus }}» }
-              · {{ formatMoney(item.amountKopecks) }}
+          <div class="attention-head">
+            <strong>{{ headline(item) }}</strong>
+            <span class="attention-wait" [title]="'С ' + formatDate(item.since)">{{ waiting(item) }}</span>
+          </div>
+          <p class="attention-meta">
+            {{ item.title }}@if (item.orderId) { · заказ №{{ item.orderId }} }@if (item.orderStatus) { · «{{ item.orderStatus }}» }
+          </p>
+          @if (route(item); as line) {
+            <p class="attention-route">
+              <span class="material-icons-sharp" aria-hidden="true">east</span>{{ line }}
             </p>
-            <p class="attention-detail">{{ item.detail }}</p>
-            <div class="attention-actions">
-              @if (item.kind === 'SPECIALIST_REVIEW') {
-                <button type="button" (click)="showReviews.emit()">К проверке</button>
-              }
-              @if (item.orderId) {
-                <button type="button" (click)="showInJournal.emit(item.orderId)">Показать в журнале</button>
-              }
-            </div>
+          }
+          <p class="attention-detail">{{ item.detail }}</p>
+          <div class="attention-actions">
+            @for (action of actionsFor(item); track action.key) {
+              <button
+                type="button"
+                [class]="'attention-action tone-' + action.tone"
+                [disabled]="busy"
+                (click)="act(item, action.key, $event)"
+              >{{ action.label }}</button>
+            }
           </div>
         </li>
       }
     </ul>
     @if (hidden() > 0) {
-      <button type="button" class="attention-more" (click)="toggle()" [attr.aria-expanded]="expanded()">
-        {{ expanded() ? 'Свернуть' : 'Показать все (' + items().length + ')' }}
+      <button type="button" class="attention-action tone-plain attention-more" (click)="toggle()" [attr.aria-expanded]="expanded()">
+        {{ expanded() ? 'Свернуть' : 'Показать все (' + filtered().length + ')' }}
       </button>
     }
     @if (truncated()) {
-      <p class="attention-empty">Показаны первые 100 записей каждого вида; остальные — в журнале и проверках ниже.</p>
+      <p class="attention-empty">Показаны первые 100 записей каждого вида; остальные — на вкладке «Платежи».</p>
     }
+  }
+
+  @if (autoConfirming().length) {
+    <details class="attention-auto" [open]="autoNotes() > 0">
+      <summary>
+        <span class="material-icons-sharp" aria-hidden="true">schedule</span>
+        <span class="auto-summary-text">
+          <strong>Подтвердятся сами: {{ autoCountLabel() }}</strong>
+          <small>
+            Делать ничего не нужно@if (nearestAuto(); as when) { · ближайшая {{ when }} }@if (autoNotes()) { · с замечанием: {{ autoNotes() }} }
+          </small>
+        </span>
+        <span class="material-icons-sharp auto-chevron" aria-hidden="true">expand_more</span>
+      </summary>
+      <ul class="auto-list">
+        @for (item of autoConfirming(); track trackItem(item)) {
+          <li class="auto-item" [class.auto-note]="!!item.detail">
+            <div class="attention-head">
+              <strong>{{ headline(item) }}</strong>
+              <span class="auto-when" [title]="'Срок возражения до ' + formatDate(item.deadlineAt)">{{ autoWhen(item) }}</span>
+            </div>
+            <p class="attention-meta">
+              @if (item.orderId) { Заказ №{{ item.orderId }} }@if (route(item); as line) { · {{ line }} } · отмечена {{ formatDate(item.since) }}
+            </p>
+            @if (item.detail) {
+              <p class="attention-detail">{{ item.title }}. {{ item.detail }}</p>
+            }
+            <div class="attention-actions">
+              @for (action of actionsFor(item); track action.key) {
+                <button
+                  type="button"
+                  [class]="'attention-action compact tone-' + action.tone"
+                  [disabled]="busy"
+                  (click)="act(item, action.key, $event)"
+                >{{ action.label }}</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </details>
   }
 </section>

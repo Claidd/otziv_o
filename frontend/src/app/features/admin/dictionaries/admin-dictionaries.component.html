@@ -3780,8 +3780,8 @@
                       <div class="readonly-setting" appTooltip="Источник платежной инструкции меняется только в разделе «Банк», чтобы не вернуть старый текст менеджера случайным сохранением автоответчика.">
                         <span>Источник оплаты</span>
                         <strong>{{ paymentInstructionSourceLabel(clientMessageSettings()?.paymentInstructionSource) }}</strong>
-                        <small>Меняется в разделе «Банк».</small>
-                        <a routerLink="/admin/bank-payments">Открыть раздел «Банк»</a>
+                        <small>Меняется в разделе «Банк», вкладка «Настройки».</small>
+                        <a routerLink="/admin/bank-payments" [queryParams]="{ tab: 'settings' }">Открыть настройки «Банка»</a>
                       </div>
 
                       <label appTooltip="Через сколько дней после выставления счета отправлять и повторять напоминание.">

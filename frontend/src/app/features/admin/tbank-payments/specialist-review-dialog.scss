@@ -1,0 +1,201 @@
+@use '../../../shared/plain-modal' as plain;
+
+// The reconciliation window of a manual payment check, in the look of the payment windows of the site.
+
+:host {
+  @include plain.tokens;
+}
+
+:host-context(body.otziv-dark-theme) {
+  @include plain.dark-tokens;
+}
+
+.review-error-standalone {
+  margin: 0 0 0.75rem;
+}
+
+.review-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  background: rgba(28, 39, 63, 0.64);
+}
+
+.review-dialog {
+  box-sizing: border-box;
+  width: min(100%, 34rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  border: 1px solid var(--plain-border);
+  border-radius: 18px;
+  color: var(--plain-text);
+  background: var(--plain-surface);
+  box-shadow: 0 1.5rem 4rem rgba(20, 31, 55, 0.28);
+  font-family: var(--otziv-font-family);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.review-dialog-head {
+  @include plain.head-band;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 18px 18px 0 0;
+  padding: 1rem 1rem 0.85rem;
+}
+
+.review-dialog-icon {
+  @include plain.icon-tile;
+  flex: none;
+}
+
+.review-dialog-title {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+
+  small {
+    color: var(--otziv-action);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.12rem;
+    line-height: 1.25;
+  }
+}
+
+.review-dialog .review-dialog-head .review-dialog-close {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-height: 0;
+  place-items: center;
+  border: 1px solid var(--plain-control-border);
+  border-radius: 999px;
+  padding: 0;
+  color: var(--plain-muted);
+  background: var(--plain-surface);
+  cursor: pointer;
+
+  &:not(:disabled):hover {
+    border-color: var(--otziv-action-border);
+    color: var(--otziv-action);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--otziv-action);
+    outline-offset: 2px;
+  }
+}
+
+.review-dialog-form {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+
+  > label:not(.review-dialog-check) {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  input[type='text'],
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--plain-control-border);
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    color: var(--plain-text);
+    background: var(--plain-surface);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+
+    &:focus-visible {
+      border-color: var(--otziv-action-border);
+      outline: 2px solid var(--otziv-action);
+      outline-offset: 1px;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.review-dialog-explanation {
+  @include plain.block;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.review-dialog-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.4;
+
+  input {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0.05rem 0 0;
+    accent-color: var(--otziv-action);
+  }
+}
+
+.review-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+// The component's older stylesheet styles every `button` (and repaints it under the dark theme); the window's
+// own buttons repeat their container so these rules outweigh it in both themes.
+.review-dialog .review-dialog-actions .review-dialog-cancel {
+  @include plain.button;
+}
+
+.review-dialog .review-dialog-actions .review-dialog-submit {
+  @include plain.button;
+  @include plain.button-primary;
+
+  &.danger {
+    @include plain.button-danger;
+  }
+}
+
+@media (max-width: 520px) {
+  .review-dialog {
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .review-dialog-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -2,10 +2,10 @@ import { DOCUMENT, DatePipe, DecimalPipe } from '@angular/common';
 import { manualPaymentResultNotice } from '@otziv/client-common/billing-payments';
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin, switchMap, tap } from 'rxjs';
 import { LatestRouteRequest } from '../../../core/latest-route-request';
-import { PaymentsApi } from '../../../core/payments.api';
+import { PaymentsApi, type BankAttention } from '../../../core/payments.api';
 import type { OrderCardItem } from '../../../core/manager.api';
 import type {
   AdminPaymentLinkResponse,
@@ -76,8 +76,10 @@ import {
 } from '../../../shared/manual-payment-recipient-summary';
 import { manualPaymentTaskWorklist } from '../../../shared/manual-payment-task-visibility';
 import { ManualReceiptCorrectionComponent } from './manual-receipt-correction.component';
-import { SpecialistPaymentReviewsComponent } from './specialist-payment-reviews.component';
-import { BankAttentionComponent } from './bank-attention.component';
+import { SpecialistPaymentReviewsComponent, type CoveredReviews } from './specialist-payment-reviews.component';
+import { BankAttentionComponent, type BankAttentionActionEvent } from './bank-attention.component';
+import { bankAttentionHeadline, type BankAttentionGuards } from './bank-attention-actions';
+import { BankTabsComponent, bankTabFromParam, type BankTab, type BankTabKey } from './bank-tabs.component';
 
 type PaymentMetric = {
   label: string;
@@ -144,7 +146,7 @@ export function validContractorAuditEffectiveAt(input: string): boolean {
 
 @Component({
   selector: 'app-tbank-payments',
-  imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, RouterLink, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent],
+  imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, RouterLink, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent, BankTabsComponent],
   templateUrl: './tbank-payments.component.html',
   styleUrl: './tbank-payments.component.scss'
 })
@@ -157,10 +159,13 @@ export class TbankPaymentsComponent implements OnDestroy {
   private readonly paymentsApi = inject(PaymentsApi);
   private readonly toastService = inject(ToastService);
   private readonly domDocument = inject(DOCUMENT);
+  // Optional: the page's unit specs build the component without a router.
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
+  private tabParamRead?: Subscription;
   private contractorAuditTrigger: HTMLElement | null = null;
   @ViewChild(SpecialistPaymentReviewsComponent) private specialistReviews?: SpecialistPaymentReviewsComponent;
   @ViewChild(BankAttentionComponent) private bankAttention?: BankAttentionComponent;
-  @ViewChild(SpecialistPaymentReviewsComponent, { read: ElementRef }) private specialistReviewsElement?: ElementRef<HTMLElement>;
   @ViewChild('paymentJournal') private paymentJournal?: ElementRef<HTMLElement>;
   @ViewChild('contractorAuditDialog') private contractorAuditDialog?: ElementRef<HTMLElement>;
   @ViewChild('ownerApprovalDialog') private ownerApprovalDialog?: ElementRef<HTMLElement>;
@@ -175,6 +180,40 @@ export class TbankPaymentsComponent implements OnDestroy {
     }
   }
   readonly isBankPaymentInstructionSource = isBankPaymentRouteType;
+
+  /** The section on screen; it is kept in the address (`?tab=`), «Решить» being the default. */
+  readonly tab = signal<BankTabKey>(bankTabFromParam(this.route?.snapshot.queryParamMap.get('tab')));
+  /** «Решить» as last read: undefined while it loads, null when it could not be read. */
+  readonly attention = signal<BankAttention | null | undefined>(undefined);
+  readonly attentionCount = computed(() => this.attention()?.items?.length ?? 0);
+  readonly tabs = computed<BankTab[]>(() => [
+    { key: 'inbox', label: 'Решить', icon: 'task_alt', count: this.attentionCount() },
+    { key: 'payments', label: 'Платежи', icon: 'receipt_long' },
+    { key: 'totals', label: 'Итоги', icon: 'insights' },
+    { key: 'settings', label: 'Настройки', icon: 'tune' }
+  ]);
+  /**
+   * Manual payment checks the list of «Решить» shows. While it loads nothing is listed twice; when it could
+   * not be read every open check stays visible in the block below it.
+   */
+  readonly coveredReviews = computed<CoveredReviews>(() => {
+    const attention = this.attention();
+    if (attention === undefined) return 'all';
+    if (attention === null) return null;
+    const covered = new Set<number>();
+    for (const item of [...(attention.items ?? []), ...(attention.autoConfirming ?? [])]) {
+      if (item.reviewId != null) covered.add(item.reviewId);
+    }
+    return covered;
+  });
+  /** The journal's own guards, handed to the cards of «Решить»: a card never offers what the journal refuses. */
+  readonly attentionGuards: BankAttentionGuards = {
+    canInspectOwnerApproval: link => this.canInspectOwnerApproval(link),
+    canConfirmContractorSource: link => this.canConfirmContractorSource(link),
+    canConfirmManual: link => this.canConfirmManual(link),
+    canCloseManualAsUnpaid: link => this.canCloseManualAsUnpaid(link),
+    review: reviewId => this.specialistOpenReviews().find(review => review.id === reviewId)
+  };
 
   readonly links = signal<AdminPaymentLinkResponse[]>([]);
   readonly specialistOpenReviews = signal<SpecialistPaymentReview[]>([]);
@@ -529,6 +568,10 @@ export class TbankPaymentsComponent implements OnDestroy {
   });
 
   constructor() {
+    this.tabParamRead = this.route?.queryParamMap.subscribe(params => {
+      const tab = bankTabFromParam(params.get('tab'));
+      if (tab !== this.tab()) this.tab.set(tab);
+    });
     this.load();
   }
 
@@ -540,6 +583,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.journalRead.cancel();
     this.recipientSummaryRead?.unsubscribe();
     this.ownerApprovalLookup?.unsubscribe();
+    this.tabParamRead?.unsubscribe();
     this.bootstrapLoading.set(false);
     this.journalLoading.set(false);
     this.loadingRecipientSummary.set(false);
@@ -582,7 +626,63 @@ export class TbankPaymentsComponent implements OnDestroy {
     });
   }
 
+  selectTab(tab: BankTabKey): void {
+    if (tab === this.tab()) return;
+    this.tab.set(tab);
+    void this.router?.navigate([], {
+      relativeTo: this.route ?? undefined,
+      queryParams: { tab: tab === 'inbox' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+  }
+
+  onAttentionLoaded(attention: BankAttention | null): void {
+    this.attention.set(attention);
+  }
+
+  /** A button of a «Решить» card: opens the very window (or runs the very action) the journal row has. */
+  onAttentionAction(event: BankAttentionActionEvent): void {
+    const { item, key, trigger } = event;
+    const link = item.link ?? null;
+    const origin = trigger ? { currentTarget: trigger } as unknown as Event : undefined;
+    switch (key) {
+      case 'journal':
+        if (item.orderId) this.showOrderInJournal(item.orderId);
+        return;
+      case 'ownerApproval':
+        if (link) this.inspectOwnerApproval(link, origin);
+        return;
+      case 'contractorAudit':
+        if (link) this.confirmContractorSource(link, origin);
+        return;
+      case 'confirmManual':
+        if (link) this.confirmManual(link);
+        return;
+      case 'closeUnpaid':
+        if (link) this.closeManualAsUnpaid(link);
+        return;
+      default: {
+        const review = item.reviewId == null ? undefined : this.attentionGuards.review(item.reviewId);
+        const reviews = this.specialistReviews;
+        if (!review || !reviews) return;
+        if (key === 'reviewReceived') reviews.open(review, 'received', bankAttentionHeadline(item), trigger);
+        else if (key === 'reviewAbsent') reviews.open(review, 'absent', bankAttentionHeadline(item), trigger);
+        else if (key === 'reviewReconcile') reviews.reconcile(review);
+        else if (key === 'reviewRetry') reviews.retry(review);
+      }
+    }
+  }
+
+  /** «Ручные платежи на сверку» → their rows in the journal. */
+  showManualInJournal(): void {
+    if (this.paymentSource() !== 'LIVE') this.setPaymentSource('LIVE');
+    this.setStatusFilter('manual');
+    this.openJournalTab();
+  }
+
   onSpecialistPaymentChanged(): void {
+    this.refreshAttention();
     this.loadPaymentLinks();
     this.loadProfilesOnly(true);
     this.loadRecipientMonthlySummary();
@@ -758,11 +858,20 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.dateFrom.set('');
     this.dateTo.set('');
     this.setSearch(String(orderId));
-    queueMicrotask(() => this.paymentJournal?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    this.openJournalTab();
   }
 
-  showSpecialistReviews(): void {
-    this.specialistReviewsElement?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /** Shows «Платежи» and its journal; the scroll waits until the hidden panel is laid out. */
+  private openJournalTab(): void {
+    this.selectTab('payments');
+    setTimeout(() => {
+      if (!this.destroyed) this.paymentJournal?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  /** After an action the list of «Решить» is read again: the card that was acted on leaves it. */
+  private refreshAttention(): void {
+    this.bankAttention?.load();
   }
 
   setSearch(value: string): void {
@@ -1162,6 +1271,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     if (notice.tone === 'success') this.toastService.success(notice.title, detail);
     else this.toastService.warning(notice.title, detail);
     this.specialistReviews?.load();
+    this.refreshAttention();
     if (result.result.status !== 'COMPLETED') {
       this.loadPaymentLinks();
       return;
@@ -1285,6 +1395,7 @@ export class TbankPaymentsComponent implements OnDestroy {
         this.mutatingId.set(null);
         if (result.orderId !== link.orderId || result.paymentLinkId !== link.id || result.status !== 'REVOKED') {
           this.ownerApprovalError.set('Ответ сервера не совпал с выбранным заказом или счётом. Обновите журнал.');
+          this.refreshAttention();
           this.loadPaymentLinks();
           return;
         }
@@ -1293,6 +1404,7 @@ export class TbankPaymentsComponent implements OnDestroy {
           'Запрос владельцу отозван',
           `Старое подтверждение больше не действует. По заказу №${link.orderId} выберите фактического получателя через «Оплачено».`
         );
+        this.refreshAttention();
         this.loadPaymentLinks();
       },
       error: err => {
@@ -1300,6 +1412,7 @@ export class TbankPaymentsComponent implements OnDestroy {
         this.ownerApprovalError.set(apiErrorDetail(err, 'Не удалось отозвать запрос владельцу'));
         if (err?.status === 409) {
           this.ownerApproval.set(null);
+          this.refreshAttention();
           this.loadPaymentLinks();
         }
       }
@@ -2445,6 +2558,7 @@ export class TbankPaymentsComponent implements OnDestroy {
 
   private replaceLink(updated: AdminPaymentLinkResponse): void {
     this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
+    this.refreshAttention();
   }
 
   private updateProfilePolicyDraft(profileId: number, patch: Partial<ProfilePolicyDraft>): void {

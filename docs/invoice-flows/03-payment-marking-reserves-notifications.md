@@ -55,7 +55,20 @@
   - остановленные и оспоренные проверки ручной оплаты;
   - платежи `NEEDS_RECONCILIATION`/`AMOUNT_MISMATCH`;
   - сообщения клиента об оплате старше суток.
-- Сайт: блок вверху раздела. Приложение: свёрнутая строка над журналом. «Показать в журнале» фильтрует журнал по заказу.
+- Каждая запись несёт `link` — строку журнала этого платежа (`AdminPaymentLinkResponse`), пока платёж в живой таблице. Без неё запись остаётся в списке, но ведёт только в журнал.
+- Отдельным списком `autoConfirming` (не входит в `items` и в счётчик): отмеченные ручные оплаты, которые подтвердятся сами (`PENDING_DELIVERY`/`WAITING`/`SETTLING`/`ADMIN_SETTLING`), ближайший срок первым, с `deadlineAt`. `detail` у них заполнен только при замечании (ошибка уведомления, отметка не завершена).
+- Приложение: свёрнутая строка над журналом; «Показать в журнале» фильтрует журнал по заказу.
+
+**Сайт: раздел «Банк» из четырёх вкладок (30.11.2026).**
+- Вкладка хранится в адресе (`?tab=payments|totals|settings`), по умолчанию «Решить». Панели не удаляются при переключении (`[hidden]`), поэтому фильтры, формы и защиты журнала работают как раньше (`FE/features/admin/tbank-payments/bank-tabs.component.ts`).
+- **«Решить»** — список `attention` с кнопками действий прямо в карточке (`bank-attention.component.*`). Кнопки не имеют своей логики оплаты:
+  - набор кнопок считает `bankAttentionActions` (`bank-attention-actions.ts`) по тем же защитам, что и строка журнала (`canConfirmManual`, `canConfirmContractorSource`, `canCloseManualAsUnpaid`, `canInspectOwnerApproval`);
+  - нажатие открывает то же окно или действие, что и в журнале (`TbankPaymentsComponent.onAttentionAction`);
+  - для проверки ручной оплаты кнопки «Деньги поступили» / «Платежа нет» открывают окно сверки (`specialist-payment-reviews.component.*`), правила формы прежние;
+  - после любого действия список читается заново.
+- Проверка ручной оплаты, которой нет в ответе `attention` (или весь ответ не прочитан), остаётся видна блоком «Ручные оплаты на контроле» под списком — открытая проверка не может пропасть со страницы.
+- **«Платежи»** — фильтры и журнал. **«Итоги»** — плитки и сводка по получателям за месяц. **«Настройки»** — пульт запуска, маршрутизация, задания, профили, «Исправить ручное поступление» (раньше были в правой колонке).
+- Счётчики «Ручные платежи на сверку» и «Ручные чеки на контроле» стоят в «Платежах» над журналом: они описывают журнал, а не дела. Чеки в «Решить» по одному не выводятся (неотмеченных больше тысячи).
 
 **Счётчики журнала.**
 - Сводка (`AdminPaymentLinkSummaryResponse`) содержит `active`, `created`, `manual`, `failed` по тем же правилам, что и списки фильтров.
@@ -376,7 +389,7 @@
 
 - Таблица `manual_receipt_corrections`: одна строка на исходное поступление (`original_id` — первичный ключ), `replacement_id`, `action`, `actor`, `reason`: `MIG/V1_10_394__manual_receipt_corrections.sql:1-12`.
 - Кто: только ADMIN — контроллер и сервис: `ManualReceiptCorrectionController.java:13-14`, `ManualReceiptCorrections.java:22`.
-- Где в интерфейсе: сайт, страница «Платежи, возвраты и чеки» (`admin/bank-payments`, ADMIN/OWNER), блок «Исправить ручное поступление» виден только ADMIN: `FE/app.routes.ts:370-378`, `FE/features/admin/tbank-payments/tbank-payments.component.html:5,118`, `FE/features/admin/tbank-payments/manual-receipt-correction.component.html:1-3`. В `mobile/src` вызовов `manual-receipts` нет.
+- Где в интерфейсе: сайт, страница «Платежи, возвраты и чеки» (`admin/bank-payments`, ADMIN/OWNER), вкладка «Настройки» (`?tab=settings`), блок «Исправить ручное поступление» виден только ADMIN: `FE/app.routes.ts`, `FE/features/admin/tbank-payments/tbank-payments.component.html` (панель `bank-panel-settings`), `FE/features/admin/tbank-payments/manual-receipt-correction.component.html:1-3`. В `mobile/src` вызовов `manual-receipts` нет.
 - API: `GET /api/admin/payments/manual-receipts?target=&invoice=`, `GET …/recipients`, `POST …/{id}/correction`: `ManualReceiptCorrectionController.java:18-29`.
 
 | Действие | Что делает | Где |

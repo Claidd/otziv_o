@@ -105,9 +105,13 @@ export interface CloseManualPaymentUnpaidRequest {
   note: string;
 }
 
-export type BankAttentionKind = 'OWNER_APPROVAL' | 'SPECIALIST_REVIEW' | 'LINK_RECONCILIATION' | 'CLIENT_REPORTED';
+export type BankAttentionKind =
+  | 'OWNER_APPROVAL' | 'SPECIALIST_REVIEW' | 'LINK_RECONCILIATION' | 'CLIENT_REPORTED' | 'AUTO_CONFIRMING';
 
-/** «Банк → Требует решения»: one waiting payment matter. */
+/**
+ * «Банк → Решить»: one payment matter. `link` is the live journal row of the payment (absent when it left the
+ * live table), so the card shows the recipient and opens the same action windows as the journal.
+ */
 export interface BankAttentionItem {
   kind: BankAttentionKind;
   title: string;
@@ -120,12 +124,16 @@ export interface BankAttentionItem {
   reviewId: number | null;
   amountKopecks: number | null;
   since: string | null;
+  deadlineAt?: string | null;
+  link?: AdminPaymentLinkResponse | null;
 }
 
 export interface BankAttention {
   items: BankAttentionItem[];
   truncated: boolean;
   checkedAt: string;
+  /** Marked manual payments that confirm themselves at `deadlineAt`: information, never a decision. */
+  autoConfirming?: BankAttentionItem[] | null;
 }
 
 export interface OwnerManualCardApproval {

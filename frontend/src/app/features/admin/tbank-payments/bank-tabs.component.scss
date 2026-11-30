@@ -1,0 +1,120 @@
+@use '../../../shared/plain-modal' as plain;
+
+:host {
+  @include plain.tokens;
+  display: block;
+  min-width: 0;
+}
+
+:host-context(body.otziv-dark-theme) {
+  @include plain.dark-tokens;
+}
+
+.bank-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  border: 1px solid var(--otziv-surface-border-neutral);
+  border-radius: 16px;
+  padding: 0.35rem;
+  background: var(--otziv-white, var(--plain-surface));
+  box-shadow: var(--otziv-shadow);
+}
+
+// The site styles every button inside the admin layout (`.admin-layout button:not(...)`); the selectors
+// below repeat their class and name the container so these rules outweigh that baseline.
+.bank-tabs .bank-tab.bank-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.35rem 0.6rem;
+  color: var(--plain-muted);
+  background: transparent;
+  font-family: var(--otziv-font-family);
+  font-size: 0.9rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+
+  .material-icons-sharp {
+    flex: none;
+    color: var(--otziv-action);
+    font-size: 1.2rem;
+  }
+
+  &:not(.active):hover {
+    border-color: var(--otziv-action-border);
+    color: var(--otziv-action);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--otziv-action);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    color: #ffffff;
+    background: var(--otziv-action-fill);
+    box-shadow: 0 6px 16px var(--plain-brand-shadow);
+
+    .material-icons-sharp {
+      color: inherit;
+    }
+  }
+}
+
+.bank-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-tab-count {
+  display: inline-grid;
+  flex: none;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 0.35rem;
+  color: var(--plain-danger);
+  background: var(--plain-danger-soft);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.bank-tabs .bank-tab.bank-tab.active .bank-tab-count {
+  color: var(--otziv-action);
+  background: #ffffff;
+}
+
+@media (max-width: 620px) {
+  .bank-tabs {
+    border-radius: 14px;
+    padding: 0.25rem;
+  }
+
+  .bank-tabs .bank-tab.bank-tab {
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 3.2rem;
+    padding: 0.3rem 0.15rem;
+    font-size: 0.72rem;
+  }
+
+  .bank-tab-count {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.3rem;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    font-size: 0.68rem;
+  }
+}

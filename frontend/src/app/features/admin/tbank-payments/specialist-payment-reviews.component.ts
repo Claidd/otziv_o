@@ -1,4 +1,7 @@
-import { Component, EventEmitter, OnDestroy, Output, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, computed, inject, signal
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { manualPaymentReviewPresentation } from '@otziv/client-common/billing-payments';
 import { Subscription } from 'rxjs';
@@ -7,19 +10,57 @@ import {
   type SpecialistPaymentReview
 } from '../../../core/payments.api';
 import { apiErrorDetail } from '../../../shared/api-error-message';
+import {
+  formatBankMoment,
+  formatBankMoney,
+  reviewCanMarkAbsent,
+  reviewCanReconcile,
+  reviewCanRetry,
+  reviewCanVerify
+} from './bank-attention-actions';
 
-type ReviewAction = 'received' | 'absent';
+export type ReviewAction = 'received' | 'absent';
 
+/** Which checks the list of «Решить» already shows: every one while it loads, none when it failed. */
+export type CoveredReviews = ReadonlySet<number> | 'all' | null;
+
+/**
+ * Manual payment checks: the reconciliation window («Деньги поступили» / «Платежа нет») and the actions on a
+ * check. The cards of «Решить» open the window; this component lists only the checks that list does not show,
+ * so no open check is ever left without a place on the page.
+ */
 @Component({
   selector: 'app-specialist-payment-reviews',
   imports: [FormsModule],
   templateUrl: './specialist-payment-reviews.component.html',
-  styleUrl: './specialist-payment-reviews.component.scss'
+  styleUrls: ['./specialist-payment-reviews.component.scss', './specialist-review-dialog.scss']
 })
 export class SpecialistPaymentReviewsComponent implements OnDestroy {
   private readonly api = inject(PaymentsApi);
+  private readonly domDocument = inject(DOCUMENT);
   private read?: Subscription;
   private destroyed = false;
+  private trigger: HTMLElement | null = null;
+  private readonly coveredReviews = signal<CoveredReviews>(null);
+
+  private dialog?: ElementRef<HTMLElement>;
+
+  /** The window appears a render after `open`: its first field takes the focus as soon as it exists. */
+  @ViewChild('reviewDialog')
+  set dialogElement(element: ElementRef<HTMLElement> | undefined) {
+    this.dialog = element;
+    if (!element) return;
+    queueMicrotask(() => {
+      const dialog = element.nativeElement;
+      if (this.editing() && dialog.isConnected) {
+        (dialog.querySelector<HTMLElement>('input[type="text"], textarea') ?? dialog).focus();
+      }
+    });
+  }
+
+  @Input() set covered(value: CoveredReviews) {
+    this.coveredReviews.set(value);
+  }
 
   readonly reviews = signal<SpecialistPaymentReview[]>([]);
   @Output() readonly reviewsChanged = new EventEmitter<SpecialistPaymentReview[]>();
@@ -28,10 +69,22 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   readonly error = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
   readonly editing = signal<{ id: number; action: ReviewAction } | null>(null);
+  /** Whose payment the window is about, as the card that opened it names it. */
+  readonly editingLabel = signal('');
   readonly amount = signal('');
   readonly note = signal('');
   readonly statementChecked = signal(false);
   readonly formError = signal<string | null>(null);
+
+  readonly visible = computed(() => {
+    const covered = this.coveredReviews();
+    if (covered === 'all') return [];
+    return covered ? this.reviews().filter(review => !covered.has(review.id)) : this.reviews();
+  });
+  readonly editingReview = computed(() => {
+    const editing = this.editing();
+    return editing ? this.reviews().find(review => review.id === editing.id) ?? null : null;
+  });
 
   constructor() { this.load(); }
 
@@ -63,27 +116,37 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   canRetry(review: SpecialistPaymentReview): boolean {
-    return review.retryNotificationAllowed === true;
+    return reviewCanRetry(review);
   }
 
   canVerify(review: SpecialistPaymentReview): boolean {
-    return ['WAITING', 'DISPUTED', 'NEEDS_ATTENTION'].includes(review.status);
+    return reviewCanVerify(review);
   }
 
   canMarkAbsent(review: SpecialistPaymentReview): boolean {
-    return ['PENDING_DELIVERY', 'WAITING', 'DISPUTED', 'NEEDS_ATTENTION'].includes(review.status);
+    return reviewCanMarkAbsent(review);
+  }
+
+  canReconcile(review: SpecialistPaymentReview): boolean {
+    return reviewCanReconcile(review);
   }
 
   formatMoney(kopecks: number): string {
-    return `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(kopecks / 100)} ₽`;
+    return formatBankMoney(kopecks);
   }
 
-  formatDate(value: string | null): string {
-    return value ? value.replace('T', ' ').slice(0, 16) : 'нет';
+  formatDate(value: string | null | undefined): string {
+    return value ? formatBankMoment(value) : 'нет';
   }
 
-  open(review: SpecialistPaymentReview, action: ReviewAction): void {
+  /** Opens the reconciliation window for a check; `label` names the payment, `trigger` gets the focus back. */
+  open(review: SpecialistPaymentReview, action: ReviewAction, label = '', trigger: HTMLElement | null = null): void {
+    if (this.busyId() !== null) return;
+    if (action === 'received' ? !reviewCanVerify(review) : !reviewCanMarkAbsent(review)) return;
+    const active = this.domDocument.activeElement as HTMLElement | null;
+    this.trigger = trigger ?? (active && active !== this.domDocument.body && typeof active.focus === 'function' ? active : null);
     this.editing.set({ id: review.id, action });
+    this.editingLabel.set(label.trim());
     this.amount.set('');
     this.note.set('');
     this.statementChecked.set(false);
@@ -91,9 +154,46 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   close(): void {
-    if (this.busyId() !== null) return;
+    if (this.busyId() !== null || !this.editing()) return;
     this.editing.set(null);
     this.formError.set(null);
+    const trigger = this.trigger;
+    this.trigger = null;
+    queueMicrotask(() => { if (trigger?.isConnected) trigger.focus(); });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDialogKeydown(event: KeyboardEvent): void {
+    if (!this.editing()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const dialog = this.dialog?.nativeElement;
+    if (!dialog) return;
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    if (!focusable.length) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = this.domDocument.activeElement as HTMLElement | null;
+    if (!active || !focusable.includes(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   submit(review: SpecialistPaymentReview): void {
@@ -134,7 +234,7 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   reconcile(review: SpecialistPaymentReview): void {
-    if (this.busyId() !== null) return;
+    if (!this.canReconcile(review) || this.busyId() !== null) return;
     this.run(review.id, this.api.reconcileSpecialistPaymentReview(review.id));
   }
 
@@ -144,7 +244,7 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
     request.subscribe({
       next: () => {
         this.busyId.set(null);
-        if (closeForm) this.editing.set(null);
+        if (closeForm) this.close();
         this.paymentChanged.emit();
         this.load();
       },

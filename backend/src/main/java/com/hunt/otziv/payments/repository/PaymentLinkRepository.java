@@ -758,6 +758,13 @@ public interface PaymentLinkRepository extends JpaRepository<PaymentLink, Long> 
             Pageable page
     );
 
+    /** Live payment rows behind owner requests and stopped checks of «Требует решения», with their orders. */
+    @Query("""
+        SELECT link FROM PaymentLink link LEFT JOIN FETCH link.order
+        WHERE link.id IN :ids
+    """)
+    List<PaymentLink> findAttentionLinksByIdIn(@Param("ids") Collection<Long> ids);
+
     /** Past-due links nobody started paying: candidates only, the expiry re-checks each one under its locks. */
     @Query("""
         SELECT link.id FROM PaymentLink link

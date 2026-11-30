@@ -67,6 +67,48 @@ table {
   box-shadow: none;
 }
 
+// The four sections of the page. One panel is on screen at a time; the others stay in the document, hidden,
+// so their state (filters, forms, loaded data) survives switching.
+.bank-head-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.bank-refresh {
+  min-height: 2.75rem;
+}
+
+.bank-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  min-width: 0;
+  margin-top: 0.85rem;
+}
+
+.bank-panel[hidden] {
+  display: none;
+}
+
+.bank-panel > .analytics-section,
+.bank-panel > .analytics-toolbar,
+.bank-panel > .tbank-side {
+  margin-top: 0;
+}
+
+// The settings used to live in the narrow side column; in their own section the cards flow in columns.
+.bank-panel > .tbank-side {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+
+.manual-alert-panel .section-title > .quiet-action {
+  margin-left: auto;
+}
+
 .toolbar-heading {
   display: grid;
   gap: 0.12rem;
@@ -2551,5 +2593,28 @@ button:disabled,
   .contractor-audit-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+// On a phone the summary rows are cards; the desktop table width must not stretch them past the screen.
+@media (max-width: 860px) {
+  .recipient-summary-table table {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .bank-head-row {
+    gap: 0.4rem;
+  }
+
+  .bank-refresh {
+    width: 2.9rem;
+    min-height: 3.2rem;
+    padding: 0;
+  }
+
+  .bank-refresh-text {
+    display: none;
   }
 }

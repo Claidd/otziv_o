@@ -15476,6 +15476,14 @@
               "type" : "null"
             } ]
           },
+          "deadlineAt" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "x-date-time-kind" : "local"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "detail" : {
             "anyOf" : [ {
               "type" : "string"
@@ -15486,6 +15494,13 @@
           "kind" : {
             "anyOf" : [ {
               "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "link" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AdminPaymentLinkResponseOutput"
             }, {
               "type" : "null"
             } ]
@@ -15534,13 +15549,23 @@
             } ]
           }
         },
-        "required" : [ "amountKopecks", "approvalId", "companyTitle", "detail", "kind", "orderId", "orderStatus", "paymentLinkId", "reviewId", "since", "title" ],
+        "required" : [ "amountKopecks", "approvalId", "companyTitle", "deadlineAt", "detail", "kind", "link", "orderId", "orderStatus", "paymentLinkId", "reviewId", "since", "title" ],
         "additionalProperties" : true
       },
       "BankAttentionResponseOutput" : {
         "x-java-type" : "com.hunt.otziv.payments.dto.BankAttentionResponse",
         "type" : "object",
         "properties" : {
+          "autoConfirming" : {
+            "anyOf" : [ {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/BankAttentionItemResponseOutput"
+              }
+            }, {
+              "type" : "null"
+            } ]
+          },
           "checkedAt" : {
             "anyOf" : [ {
               "type" : "string",
@@ -15563,7 +15588,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "checkedAt", "items", "truncated" ],
+        "required" : [ "autoConfirming", "checkedAt", "items", "truncated" ],
         "additionalProperties" : true
       },
       "ClientChatReconciliationResultOutput" : {
@@ -30046,10 +30071,10 @@
     "sha256" : "67d7ffca36b1326c8b28f195bdfb5125c0963d9f129dcb6357fe1436673a8a8f"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/BankAttentionItemResponse.java",
-    "sha256" : "ae5004f00ac34d20838262ddd86eb11e086e46643f05ae016ffe26ac192930b6"
+    "sha256" : "f3d246a001bdc78d17a91dde24975b1dca077894e696834a2660d706f9430452"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/BankAttentionResponse.java",
-    "sha256" : "d8fa8c02adad256cb56d8c4bd7af4504d7af40c2006416342bd724122ea3744a"
+    "sha256" : "7fb9053a992d7f4aef97222f6c0e52ee27076223a277d7b49906c14d23b0f7b8"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/CloseManualPaymentUnpaidRequest.java",
     "sha256" : "db74521c969161a1ba7a6b8a6978702133b0698175be84dc6f16973f92601516"

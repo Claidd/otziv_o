@@ -55,7 +55,7 @@ test('payment journal cancels a pending page when status changes and only displa
     }
     return route.fulfill({ json: journal(query.status === 'failed' ? 'Current failed filter' : 'Initial journal') });
   });
-  await page.goto('/admin/bank-payments');
+  await page.goto('/admin/bank-payments?tab=payments');
   const panel = page.locator('.payments-panel');
   await expect(panel.getByText('Initial journal', { exact: true })).toBeVisible();
   const abortedPage = page.waitForEvent('requestfailed', (request) => request.url().includes(journalPath) && new URL(request.url()).searchParams.get('page') === '1');
@@ -90,7 +90,7 @@ test('payment journal search cancels the bootstrap read before the debounce and 
     return route.fulfill({ json: journal('Current search result') });
   });
   const aborted = page.waitForEvent('requestfailed', (request) => request.url().includes(journalPath) && !new URL(request.url()).searchParams.has('search'));
-  await page.goto('/admin/bank-payments');
+  await page.goto('/admin/bank-payments?tab=payments');
   await expect.poll(() => queries.length).toBe(1);
   await page.getByLabel('Поиск платежей', { exact: true }).fill('current query');
   await aborted;
@@ -114,7 +114,7 @@ test(`late manual task A save ${outcome} preserves the newly selected B editor a
       ? route.fulfill({ json: { ...first, ...body, generation: first.generation + 1 } })
       : route.fulfill({ status: 503, json: { message: 'Old task save failed' } });
   });
-  await page.goto('/admin/bank-payments');
+  await page.goto('/admin/bank-payments?tab=settings');
   const cardA = page.locator('.manual-task-admin-card').filter({ has: page.getByText(first.manualRecipientName, { exact: true }) });
   const cardB = page.locator('.manual-task-admin-card').filter({ has: page.getByText(second.manualRecipientName, { exact: true }) });
   await cardA.getByRole('button', { name: 'Ред.', exact: true }).click();
