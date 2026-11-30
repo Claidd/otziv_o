@@ -60,7 +60,7 @@ function journal(items) {
   return { ...responses.AdminPaymentLinksPageResponseOutput, page: 0, size: 25, totalPages: 1, totalElements: items.length,
     source: 'LIVE', items, summary: { ...responses.AdminPaymentLinkSummaryResponseOutput, totalElements: items.length,
       // An unmarked receipt count from the server must not bring the old «Ручные чеки на контроле» block back.
-      manualPending: 0, receiptPending: 12, receiptOverdue: 9 } };
+      manualPending: 3, receiptPending: 12, receiptOverdue: 9 } };
 }
 
 test.beforeEach(({ fixture }) => {
@@ -137,6 +137,12 @@ test('the journal tells what is known about each receipt and has no manual recei
   await expect(lineOf('Фикстура Квадраты')).toHaveCount(0);
 
   await expect(panel).not.toContainText(/Чек ожидает|Чек отмечен|Ручные чеки на контроле|ожидает отметки/);
+  // Transfers the client has not paid yet are named for what they are; nothing in them waits for a reconciliation.
+  const awaited = panel.locator('.manual-alert-panel');
+  await expect(awaited).toHaveCount(1);
+  await expect(awaited).toContainText('Переводы на карту ещё не оплачены: 3');
+  await expect(awaited).toContainText('Решать здесь нечего');
+  await expect(panel).not.toContainText(/на сверку|ожидает подтверждения менеджером/);
   await expect(panel.getByRole('button', { name: /^(Чек|Без чека)$/ })).toHaveCount(0);
   // On a wide screen nothing may leave its column: a long status wraps, an action button fits, the filter chips
   // do not run into each other.

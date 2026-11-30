@@ -349,7 +349,9 @@ class PaymentLinkArchiveRepositoryContractTest {
         ));
         assertFalse(sql.contains("manual_card_payment_completed:"));
         assertTrue(sql.contains("COALESCE(pl.status, '') NOT IN"));
-        assertTrue(sql.contains("receipt_status"));
+        // The manual receipt mark is retired: the column is still copied to the archive, but no fence reads it.
+        assertFalse(sql.contains("COALESCE(pl.receipt_status"));
+        assertFalse(sql.contains("receipt_status, 'DONE'"));
         assertTrue(sql.contains("payment_success_notification_retry_eligible"));
     }
 

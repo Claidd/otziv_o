@@ -838,6 +838,10 @@ public class ManualCardPaymentWorkflow {
         } else if (!historicalPreCutoverManualCard && actualPaymentAttributionService.actualRecipientAccountingEnabled()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Режим учёта изменился после закрытия банковской сессии; повторите операцию с выбором получателя");
         }
+        // The client is told «оплата получена» exactly as after a transfer by issued card requisites: the order had
+        // a bank link, but the money came by transfer, and the confirmed evidence row is the payment the client made.
+        prepareSuccessNotificationRetry(manualEvidence);
+        paymentLinkRepository.save(manualEvidence);
         specialistReviewGuard.recordCredit(specialistReviewId, link.getId(), now);
         log.warn("Order paid by manual card transfer after bank-route reconciliation: orderId={}, linkId={}, actor={}", plan.orderId(), plan.linkId(), actor);
         return toAdminResponse(link);

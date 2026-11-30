@@ -67,16 +67,15 @@ public class ManualPaymentRecipientMonthlySummaryService {
         }
 
         RecipientAccumulator legacy = null;
+        List<ManualPaymentLegacyMonthlySourceProjection> linkRows = safeList(
+                paymentLinkRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(from, to));
         legacy = addLegacy(
                 legacy,
-                safeList(paymentLinkRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(
-                        from,
-                        to
-                )),
+                linkRows,
                 ContractorActualPaymentSourceKind.PAYMENT_LINK,
                 allSources,
                 recipients,
-                Map.of()
+                routeRecipients(linkRows)
         );
         List<ManualPaymentLegacyMonthlySourceProjection> invoiceRows = safeList(
                 commonInvoiceRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(from, to));
@@ -152,7 +151,8 @@ public class ManualPaymentRecipientMonthlySummaryService {
             allSources.add(source);
             RecipientDescriptor owner = paperInvoiceOwners.get(row.getSourceId());
             if (owner != null) {
-                // «Счёт и акт»: the bank credited the owner's account, so the recipient is known.
+                // The recipient is known without an actual-recipient row: «Счёт и акт» credited the owner's
+                // account, or the confirmed allocation of the link names who the money was counted to.
                 recipients.computeIfAbsent(owner.key(), ignored -> new RecipientAccumulator(owner))
                         .add(source, amountKopecks, row.getEffectiveAt());
                 continue;
@@ -190,6 +190,75 @@ public class ManualPaymentRecipientMonthlySummaryService {
             }
         }
         return owners;
+    }
+
+    /**
+     * Recipients of transfers that have no actual-recipient row but whose money the ledger did confirm to one
+     * recipient: the confirmed LIVE allocation of the link names the owner or a profile. Such transfers were closed
+     * by a change of the order status before the recipient was asked for (14–21.10.2026), and stood in the summary
+     * as «получатель не указан». A link is taken only when exactly one allocation confirmed exactly the amount the
+     * summary counts for it; anything else stays unknown.
+     */
+    private Map<Long, RecipientDescriptor> routeRecipients(List<ManualPaymentLegacyMonthlySourceProjection> rows) {
+        Map<Long, Long> amountByLink = new LinkedHashMap<>();
+        for (ManualPaymentLegacyMonthlySourceProjection row : rows) {
+            if (row != null && row.getSourceId() != null && row.getAmountKopecks() != null && row.getAmountKopecks() > 0) {
+                amountByLink.merge(row.getSourceId(), row.getAmountKopecks(), Math::addExact);
+            }
+        }
+        if (amountByLink.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, RecipientDescriptor> known = new LinkedHashMap<>();
+        Set<Long> ambiguous = new HashSet<>();
+        // Rows are [link id, recipient type, profile id or null, recipient name or null, confirmed kopecks].
+        for (Object[] row : safeList(
+                paymentLinkRepository.findConfirmedRouteRecipientsForMonthlyRecipientSummary(amountByLink.keySet()))) {
+            if (row == null || row.length < 5 || !(row[0] instanceof Number linkNumber)) {
+                continue;
+            }
+            Long linkId = linkNumber.longValue();
+            RecipientDescriptor recipient = routeRecipient(
+                    row[1] == null ? null : row[1].toString(),
+                    row[2] instanceof Number profile ? profile.longValue() : null,
+                    row[3] == null ? null : row[3].toString());
+            Long expected = amountByLink.get(linkId);
+            boolean exact = row[4] instanceof Number confirmed && expected != null && confirmed.longValue() == expected;
+            if (recipient == null || !exact || known.containsKey(linkId)) {
+                // Two confirmed allocations, another amount or an unreadable recipient: not ours to decide.
+                ambiguous.add(linkId);
+                continue;
+            }
+            known.put(linkId, recipient);
+        }
+        known.keySet().removeAll(ambiguous);
+        return known;
+    }
+
+    private RecipientDescriptor routeRecipient(String recipientType, Long profileId, String nameSnapshot) {
+        final ContractorRecipientType type;
+        try {
+            type = recipientType == null ? null : ContractorRecipientType.valueOf(recipientType.trim());
+        } catch (IllegalArgumentException unknownType) {
+            return null;
+        }
+        if (type == ContractorRecipientType.OWNER) {
+            return new RecipientDescriptor(
+                    "OWNER", "Владелец", ContractorCashDestinationKind.OWNER, ContractorRecipientType.OWNER,
+                    null, null, null, null, true
+            );
+        }
+        if ((type == ContractorRecipientType.SPECIALIST || type == ContractorRecipientType.MANAGER) && profileId != null) {
+            String label = normalize(nameSnapshot);
+            if (label.isBlank()) {
+                label = recipientTypeLabel(type) + " · профиль №" + profileId;
+            }
+            return new RecipientDescriptor(
+                    "PROFILE:" + profileId, label, ContractorCashDestinationKind.CONTRACTOR_PROFILE, type,
+                    profileId, null, null, null, true
+            );
+        }
+        return null;
     }
 
     private RecipientDescriptor descriptor(ContractorActualPaymentAttribution row) {

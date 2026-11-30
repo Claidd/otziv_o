@@ -194,6 +194,128 @@ class ManualPaymentRecipientMonthlySummaryServiceTest {
         assertFalse(unknown.attributionKnown());
     }
 
+    private void noAttributionsAndNoInvoices() {
+        when(attributionRepository
+                .findAllByEffectiveAtGreaterThanEqualAndEffectiveAtLessThanOrderByEffectiveAtAscIdAsc(
+                        any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of());
+        when(commonInvoiceRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(
+                any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
+    }
+
+    private void legacyLinks(ManualPaymentLegacyMonthlySourceProjection... rows) {
+        when(paymentLinkRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(
+                any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of(rows));
+    }
+
+    /** A transfer closed by a change of the order status has no actual-recipient row, but the ledger knows whose it is. */
+    @Test
+    void aTransferWithoutARecipientRowIsCountedToWhomTheLedgerConfirmedIt() {
+        LocalDateTime paid = LocalDateTime.of(2026, 10, 17, 21, 14);
+        ContractorActualPaymentAttribution owner = mock(ContractorActualPaymentAttribution.class);
+        when(owner.getSourceKind()).thenReturn(ContractorActualPaymentSourceKind.PAYMENT_LINK);
+        when(owner.getSourceId()).thenReturn(10L);
+        when(owner.getActualCashDestinationKind()).thenReturn(ContractorCashDestinationKind.OWNER);
+        when(owner.getAmountKopecks()).thenReturn(500_000L);
+        when(owner.getEffectiveAt()).thenReturn(paid.minusDays(3));
+        when(attributionRepository
+                .findAllByEffectiveAtGreaterThanEqualAndEffectiveAtLessThanOrderByEffectiveAtAscIdAsc(
+                        any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(owner));
+        when(commonInvoiceRepository.findLegacyManualConfirmedForMonthlyRecipientSummary(
+                any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
+        legacyLinks(legacy(31L, 220_000L, paid), legacy(8327L, 140_000L, paid.plusHours(1)), legacy(33L, 90_000L, paid));
+        when(paymentLinkRepository.findConfirmedRouteRecipientsForMonthlyRecipientSummary(Set.of(31L, 8327L, 33L)))
+                .thenReturn(List.of(
+                        new Object[] {31L, "OWNER", null, null, 220_000L},
+                        new Object[] {8327L, "MANAGER", 32L, " Менеджер Лика ", 140_000L},
+                        new Object[] {33L, "SPECIALIST", 7L, null, 90_000L}));
+
+        var result = service.summary("2026-10");
+
+        assertEquals(3, result.totalRecipients());
+        assertEquals(4, result.totalPayments());
+        assertEquals(950_000L, result.totalAmountKopecks());
+        // The owner's own row and the transfer the ledger confirmed to the owner are one line.
+        ManualPaymentRecipientMonthlySummaryItem ownerItem = item(result.items(), "OWNER");
+        assertEquals(720_000L, ownerItem.amountKopecks());
+        assertEquals(2L, ownerItem.paymentCount());
+        assertTrue(ownerItem.attributionKnown());
+        assertEquals(ContractorCashDestinationKind.OWNER, ownerItem.accountingDestinationKind());
+        ManualPaymentRecipientMonthlySummaryItem manager = item(result.items(), "PROFILE:32");
+        assertEquals("Менеджер Лика", manager.accountingRecipientLabel());
+        assertEquals(ContractorRecipientType.MANAGER, manager.accountingRecipientType());
+        assertEquals(ContractorCashDestinationKind.CONTRACTOR_PROFILE, manager.accountingDestinationKind());
+        assertEquals(32L, manager.accountingRecipientProfileId());
+        assertEquals(140_000L, manager.amountKopecks());
+        assertTrue(manager.attributionKnown());
+        assertEquals("Специалист · профиль №7", item(result.items(), "PROFILE:7").accountingRecipientLabel());
+        assertTrue(result.items().stream().noneMatch(item ->
+                ManualPaymentRecipientMonthlySummaryService.LEGACY_UNKNOWN_KEY.equals(item.accountingRecipientKey())));
+    }
+
+    @Test
+    void anAmbiguousDifferentlySizedOrUnreadableAllocationLeavesTheTransferUnknown() {
+        noAttributionsAndNoInvoices();
+        LocalDateTime paid = LocalDateTime.of(2026, 10, 18, 12, 0);
+        legacyLinks(legacy(41L, 100_000L, paid), legacy(42L, 100_000L, paid), legacy(43L, 100_000L, paid),
+                legacy(44L, 100_000L, paid), legacy(45L, 100_000L, paid), legacy(46L, 100_000L, paid));
+        when(paymentLinkRepository.findConfirmedRouteRecipientsForMonthlyRecipientSummary(
+                Set.of(41L, 42L, 43L, 44L, 45L, 46L)))
+                .thenReturn(java.util.Arrays.asList(
+                        // Two confirmed allocations of one link.
+                        new Object[] {41L, "OWNER", null, null, 100_000L},
+                        new Object[] {41L, "MANAGER", 32L, "Менеджер", 100_000L},
+                        // The ledger confirmed another amount than the summary counts.
+                        new Object[] {42L, "OWNER", null, null, 60_000L},
+                        // A recipient kind this code does not know, and a profile kind without a profile.
+                        new Object[] {43L, "EXTERNAL_TASK", null, null, 100_000L},
+                        new Object[] {44L, "SPECIALIST", null, "Специалист", 100_000L},
+                        // A broken row; link 46 has no allocation at all.
+                        new Object[] {45L, null, null, null, null},
+                        null,
+                        new Object[] {"not a number", "OWNER", null, null, 100_000L}));
+
+        var result = service.summary("2026-10");
+
+        assertEquals(1, result.totalRecipients());
+        ManualPaymentRecipientMonthlySummaryItem unknown = result.items().getFirst();
+        assertEquals(ManualPaymentRecipientMonthlySummaryService.LEGACY_UNKNOWN_KEY, unknown.accountingRecipientKey());
+        assertFalse(unknown.attributionKnown());
+        assertEquals(6L, unknown.paymentCount());
+        assertEquals(600_000L, unknown.amountKopecks());
+    }
+
+    @Test
+    void thePartsOfOneTransferAreMeasuredTogetherAgainstItsAllocation() {
+        noAttributionsAndNoInvoices();
+        LocalDateTime paid = LocalDateTime.of(2026, 10, 19, 9, 0);
+        legacyLinks(legacy(51L, 70_000L, paid), legacy(51L, 50_000L, paid.plusDays(1)));
+        when(paymentLinkRepository.findConfirmedRouteRecipientsForMonthlyRecipientSummary(Set.of(51L)))
+                .thenReturn(java.util.Collections.singletonList(new Object[] {51L, "OWNER", null, null, 120_000L}));
+
+        var result = service.summary("2026-10");
+
+        ManualPaymentRecipientMonthlySummaryItem ownerItem = item(result.items(), "OWNER");
+        assertEquals(1, result.totalRecipients());
+        assertEquals(120_000L, ownerItem.amountKopecks());
+        assertEquals(1L, ownerItem.paymentCount());
+        assertEquals(paid, ownerItem.firstConfirmedAt());
+        assertEquals(paid.plusDays(1), ownerItem.lastConfirmedAt());
+    }
+
+    @Test
+    void theLedgerIsNotAskedWhenNoTransferLacksARecipientRow() {
+        noAttributionsAndNoInvoices();
+        legacyLinks();
+
+        var result = service.summary("2026-10");
+
+        assertEquals(0, result.totalRecipients());
+        org.mockito.Mockito.verify(paymentLinkRepository, org.mockito.Mockito.never())
+                .findConfirmedRouteRecipientsForMonthlyRecipientSummary(any());
+    }
+
     private static ManualPaymentRecipientMonthlySummaryItem item(
             List<ManualPaymentRecipientMonthlySummaryItem> items,
             String key

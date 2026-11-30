@@ -243,6 +243,34 @@ class OrderArchiveDryRunRepositoryMySqlIntegrationTest {
         assertThat(eligibilityDrift).isTrue();
     }
 
+    /**
+     * Every card transfer carries receipt_status PENDING from its creation and nobody ever marked a receipt; until
+     * 30.11.2026 that alone kept the order of every card transfer out of the archive.
+     */
+    @Test
+    void anOrderPaidByCardTransferIsArchivedAlthoughItsReceiptWasNeverMarked() {
+        insertPaidOrder(1251L);
+        jdbc.update("""
+                INSERT INTO payment_links (
+                    id, order_id, status, receipt_status,
+                    payment_success_notification_retry_eligible
+                ) VALUES (1252, 1251, 'CONFIRMED', 'PENDING', 0), (1253, 1251, 'EXPIRED', 'PENDING', 0)
+                """);
+
+        assertThat(repository.countEligibleOrders(CUTOFF_DATE)).isEqualTo(1);
+        transaction.executeWithoutResult(status -> {
+            repository.prepareCandidateOrders(CUTOFF_DATE, 10);
+            assertThat(repository.lockPreparedCandidateOrders()).isEqualTo(1);
+        });
+
+        // The other fences are untouched: a client notice that still has to be retried keeps the order live.
+        jdbc.update("""
+                UPDATE payment_links SET payment_success_notification_retry_eligible = 1,
+                    payment_success_notified_at = NULL WHERE id = 1252
+                """);
+        assertThat(repository.countEligibleOrders(CUTOFF_DATE)).isZero();
+    }
+
     @Test
     void pendingPaymentReturnOutboxBlocksInitialCandidateSelectionUntilSucceeded() {
         insertPaidOrder(1201L);

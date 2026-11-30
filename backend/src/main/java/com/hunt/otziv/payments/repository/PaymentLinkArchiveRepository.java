@@ -99,6 +99,8 @@ public class PaymentLinkArchiveRepository {
     /**
      * A live payment link must remain authoritative while a provider operation,
      * delayed cancel observation, or retryable client notification is pending.
+     * The manual receipt mark (receipt_status) holds nothing since 30.11.2026: it was
+     * never kept, and it had kept every card transfer and its order out of the archive.
      */
     private static final String ARCHIVE_STATE_BLOCKER_SQL = """
             (
@@ -167,7 +169,6 @@ public class PaymentLinkArchiveRepository {
                           AND actual_attribution.source_id = pl.id
                     )
                 )
-                OR COALESCE(pl.receipt_status, 'DONE') = 'PENDING'
                 OR (
                     pl.status = 'CONFIRMED'
                     AND pl.payment_success_notified_at IS NULL
@@ -400,7 +401,6 @@ public class PaymentLinkArchiveRepository {
                 (
                     pl.status IN ('CONFIRMED', 'TEST_CONFIRMED')
                     AND COALESCE(pl.paid_at, pl.updated_at, pl.created_at) < :paidCutoff
-                    AND COALESCE(pl.receipt_status, 'DONE') <> 'PENDING'
                 )
                 OR (
                     pl.status IN (

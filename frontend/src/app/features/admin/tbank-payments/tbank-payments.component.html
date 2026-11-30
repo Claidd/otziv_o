@@ -139,12 +139,12 @@
     </section>
 
     @if (manualPendingCount()) {
-      <section class="analytics-section manual-alert-panel" aria-label="Ручные платежи на сверку">
+      <section class="analytics-section manual-alert-panel" aria-label="Переводы на карту ещё не оплачены">
         <div class="section-title compact-title">
-          <span class="material-icons-sharp">fact_check</span>
+          <span class="material-icons-sharp">hourglass_top</span>
           <div>
-            <h2>Ручные платежи на сверку</h2>
-            <p>{{ manualPendingCount() }} ожидает подтверждения менеджером или админом.</p>
+            <h2>Переводы на карту ещё не оплачены: {{ manualPendingCount() }}</h2>
+            <p>Реквизиты выданы, оплата не отмечена: клиент ещё не перевёл или менеджер не нажал «оплатили». Решать здесь нечего.</p>
           </div>
           <button type="button" class="quiet-action" (click)="showManualInJournal()">
             <span class="material-icons-sharp" aria-hidden="true">receipt_long</span>

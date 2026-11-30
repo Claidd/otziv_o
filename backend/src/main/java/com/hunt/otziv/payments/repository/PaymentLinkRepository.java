@@ -649,6 +649,25 @@ public interface PaymentLinkRepository extends JpaRepository<PaymentLink, Long> 
     );
 
     /**
+     * Whom the ledger confirmed the money of the given links to: one row per LIVE allocation that holds a
+     * confirmed, unreturned amount. Rows are [link id, recipient type, recipient profile id or null, recipient
+     * name snapshot or null, confirmed kopecks]. Read-only, for the monthly recipient summary.
+     */
+    @Query(value = """
+        SELECT allocation.source_id, allocation.recipient_type, allocation.recipient_profile_id,
+               allocation.recipient_name_snapshot, allocation.confirmed_kopecks
+        FROM contractor_payment_allocations allocation
+        WHERE allocation.source_type = 'PAYMENT_LINK'
+          AND allocation.source_id IN (:linkIds)
+          AND allocation.mode = 'LIVE'
+          AND allocation.status IN ('CONFIRMED', 'LATE_PAYMENT_AFTER_RELEASE')
+          AND allocation.confirmed_kopecks > 0
+          AND COALESCE(allocation.returned_kopecks, 0) = 0
+        ORDER BY allocation.source_id, allocation.id
+    """, nativeQuery = true)
+    List<Object[]> findConfirmedRouteRecipientsForMonthlyRecipientSummary(@Param("linkIds") Collection<Long> linkIds);
+
+    /**
      * Orders paid by «Счёт и акт» in the period, each with the owner who received the money: the
      * owner linked to the manager of the order. The bank credits such a payment to the owner's
      * account, so the link has no recipient row of its own. Archived links and orders are read too.
@@ -782,6 +801,44 @@ public interface PaymentLinkRepository extends JpaRepository<PaymentLink, Long> 
             @Param("statuses") Collection<PaymentLinkStatus> statuses,
             @Param("now") LocalDateTime now,
             Pageable page
+    );
+
+    /**
+     * Card transfer instructions still awaited on orders banned before the given moment: candidates only, the
+     * closing re-checks each one under its locks.
+     */
+    @Query("""
+        SELECT link.id FROM PaymentLink link
+        WHERE link.id > :afterId
+          AND link.status = com.hunt.otziv.payments.model.PaymentLinkStatus.WAITING_MANUAL_PAYMENT
+          AND link.paymentMethod IN :cardMethods
+          AND link.order.status.title = :bannedStatus
+          AND (link.order.statusChangedAt IS NULL OR link.order.statusChangedAt <= :bannedBefore)
+          AND link.paperBankDocumentId IS NULL
+          AND link.paperInvoiceIssuedAt IS NULL
+          AND link.manualReportedAt IS NULL
+          AND link.manualActualRecipientFrozenAt IS NULL
+        ORDER BY link.id
+    """)
+    List<Long> findAwaitedCardInstructionIdsOfBannedOrders(
+            @Param("afterId") long afterId,
+            @Param("cardMethods") Collection<PaymentMethod> cardMethods,
+            @Param("bannedStatus") String bannedStatus,
+            @Param("bannedBefore") LocalDateTime bannedBefore,
+            Pageable page
+    );
+
+    /** 1 when the order of the link has had the given status since before the given moment, otherwise 0. */
+    @Query("""
+        SELECT COUNT(link) FROM PaymentLink link
+        WHERE link.id = :linkId
+          AND link.order.status.title = :status
+          AND (link.order.statusChangedAt IS NULL OR link.order.statusChangedAt <= :since)
+    """)
+    long countLinkOfOrderInStatusSince(
+            @Param("linkId") Long linkId,
+            @Param("status") String status,
+            @Param("since") LocalDateTime since
     );
 
     @Query("""

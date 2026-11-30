@@ -673,7 +673,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     }
   }
 
-  /** «Ручные платежи на сверку» → their rows in the journal. */
+  /** «Переводы на карту ещё не оплачены» → their rows in the journal. */
   showManualInJournal(): void {
     if (this.paymentSource() !== 'LIVE') this.setPaymentSource('LIVE');
     this.setStatusFilter('manual');

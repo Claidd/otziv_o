@@ -30,6 +30,8 @@ public class OrderArchiveDryRunRepository {
             "archive_batch_id"
     );
 
+    // Mirrors PaymentLinkArchiveRepository.ARCHIVE_STATE_BLOCKER_SQL. The manual receipt mark (receipt_status)
+    // is not a fence since 30.11.2026: it was never kept and had kept every order paid by card transfer live.
     private static final String PAYMENT_LINK_ARCHIVE_BLOCKER_SQL = """
             (
                 pl.status = 'NEEDS_RECONCILIATION'
@@ -87,7 +89,6 @@ public class OrderArchiveDryRunRepository {
                     )
                 )
                 OR LOWER(TRIM(COALESCE(pl.last_error, ''))) LIKE 'manual_card_payment_pending:%'
-                OR COALESCE(pl.receipt_status, 'DONE') = 'PENDING'
                 OR (
                     pl.status = 'CONFIRMED'
                     AND pl.payment_success_notified_at IS NULL
