@@ -3,7 +3,7 @@ import { manualPaymentResultNotice } from '@otziv/client-common/billing-payments
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription, forkJoin, switchMap, tap } from 'rxjs';
+import { Subscription, forkJoin, of, switchMap, tap } from 'rxjs';
 import { LatestRouteRequest } from '../../../core/latest-route-request';
 import { PaymentsApi, type BankAttention } from '../../../core/payments.api';
 import type { OrderCardItem } from '../../../core/manager.api';
@@ -52,6 +52,7 @@ import {
   type ManagerManualCardPaymentCompleted
 } from '../../manager/manager-manual-card-payment-modal.component';
 import {
+  MANUAL_PAYMENT_TASKS_UI,
   manualPaymentRecipientLabel,
   manualPaymentRouteErrorCode,
   manualPaymentRouteErrorMessage
@@ -223,6 +224,8 @@ export class TbankPaymentsComponent implements OnDestroy {
   readonly managerProfiles = signal<ManagerPaymentProfileResponse[]>([]);
   readonly manualTasks = signal<ManualPaymentTaskResponse[]>([]);
   readonly visibleManualTasks = computed(() => manualPaymentTaskWorklist(this.manualTasks()));
+  /** Payment tasks are retired: their block in «Настройки» is hidden, see MANUAL_PAYMENT_TASKS_UI. */
+  readonly manualTasksUi = MANUAL_PAYMENT_TASKS_UI;
   readonly recipientSummaryMonth = signal(TbankPaymentsComponent.currentMonthInput());
   readonly recipientMonthlySummary = signal<ManualPaymentRecipientMonthlySummaryResponse | null>(null);
   readonly recipientSummaryError = signal<string | null>(null);
@@ -604,7 +607,8 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.bootstrapRead = forkJoin({
       status: this.paymentsApi.getTbankStatus(),
       profiles: this.paymentsApi.getAdminBankPaymentProfiles(),
-      manualTasks: this.paymentsApi.getAdminManualPaymentTasks(),
+      // Payment tasks are retired from the page (MANUAL_PAYMENT_TASKS_UI): their list is not read.
+      manualTasks: this.manualTasksUi ? this.paymentsApi.getAdminManualPaymentTasks() : of([]),
       runtimeSettings: this.paymentsApi.getAdminTbankRuntimeSettings()
     }).subscribe({
       next: ({ status, profiles, manualTasks, runtimeSettings }) => {
@@ -2418,6 +2422,10 @@ export class TbankPaymentsComponent implements OnDestroy {
   }
 
   private loadManualTasks(): void {
+    if (!this.manualTasksUi) {
+      // The block is hidden; nothing on the page reads the list.
+      return;
+    }
     this.paymentsApi.getAdminManualPaymentTasks().subscribe({
       next: (tasks) => this.manualTasks.set(tasks ?? []),
       error: (err) => this.toastService.error(

@@ -100,36 +100,23 @@ test('payment journal search cancels the bootstrap read before the debounce and 
   expect(queries.at(-1)).toMatchObject({ search: 'current query', page: '0' });
 });
 
-for (const outcome of ['success', 'error']) {
-test(`late manual task A save ${outcome} preserves the newly selected B editor and does not replay the write`, async ({ page, fixture }) => {
-  const first = task(701, 'Fixture task A');
-  const second = task(702, 'Fixture task B');
-  const release = deferred();
-  const writes = [];
-  fixture.api.set('GET /api/admin/payments/manual-tasks', (route) => route.fulfill({ json: [first, second] }));
-  fixture.api.set('PUT /api/admin/payments/manual-tasks/701', async (route) => {
-    const body = route.request().postDataJSON(); writes.push(body);
-    await release.promise;
-    return outcome === 'success'
-      ? route.fulfill({ json: { ...first, ...body, generation: first.generation + 1 } })
-      : route.fulfill({ status: 503, json: { message: 'Old task save failed' } });
+test('payment tasks are retired: the settings offer neither their form nor their list, and do not read them', async ({ page, fixture }, info) => {
+  let tasksRead = 0;
+  fixture.api.set('GET /api/admin/payments/manual-tasks', (route) => {
+    tasksRead += 1;
+    return route.fulfill({ json: [task(701, 'Fixture task A')] });
   });
   await page.goto('/admin/bank-payments?tab=settings');
-  const cardA = page.locator('.manual-task-admin-card').filter({ has: page.getByText(first.manualRecipientName, { exact: true }) });
-  const cardB = page.locator('.manual-task-admin-card').filter({ has: page.getByText(second.manualRecipientName, { exact: true }) });
-  await cardA.getByRole('button', { name: 'Ред.', exact: true }).click();
-  await cardA.getByLabel('Комментарий', { exact: true }).fill('A saved comment');
-  await cardA.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect.poll(() => writes.length).toBe(1);
-  await cardB.getByRole('button', { name: 'Ред.', exact: true }).click();
-  await cardB.getByLabel('Комментарий', { exact: true }).fill('B unsaved comment');
-  const response = page.waitForResponse((item) => item.url().endsWith('/api/admin/payments/manual-tasks/701'));
-  release.resolve();
-  await (await response).finished();
-  await expect(cardB.getByLabel('Комментарий', { exact: true })).toHaveValue('B unsaved comment');
-  await expect(cardB.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled();
-  await expect(page.getByText('Old task save failed', { exact: true })).toHaveCount(0);
-  expect(writes).toHaveLength(1);
-  expect(writes[0].comment).toBe('A saved comment');
+  const settings = page.locator('#bank-panel-settings');
+  await expect(settings.getByText('Профили оплаты', { exact: true })).toBeVisible();
+
+  await expect(settings.locator('.manual-task-create-card')).toHaveCount(0);
+  await expect(settings.locator('.manual-task-admin-card')).toHaveCount(0);
+  await expect(settings).not.toContainText(/Ручные задания|Ручных заданий/);
+  await expect(settings).not.toContainText('Fixture task A');
+  // The owner's card limit stays: the profile cards with their monthly limits are the first block now.
+  await expect(settings.locator('.routing-panel .launch-label').first()).toContainText('Профили оплаты');
+  await expect(settings.locator('.routing-panel .launch-label').first()).toContainText('1');
+  expect(tasksRead).toBe(0);
+  await page.screenshot({ path: info.outputPath('bank-settings-desktop.png'), fullPage: true });
 });
-}

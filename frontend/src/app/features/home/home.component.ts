@@ -17,6 +17,7 @@ import { AdminLayoutComponent } from '../../shared/admin-layout.component';
 import { apiErrorDetail } from '../../shared/api-error-message';
 import { CabinetNavigationComponent } from '../../shared/cabinet-navigation.component';
 import { LoadErrorCardComponent } from '../../shared/load-error-card.component';
+import { MANUAL_PAYMENT_TASKS_UI } from '../../shared/manual-payment-routing';
 import { SystemHealth, SystemHealthApi } from '../../core/system-health.api';
 import { appEnvironment } from '../../core/app-environment';
 import { ToastService } from '../../shared/toast.service';
@@ -371,8 +372,9 @@ export class HomeComponent {
       || this.manualPaymentButtonLabel().trim() !== this.manualPaymentButtonLabelOrDefault(settings.manualPaymentButtonLabel);
   });
 
+  /** Payment tasks are retired from the site (MANUAL_PAYMENT_TASKS_UI): the panel is hidden for everyone. */
   readonly showManualPaymentTasks = computed(() =>
-    this.isManagerUser() && !this.reportReviewAccess.state()?.restricted
+    MANUAL_PAYMENT_TASKS_UI && this.isManagerUser() && !this.reportReviewAccess.state()?.restricted
   );
   readonly showManagerControl = computed(() =>
     this.isManagerUser() && !this.reportReviewAccess.state()?.restricted
@@ -808,6 +810,10 @@ export class HomeComponent {
   }
 
   loadManualPaymentTasks(forceRefresh = false): void {
+    if (!MANUAL_PAYMENT_TASKS_UI) {
+      // The panel is hidden; nothing on the page reads the list.
+      return;
+    }
     this.manualTaskLoading.set(true);
     this.manualTaskError.set(null);
 

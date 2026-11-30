@@ -817,347 +817,353 @@
 
         <div class="launch-summary routing-summary">
           <strong>{{ profiles().length }} профиля · {{ managerProfiles().length }} менеджера</strong>
-          <span>Ручные задания идут перед лимитом профиля и не уменьшают месячный счетчик.</span>
+          @if (manualTasksUi) {
+            <span>Ручные задания идут перед лимитом профиля и не уменьшают месячный счетчик.</span>
+          } @else {
+            <span>Карта профиля принимает переводы до месячного лимита, дальше новые счета получают ссылку банка.</span>
+          }
         </div>
 
-        <div class="launch-section">
-          <div class="launch-label">
-            <span>1</span>
-            <strong>Ручные задания</strong>
-          </div>
-          <small>Приоритетные цели для ручных оплат. Их можно создать здесь или в кабинете менеджера.</small>
+        @if (manualTasksUi) {
+          <div class="launch-section">
+            <div class="launch-label">
+              <span>1</span>
+              <strong>Ручные задания</strong>
+            </div>
+            <small>Приоритетные цели для ручных оплат. Их можно создать здесь или в кабинете менеджера.</small>
 
-          <div class="manual-task-create-card">
-            <label class="profile-field">
-              <span>Менеджер</span>
-              <select [ngModel]="adminTaskManagerId()" (ngModelChange)="setAdminTaskManagerId($event)">
-                <option [ngValue]="null">Выберите менеджера</option>
-                @for (manager of managerProfiles(); track trackManagerProfile($index, manager)) {
-                  <option [ngValue]="manager.managerId">
-                    {{ manager.managerTitle }} · {{ manager.paymentProfileName || 'по умолчанию' }}
-                  </option>
-                }
-              </select>
-            </label>
-            <div class="launch-segment route-segment">
+            <div class="manual-task-create-card">
+              <label class="profile-field">
+                <span>Менеджер</span>
+                <select [ngModel]="adminTaskManagerId()" (ngModelChange)="setAdminTaskManagerId($event)">
+                  <option [ngValue]="null">Выберите менеджера</option>
+                  @for (manager of managerProfiles(); track trackManagerProfile($index, manager)) {
+                    <option [ngValue]="manager.managerId">
+                      {{ manager.managerTitle }} · {{ manager.paymentProfileName || 'по умолчанию' }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <div class="launch-segment route-segment">
+                <button
+                  type="button"
+                  [class.active]="adminTaskPaymentType() === 'MOBILE_BANK'"
+                  (click)="setAdminTaskPaymentType('MOBILE_BANK')"
+                >
+                  <span class="material-icons-sharp" aria-hidden="true">phone_iphone</span>
+                  Телефон
+                </button>
+                <button
+                  type="button"
+                  [class.active]="adminTaskPaymentType() === 'EXTERNAL_LINK'"
+                  (click)="setAdminTaskPaymentType('EXTERNAL_LINK')"
+                >
+                  <span class="material-icons-sharp" aria-hidden="true">link</span>
+                  Ссылка Альфа
+                </button>
+              </div>
+              @if (adminTaskPaymentType() === 'EXTERNAL_LINK') {
+                <label class="profile-field">
+                  <span>Ссылка оплаты</span>
+                  <input
+                    type="url"
+                    [ngModel]="adminTaskPaymentUrl()"
+                    (ngModelChange)="setAdminTaskPaymentUrl($event)"
+                    placeholder="https://pay.alfabank.ru/..."
+                  />
+                </label>
+                <label class="profile-field">
+                  <span>Текст кнопки</span>
+                  <input
+                    type="text"
+                    [ngModel]="adminTaskPaymentButtonLabel()"
+                    (ngModelChange)="setAdminTaskPaymentButtonLabel($event)"
+                    placeholder="Оплатить через Альфа-Банк"
+                  />
+                </label>
+                <label class="profile-field">
+                  <span>Получатель в банке</span>
+                  <input
+                    type="text"
+                    [ngModel]="adminTaskRecipient()"
+                    (ngModelChange)="setAdminTaskRecipient($event)"
+                    placeholder="Сивохин И.И."
+                  />
+                </label>
+              } @else {
+                <label class="profile-field">
+                  <span>Телефон</span>
+                  <input
+                    type="tel"
+                    [ngModel]="adminTaskPhone()"
+                    (ngModelChange)="setAdminTaskPhone($event)"
+                    placeholder="+7..."
+                  />
+                </label>
+                <label class="profile-field">
+                  <span>Получатель в банке</span>
+                  <input
+                    type="text"
+                    [ngModel]="adminTaskRecipient()"
+                    (ngModelChange)="setAdminTaskRecipient($event)"
+                    placeholder="ФИО получателя"
+                  />
+                </label>
+                <label class="profile-field">
+                  <span>Банк</span>
+                  <input
+                    type="text"
+                    [ngModel]="adminTaskBankName()"
+                    (ngModelChange)="setAdminTaskBankName($event)"
+                    placeholder="Альфа банк"
+                  />
+                </label>
+              }
+              <label class="profile-field manual-task-accounting-field">
+                <span>Кому учитывать оплату</span>
+                <select [ngModel]="adminTaskAccountingTargetKey()" (ngModelChange)="setAdminTaskAccountingTarget($event)" [disabled]="adminTaskAccountingTargetsLoading() || !adminTaskAmountRubles() || adminTaskManagerId() == null">
+                  <option value="">Выберите получателя</option>
+                  @for (target of adminTaskAccountingTargets(); track target.key) {
+                    <option [value]="target.key" [disabled]="!target.enabled || target.kind === 'UNRESOLVED'">{{ target.label }}</option>
+                  }
+                </select>
+              </label>
+              @if (adminTaskAccountingTargetsLoading()) {
+                <small class="manual-task-accounting-note">Проверяем лимиты и резервы…</small>
+              } @else if (adminTaskAccountingTargetError()) {
+                <small class="manual-task-accounting-warning" role="alert">{{ adminTaskAccountingTargetError() }}</small>
+              } @else if (selectedAdminTaskAccountingTarget(); as target) {
+                <div class="manual-task-accounting-preview">
+                  <strong>{{ target.label }}</strong>
+                  <small>{{ manualTaskTargetEffect(target) }}</small>
+                  @if (target.currentAvailableKopecks != null) {
+                    <small>Доступно сейчас: {{ formatKopecks(target.currentAvailableKopecks) }}</small>
+                  }
+                  @if ((target.projectedOverrunKopecks || 0) > 0) {
+                    <small class="manual-task-accounting-warning">Превышение {{ formatKopecks(target.projectedOverrunKopecks) }} будет сохранено как аномалия; сумма не уменьшится и не уйдёт владельцу.</small>
+                    <label class="manual-task-accounting-ack">
+                      <input type="checkbox" [ngModel]="adminTaskAccountingTargetAcknowledged()" (ngModelChange)="setAdminTaskAccountingTargetAcknowledged($event)">
+                      <span>Подтверждаю создание задания с этим превышением.</span>
+                    </label>
+                  }
+                </div>
+              }
+              <label class="profile-field limit-field">
+                <span>Сумма, руб.</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="adminTaskAmountRubles()"
+                  (ngModelChange)="setAdminTaskAmountRubles($event)"
+                  placeholder="50000"
+                />
+              </label>
+              <label class="profile-field">
+                <span>Комментарий</span>
+                <input
+                  type="text"
+                  [ngModel]="adminTaskComment()"
+                  (ngModelChange)="setAdminTaskComment($event)"
+                  placeholder="Необязательно"
+                />
+              </label>
               <button
                 type="button"
-                [class.active]="adminTaskPaymentType() === 'MOBILE_BANK'"
-                (click)="setAdminTaskPaymentType('MOBILE_BANK')"
+                class="secondary-action manual-task-submit"
+                (click)="createManualTask()"
+                [disabled]="!canCreateManualTask()"
               >
-                <span class="material-icons-sharp" aria-hidden="true">phone_iphone</span>
-                Телефон
+                <span class="material-icons-sharp" aria-hidden="true">{{ savingManualTask() ? 'hourglass_top' : 'add' }}</span>
+                {{ savingManualTask() ? 'Создаю' : 'Создать' }}
               </button>
               <button
                 type="button"
-                [class.active]="adminTaskPaymentType() === 'EXTERNAL_LINK'"
-                (click)="setAdminTaskPaymentType('EXTERNAL_LINK')"
+                class="quiet-action"
+                (click)="resetAdminTaskDraft()"
+                [disabled]="savingManualTask()"
               >
-                <span class="material-icons-sharp" aria-hidden="true">link</span>
-                Ссылка Альфа
+                Новый черновик
               </button>
             </div>
-            @if (adminTaskPaymentType() === 'EXTERNAL_LINK') {
-              <label class="profile-field">
-                <span>Ссылка оплаты</span>
-                <input
-                  type="url"
-                  [ngModel]="adminTaskPaymentUrl()"
-                  (ngModelChange)="setAdminTaskPaymentUrl($event)"
-                  placeholder="https://pay.alfabank.ru/..."
-                />
-              </label>
-              <label class="profile-field">
-                <span>Текст кнопки</span>
-                <input
-                  type="text"
-                  [ngModel]="adminTaskPaymentButtonLabel()"
-                  (ngModelChange)="setAdminTaskPaymentButtonLabel($event)"
-                  placeholder="Оплатить через Альфа-Банк"
-                />
-              </label>
-              <label class="profile-field">
-                <span>Получатель в банке</span>
-                <input
-                  type="text"
-                  [ngModel]="adminTaskRecipient()"
-                  (ngModelChange)="setAdminTaskRecipient($event)"
-                  placeholder="Сивохин И.И."
-                />
-              </label>
-            } @else {
-              <label class="profile-field">
-                <span>Телефон</span>
-                <input
-                  type="tel"
-                  [ngModel]="adminTaskPhone()"
-                  (ngModelChange)="setAdminTaskPhone($event)"
-                  placeholder="+7..."
-                />
-              </label>
-              <label class="profile-field">
-                <span>Получатель в банке</span>
-                <input
-                  type="text"
-                  [ngModel]="adminTaskRecipient()"
-                  (ngModelChange)="setAdminTaskRecipient($event)"
-                  placeholder="ФИО получателя"
-                />
-              </label>
-              <label class="profile-field">
-                <span>Банк</span>
-                <input
-                  type="text"
-                  [ngModel]="adminTaskBankName()"
-                  (ngModelChange)="setAdminTaskBankName($event)"
-                  placeholder="Альфа банк"
-                />
-              </label>
-            }
-            <label class="profile-field manual-task-accounting-field">
-              <span>Кому учитывать оплату</span>
-              <select [ngModel]="adminTaskAccountingTargetKey()" (ngModelChange)="setAdminTaskAccountingTarget($event)" [disabled]="adminTaskAccountingTargetsLoading() || !adminTaskAmountRubles() || adminTaskManagerId() == null">
-                <option value="">Выберите получателя</option>
-                @for (target of adminTaskAccountingTargets(); track target.key) {
-                  <option [value]="target.key" [disabled]="!target.enabled || target.kind === 'UNRESOLVED'">{{ target.label }}</option>
-                }
-              </select>
-            </label>
-            @if (adminTaskAccountingTargetsLoading()) {
-              <small class="manual-task-accounting-note">Проверяем лимиты и резервы…</small>
-            } @else if (adminTaskAccountingTargetError()) {
-              <small class="manual-task-accounting-warning" role="alert">{{ adminTaskAccountingTargetError() }}</small>
-            } @else if (selectedAdminTaskAccountingTarget(); as target) {
-              <div class="manual-task-accounting-preview">
-                <strong>{{ target.label }}</strong>
-                <small>{{ manualTaskTargetEffect(target) }}</small>
-                @if (target.currentAvailableKopecks != null) {
-                  <small>Доступно сейчас: {{ formatKopecks(target.currentAvailableKopecks) }}</small>
-                }
-                @if ((target.projectedOverrunKopecks || 0) > 0) {
-                  <small class="manual-task-accounting-warning">Превышение {{ formatKopecks(target.projectedOverrunKopecks) }} будет сохранено как аномалия; сумма не уменьшится и не уйдёт владельцу.</small>
-                  <label class="manual-task-accounting-ack">
-                    <input type="checkbox" [ngModel]="adminTaskAccountingTargetAcknowledged()" (ngModelChange)="setAdminTaskAccountingTargetAcknowledged($event)">
-                    <span>Подтверждаю создание задания с этим превышением.</span>
-                  </label>
-                }
-              </div>
-            }
-            <label class="profile-field limit-field">
-              <span>Сумма, руб.</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                inputmode="numeric"
-                [ngModel]="adminTaskAmountRubles()"
-                (ngModelChange)="setAdminTaskAmountRubles($event)"
-                placeholder="50000"
-              />
-            </label>
-            <label class="profile-field">
-              <span>Комментарий</span>
-              <input
-                type="text"
-                [ngModel]="adminTaskComment()"
-                (ngModelChange)="setAdminTaskComment($event)"
-                placeholder="Необязательно"
-              />
-            </label>
-            <button
-              type="button"
-              class="secondary-action manual-task-submit"
-              (click)="createManualTask()"
-              [disabled]="!canCreateManualTask()"
-            >
-              <span class="material-icons-sharp" aria-hidden="true">{{ savingManualTask() ? 'hourglass_top' : 'add' }}</span>
-              {{ savingManualTask() ? 'Создаю' : 'Создать' }}
-            </button>
-            <button
-              type="button"
-              class="quiet-action"
-              (click)="resetAdminTaskDraft()"
-              [disabled]="savingManualTask()"
-            >
-              Новый черновик
-            </button>
-          </div>
 
-          <div class="manual-task-admin-list">
-            @for (task of visibleManualTasks(); track trackManualTask($index, task)) {
-              <article class="manual-task-admin-card" [class.inactive]="task.status !== 'ACTIVE'">
-                <header>
-                  <span class="route-avatar">
-                    <span class="material-icons-sharp" aria-hidden="true">playlist_add_check</span>
-                  </span>
-                  <div>
-                    <strong>{{ manualTaskTitle(task) }}</strong>
-                    <small>{{ manualTaskTargetLine(task) }}</small>
-                    <small>Учёт: {{ task.accountingTargetResolved === false ? 'получатель задания не привязан' : (task.accountingTargetLabel || 'не указан') }}</small>
-                  </div>
-                  <span class="status-pill manual">{{ manualTaskStatusLabel(task.status) }}</span>
-                </header>
-                <div class="manual-limit-box">
-                  <div class="manual-limit-head">
-                    <strong>Занято {{ formatKopecks(task.reservedAmountKopecks) }}</strong>
-                    <small>
-                      из {{ formatKopecks(task.targetAmountKopecks) }}
-                      · свободно {{ formatKopecks(task.remainingAmountKopecks) }}
-                    </small>
-                  </div>
-                  <div class="limit-bar" [title]="'Заполнено: ' + manualTaskProgressPercent(task) + '%'">
-                    <span [style.width.%]="manualTaskProgressPercent(task)"></span>
-                  </div>
-                  <div class="manual-limit-breakdown">
-                    <span>
-                      <b>{{ formatKopecks(task.confirmedAmountKopecks) }}</b>
-                      <small>оплачено</small>
+            <div class="manual-task-admin-list">
+              @for (task of visibleManualTasks(); track trackManualTask($index, task)) {
+                <article class="manual-task-admin-card" [class.inactive]="task.status !== 'ACTIVE'">
+                  <header>
+                    <span class="route-avatar">
+                      <span class="material-icons-sharp" aria-hidden="true">playlist_add_check</span>
                     </span>
-                    <span>
-                      <b>{{ formatKopecks(task.pendingAmountKopecks) }}</b>
-                      <small>в брони · {{ task.pendingCount }}</small>
-                    </span>
-                  </div>
-                </div>
-                <small class="profile-terminal">{{ task.paymentProfileName }}</small>
-                @if (task.accountingTargetResolved === false) {
-                  <small class="manual-task-accounting-warning" role="alert">Маршрутизация новых счетов заблокирована до привязки получателя.</small>
-                }
-                @if ((task.targetProjectedOverrunKopecks || 0) > 0) {
-                  <small class="manual-task-accounting-warning" role="alert">
-                    Нужна сверка: учёт получателя превышает доступный лимит на {{ formatKopecks(task.targetProjectedOverrunKopecks) }}.
-                  </small>
-                }
-                @if (task.comment) {
-                  <small class="profile-terminal">{{ task.comment }}</small>
-                }
-                @if (editingTaskId() === task.id) {
-                  <div class="manual-task-edit-card">
-                    <div class="launch-segment route-segment">
-                      <button type="button" [class.active]="editTaskPaymentType() === 'MOBILE_BANK'" (click)="setEditTaskPaymentType('MOBILE_BANK')">
-                        <span class="material-icons-sharp" aria-hidden="true">phone_iphone</span>
-                        Телефон
-                      </button>
-                      <button type="button" [class.active]="editTaskPaymentType() === 'EXTERNAL_LINK'" (click)="setEditTaskPaymentType('EXTERNAL_LINK')">
-                        <span class="material-icons-sharp" aria-hidden="true">link</span>
-                        Ссылка
-                      </button>
+                    <div>
+                      <strong>{{ manualTaskTitle(task) }}</strong>
+                      <small>{{ manualTaskTargetLine(task) }}</small>
+                      <small>Учёт: {{ task.accountingTargetResolved === false ? 'получатель задания не привязан' : (task.accountingTargetLabel || 'не указан') }}</small>
                     </div>
-                    @if (editTaskPaymentType() === 'EXTERNAL_LINK') {
-                      <label class="profile-field">
-                        <span>Ссылка оплаты</span>
-                        <input type="url" [ngModel]="editTaskPaymentUrl()" (ngModelChange)="setEditTaskPaymentUrl($event)" />
-                      </label>
-                      <label class="profile-field">
-                        <span>Текст кнопки</span>
-                        <input type="text" [ngModel]="editTaskPaymentButtonLabel()" (ngModelChange)="setEditTaskPaymentButtonLabel($event)" />
-                      </label>
-                      <label class="profile-field">
-                        <span>Получатель в банке</span>
-                        <input type="text" [ngModel]="editTaskRecipient()" (ngModelChange)="setEditTaskRecipient($event)" />
-                      </label>
-                    } @else {
-                      <label class="profile-field">
-                        <span>Телефон</span>
-                        <input type="tel" [ngModel]="editTaskPhone()" (ngModelChange)="setEditTaskPhone($event)" placeholder="+7..." />
-                      </label>
-                      <label class="profile-field">
-                        <span>Получатель в банке</span>
-                        <input type="text" [ngModel]="editTaskRecipient()" (ngModelChange)="setEditTaskRecipient($event)" />
-                      </label>
-                      <label class="profile-field">
-                        <span>Банк</span>
-                        <input type="text" [ngModel]="editTaskBankName()" (ngModelChange)="setEditTaskBankName($event)" placeholder="Альфа банк" />
-                      </label>
-                    }
-                    <label class="profile-field limit-field">
-                      <span>Сумма, руб.</span>
-                      <input type="number" min="1" step="1" inputmode="numeric" [ngModel]="editTaskAmountRubles()" (ngModelChange)="setEditTaskAmountRubles($event)" />
-                    </label>
-                    <label class="profile-field manual-task-accounting-field">
-                      <span>Кому учитывать оплату</span>
-                      <select [ngModel]="editTaskAccountingTargetKey()" (ngModelChange)="setEditTaskAccountingTarget($event)" [disabled]="editTaskAccountingTargetsLoading()">
-                        <option value="">Выберите получателя</option>
-                        @for (target of editTaskAccountingTargets(); track target.key) {
-                          <option [value]="target.key" [disabled]="!target.enabled || target.kind === 'UNRESOLVED'">{{ target.label }}</option>
-                        }
-                      </select>
-                    </label>
-                    @if (editTaskAccountingTargetsLoading()) {
-                      <small class="manual-task-accounting-note">Пересчитываем лимит…</small>
-                    } @else if (editTaskAccountingTargetError()) {
-                      <small class="manual-task-accounting-warning" role="alert">{{ editTaskAccountingTargetError() }}</small>
-                    } @else if (selectedEditTaskAccountingTarget(); as target) {
-                      <div class="manual-task-accounting-preview">
-                        <strong>{{ target.label }}</strong>
-                        <small>{{ manualTaskTargetEffect(target) }}</small>
-                        @if (target.currentAvailableKopecks != null) {
-                          <small>Доступно сейчас: {{ formatKopecks(target.currentAvailableKopecks) }}</small>
-                        }
-                        @if ((target.projectedOverrunKopecks || 0) > 0) {
-                          <small class="manual-task-accounting-warning">Превышение {{ formatKopecks(target.projectedOverrunKopecks) }} будет сохранено как аномалия.</small>
-                          <label class="manual-task-accounting-ack">
-                            <input type="checkbox" [ngModel]="editTaskAccountingTargetAcknowledged()" (ngModelChange)="setEditTaskAccountingTargetAcknowledged($event)">
-                            <span>Подтверждаю сохранение задания с превышением.</span>
-                          </label>
-                        }
-                      </div>
-                    }
-                    <label class="profile-field">
-                      <span>Комментарий</span>
-                      <input type="text" [ngModel]="editTaskComment()" (ngModelChange)="setEditTaskComment($event)" />
-                    </label>
+                    <span class="status-pill manual">{{ manualTaskStatusLabel(task.status) }}</span>
+                  </header>
+                  <div class="manual-limit-box">
+                    <div class="manual-limit-head">
+                      <strong>Занято {{ formatKopecks(task.reservedAmountKopecks) }}</strong>
+                      <small>
+                        из {{ formatKopecks(task.targetAmountKopecks) }}
+                        · свободно {{ formatKopecks(task.remainingAmountKopecks) }}
+                      </small>
+                    </div>
+                    <div class="limit-bar" [title]="'Заполнено: ' + manualTaskProgressPercent(task) + '%'">
+                      <span [style.width.%]="manualTaskProgressPercent(task)"></span>
+                    </div>
+                    <div class="manual-limit-breakdown">
+                      <span>
+                        <b>{{ formatKopecks(task.confirmedAmountKopecks) }}</b>
+                        <small>оплачено</small>
+                      </span>
+                      <span>
+                        <b>{{ formatKopecks(task.pendingAmountKopecks) }}</b>
+                        <small>в брони · {{ task.pendingCount }}</small>
+                      </span>
+                    </div>
                   </div>
-                  <footer>
-                    <button type="button" class="secondary-action tiny-action" (click)="saveManualTaskEdit(task)" [disabled]="!canSaveManualTaskEdit(task)">
-                      <span class="material-icons-sharp" aria-hidden="true">save</span>
-                      Сохранить
-                    </button>
-                    <button type="button" class="secondary-action tiny-action danger-action" (click)="cancelManualTaskEdit()" [disabled]="mutatingTaskId() === task.id">
-                      <span class="material-icons-sharp" aria-hidden="true">close</span>
-                      Закрыть
-                    </button>
-                  </footer>
-                } @else {
-                  <footer>
-                    @if (task.status !== 'COMPLETED' && task.status !== 'CANCELED') {
-                      <button type="button" class="secondary-action tiny-action" (click)="startManualTaskEdit(task)" [disabled]="mutatingTaskId() === task.id">
-                        <span class="material-icons-sharp" aria-hidden="true">edit</span>
-                        Ред.
+                  <small class="profile-terminal">{{ task.paymentProfileName }}</small>
+                  @if (task.accountingTargetResolved === false) {
+                    <small class="manual-task-accounting-warning" role="alert">Маршрутизация новых счетов заблокирована до привязки получателя.</small>
+                  }
+                  @if ((task.targetProjectedOverrunKopecks || 0) > 0) {
+                    <small class="manual-task-accounting-warning" role="alert">
+                      Нужна сверка: учёт получателя превышает доступный лимит на {{ formatKopecks(task.targetProjectedOverrunKopecks) }}.
+                    </small>
+                  }
+                  @if (task.comment) {
+                    <small class="profile-terminal">{{ task.comment }}</small>
+                  }
+                  @if (editingTaskId() === task.id) {
+                    <div class="manual-task-edit-card">
+                      <div class="launch-segment route-segment">
+                        <button type="button" [class.active]="editTaskPaymentType() === 'MOBILE_BANK'" (click)="setEditTaskPaymentType('MOBILE_BANK')">
+                          <span class="material-icons-sharp" aria-hidden="true">phone_iphone</span>
+                          Телефон
+                        </button>
+                        <button type="button" [class.active]="editTaskPaymentType() === 'EXTERNAL_LINK'" (click)="setEditTaskPaymentType('EXTERNAL_LINK')">
+                          <span class="material-icons-sharp" aria-hidden="true">link</span>
+                          Ссылка
+                        </button>
+                      </div>
+                      @if (editTaskPaymentType() === 'EXTERNAL_LINK') {
+                        <label class="profile-field">
+                          <span>Ссылка оплаты</span>
+                          <input type="url" [ngModel]="editTaskPaymentUrl()" (ngModelChange)="setEditTaskPaymentUrl($event)" />
+                        </label>
+                        <label class="profile-field">
+                          <span>Текст кнопки</span>
+                          <input type="text" [ngModel]="editTaskPaymentButtonLabel()" (ngModelChange)="setEditTaskPaymentButtonLabel($event)" />
+                        </label>
+                        <label class="profile-field">
+                          <span>Получатель в банке</span>
+                          <input type="text" [ngModel]="editTaskRecipient()" (ngModelChange)="setEditTaskRecipient($event)" />
+                        </label>
+                      } @else {
+                        <label class="profile-field">
+                          <span>Телефон</span>
+                          <input type="tel" [ngModel]="editTaskPhone()" (ngModelChange)="setEditTaskPhone($event)" placeholder="+7..." />
+                        </label>
+                        <label class="profile-field">
+                          <span>Получатель в банке</span>
+                          <input type="text" [ngModel]="editTaskRecipient()" (ngModelChange)="setEditTaskRecipient($event)" />
+                        </label>
+                        <label class="profile-field">
+                          <span>Банк</span>
+                          <input type="text" [ngModel]="editTaskBankName()" (ngModelChange)="setEditTaskBankName($event)" placeholder="Альфа банк" />
+                        </label>
+                      }
+                      <label class="profile-field limit-field">
+                        <span>Сумма, руб.</span>
+                        <input type="number" min="1" step="1" inputmode="numeric" [ngModel]="editTaskAmountRubles()" (ngModelChange)="setEditTaskAmountRubles($event)" />
+                      </label>
+                      <label class="profile-field manual-task-accounting-field">
+                        <span>Кому учитывать оплату</span>
+                        <select [ngModel]="editTaskAccountingTargetKey()" (ngModelChange)="setEditTaskAccountingTarget($event)" [disabled]="editTaskAccountingTargetsLoading()">
+                          <option value="">Выберите получателя</option>
+                          @for (target of editTaskAccountingTargets(); track target.key) {
+                            <option [value]="target.key" [disabled]="!target.enabled || target.kind === 'UNRESOLVED'">{{ target.label }}</option>
+                          }
+                        </select>
+                      </label>
+                      @if (editTaskAccountingTargetsLoading()) {
+                        <small class="manual-task-accounting-note">Пересчитываем лимит…</small>
+                      } @else if (editTaskAccountingTargetError()) {
+                        <small class="manual-task-accounting-warning" role="alert">{{ editTaskAccountingTargetError() }}</small>
+                      } @else if (selectedEditTaskAccountingTarget(); as target) {
+                        <div class="manual-task-accounting-preview">
+                          <strong>{{ target.label }}</strong>
+                          <small>{{ manualTaskTargetEffect(target) }}</small>
+                          @if (target.currentAvailableKopecks != null) {
+                            <small>Доступно сейчас: {{ formatKopecks(target.currentAvailableKopecks) }}</small>
+                          }
+                          @if ((target.projectedOverrunKopecks || 0) > 0) {
+                            <small class="manual-task-accounting-warning">Превышение {{ formatKopecks(target.projectedOverrunKopecks) }} будет сохранено как аномалия.</small>
+                            <label class="manual-task-accounting-ack">
+                              <input type="checkbox" [ngModel]="editTaskAccountingTargetAcknowledged()" (ngModelChange)="setEditTaskAccountingTargetAcknowledged($event)">
+                              <span>Подтверждаю сохранение задания с превышением.</span>
+                            </label>
+                          }
+                        </div>
+                      }
+                      <label class="profile-field">
+                        <span>Комментарий</span>
+                        <input type="text" [ngModel]="editTaskComment()" (ngModelChange)="setEditTaskComment($event)" />
+                      </label>
+                    </div>
+                    <footer>
+                      <button type="button" class="secondary-action tiny-action" (click)="saveManualTaskEdit(task)" [disabled]="!canSaveManualTaskEdit(task)">
+                        <span class="material-icons-sharp" aria-hidden="true">save</span>
+                        Сохранить
                       </button>
-                    }
-                    @if (task.status === 'ACTIVE') {
-                      <button type="button" class="secondary-action tiny-action" (click)="updateManualTaskStatus(task, 'PAUSED')" [disabled]="mutatingTaskId() === task.id">
-                        <span class="material-icons-sharp" aria-hidden="true">pause</span>
-                        Пауза
-                      </button>
-                    } @else if (task.status === 'PAUSED') {
-                      <button type="button" class="secondary-action tiny-action" (click)="updateManualTaskStatus(task, 'ACTIVE')" [disabled]="mutatingTaskId() === task.id">
-                        <span class="material-icons-sharp" aria-hidden="true">play_arrow</span>
-                        Включить
-                      </button>
-                    }
-                    @if (task.status !== 'COMPLETED' && task.status !== 'CANCELED') {
-                      <button type="button" class="secondary-action tiny-action danger-action" (click)="updateManualTaskStatus(task, 'CANCELED')" [disabled]="mutatingTaskId() === task.id">
+                      <button type="button" class="secondary-action tiny-action danger-action" (click)="cancelManualTaskEdit()" [disabled]="mutatingTaskId() === task.id">
                         <span class="material-icons-sharp" aria-hidden="true">close</span>
-                        Отменить
+                        Закрыть
                       </button>
-                    }
-                  </footer>
-                }
-              </article>
-            } @empty {
-              <div class="empty-state compact-empty">
-                <span class="material-icons-sharp" aria-hidden="true">playlist_add</span>
-                <strong>Ручных заданий пока нет</strong>
-              </div>
-            }
+                    </footer>
+                  } @else {
+                    <footer>
+                      @if (task.status !== 'COMPLETED' && task.status !== 'CANCELED') {
+                        <button type="button" class="secondary-action tiny-action" (click)="startManualTaskEdit(task)" [disabled]="mutatingTaskId() === task.id">
+                          <span class="material-icons-sharp" aria-hidden="true">edit</span>
+                          Ред.
+                        </button>
+                      }
+                      @if (task.status === 'ACTIVE') {
+                        <button type="button" class="secondary-action tiny-action" (click)="updateManualTaskStatus(task, 'PAUSED')" [disabled]="mutatingTaskId() === task.id">
+                          <span class="material-icons-sharp" aria-hidden="true">pause</span>
+                          Пауза
+                        </button>
+                      } @else if (task.status === 'PAUSED') {
+                        <button type="button" class="secondary-action tiny-action" (click)="updateManualTaskStatus(task, 'ACTIVE')" [disabled]="mutatingTaskId() === task.id">
+                          <span class="material-icons-sharp" aria-hidden="true">play_arrow</span>
+                          Включить
+                        </button>
+                      }
+                      @if (task.status !== 'COMPLETED' && task.status !== 'CANCELED') {
+                        <button type="button" class="secondary-action tiny-action danger-action" (click)="updateManualTaskStatus(task, 'CANCELED')" [disabled]="mutatingTaskId() === task.id">
+                          <span class="material-icons-sharp" aria-hidden="true">close</span>
+                          Отменить
+                        </button>
+                      }
+                    </footer>
+                  }
+                </article>
+              } @empty {
+                <div class="empty-state compact-empty">
+                  <span class="material-icons-sharp" aria-hidden="true">playlist_add</span>
+                  <strong>Ручных заданий пока нет</strong>
+                </div>
+              }
+            </div>
           </div>
-        </div>
+        }
 
         <div class="launch-section">
           <div class="launch-label">
-            <span>2</span>
+            <span>{{ manualTasksUi ? 2 : 1 }}</span>
             <strong>Профили оплаты</strong>
           </div>
 
@@ -1328,7 +1334,7 @@
 
         <div class="launch-section">
           <div class="launch-label">
-            <span>3</span>
+            <span>{{ manualTasksUi ? 3 : 2 }}</span>
             <strong>Банк у менеджеров</strong>
           </div>
           <small>Выберите банк и профиль для новых оплат каждого менеджера. Изменение применяется после сохранения маршрутизации.</small>
