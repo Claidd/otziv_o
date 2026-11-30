@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-login.css">
     <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-passkey-register.css">
     <script type="module" src="${url.resourcesPath}/js/otziv-key-enrollment.js"></script>
-    <script type="module" src="${url.resourcesPath}/js/otziv-device-credential.js"></script>
+    <script type="module" src="${url.resourcesPath}/js/otziv-key-memory.js"></script>
   </head>
   <body class="login-pf otziv-passkey-page" data-page-id="login-${pageId}">
     <main class="login-pf-page">

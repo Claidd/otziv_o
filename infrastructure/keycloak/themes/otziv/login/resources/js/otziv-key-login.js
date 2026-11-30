@@ -1,4 +1,7 @@
-import { familiarDevice, forgetRememberedUsername, rememberedCredential, rememberDevice } from "./otziv-device-credential.js";
+import {
+    familiarDevice, forgetRefusedKey, forgetRememberedUsername, noteAssertion, rememberedCredential, rememberDevice,
+    takeAssertion,
+} from "./otziv-key-memory.js";
 
 const assertion = document.getElementById("webauth");
 const button = document.getElementById("authenticateWebAuthnButton");
@@ -92,6 +95,8 @@ function submitAssertion(credential, target) {
     // A cookie prefill describes the previous visit, not the owner of this assertion.
     rememberDevice(data.realm, credential.authenticatorAttachment, credential.id, fields.userHandle.value,
         { lastRememberedUsername: rememberedUsername() });
+    // If the server refuses this key, the page that answers stops offering it.
+    noteAssertion(data.realm, credential.id);
     submitted = true;
     button.disabled = true;
     assertion.requestSubmit();
@@ -176,7 +181,14 @@ window.addEventListener("pageshow", event => {
     }
 });
 
-if (data.hasError === "true") forgetRememberedUsername(data.realm);
+// Read on every load: the note belongs to the assertion this page answers, never to a later one.
+const refusedKey = takeAssertion(data.realm);
+if (data.hasError === "true") {
+    forgetRememberedUsername(data.realm);
+    // An error right after an assertion means the server refused that key. Keeping it would
+    // open the fingerprint sheet on every visit for a key that can never sign in.
+    if (refusedKey) forgetRefusedKey(data.realm, refusedKey);
+}
 if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials?.get) {
     try {
         ({ base64url: codec } = await import(data.codecUrl));

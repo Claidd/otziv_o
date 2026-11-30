@@ -64,7 +64,7 @@ try {
   // even if the template changes the query string. A returning device must use the new files.
   await device.route(/\/css\/otziv-passkey-login\.css(?:\?|$)/, route =>
     route.fulfill({ contentType: 'text/css', body: '#authenticateWebAuthnButton { background: green; }' }));
-  await device.route(/\/js\/otziv-(?:passkey-login|quick-login|passkey-device)\.js(?:\?|$)/, route =>
+  await device.route(/\/js\/otziv-(?:passkey-login|quick-login|passkey-device|device-login|device-credential)\.js(?:\?|$)/, route =>
     route.fulfill({ contentType: 'text/javascript', body: '' }));
   device.setDefaultTimeout(30_000);
   device.setDefaultNavigationTimeout(45_000);
@@ -225,7 +225,8 @@ try {
       });
     }
     const cancelToPassword = method === 'cancel-to-password';
-    const passwordLogin = method === 'password' || cancelToPassword || differentLoginHint;
+    const forgottenKey = method === 'forgotten-key';
+    const passwordLogin = method === 'password' || cancelToPassword || differentLoginHint || forgottenKey;
     if (method !== 'password') {
       await target.addInitScript(({ state, issuerOrigin, method, realm }) => {
         if (location.origin !== issuerOrigin || new URLSearchParams(location.search).get('state') !== state) return;
@@ -283,6 +284,11 @@ try {
         await expect(target.locator('#authenticateWebAuthnButton')).toBeEnabled();
         await expect(target.locator('#username')).toHaveValue(alternateUsername);
       }
+      if (forgottenKey) {
+        // The page still offers a key by hand, and has opened no system sheet by itself.
+        await expect(target.locator('#authenticateWebAuthnButton')).toBeEnabled();
+        assert.equal(await target.evaluate(() => window.modalAttempts), 0, 'a refused key must not be requested again');
+      }
       if (await target.locator('#username').isVisible()) await target.locator('#username').fill(username);
       await target.locator('#password').fill(password);
       if (cancelToPassword) {
@@ -330,6 +336,14 @@ try {
         assert.ok([200,400,401,403].includes(status), 'revoked assertion response status ' + status);
         await submitted.finished();
         assert.notEqual(new URL(target.url()).pathname, new URL(callback).pathname);
+        // The login form answers with an error, and this device forgets the key the issuer refused.
+        await target.locator('#webauth[data-has-error="true"]').waitFor({ state: 'attached' });
+        await expect.poll(() => target.evaluate(realm => [
+          localStorage.getItem('otziv.passkey.credential.v1.' + realm),
+          localStorage.getItem('otziv.passkey.device.v1.' + realm),
+          sessionStorage.getItem('otziv.passkey.attempt.v1.' + realm)
+        ], realm)).toEqual([null, null, null]);
+        await expect(target.locator('#password')).toBeEditable();
         return;
       }
     }
@@ -414,6 +428,10 @@ try {
   const previousSessions = await sessions();
   await checkRequests('revoked-passkey', [targeted], clientIds[1]);
   assert.deepEqual(await sessions(), previousSessions, 'a removed key must not start a session');
+  // The device still holds the removed key, yet the next visits open no system sheet: the page
+  // stopped offering it and the password signs in.
+  await checkRequests('forgotten-key', []);
+  await checkRequests('forgotten-key', [], clientIds[1]);
   assert.notEqual(await authenticate(otherPage, 'password'), registered, 'revocation advances the generation');
   for (const passkeys of [true, false, true]) {
     console.log('Checking realm configuration ' + (passkeys ? 'enabled' : 'disabled'));
@@ -427,7 +445,7 @@ try {
       assert.equal(models.filter(row => row.protocolMapper === 'otziv-passkey-readiness').length, passkeys ? 1 : 0);
     }
   }
-  console.log('PASS: native cancellation and retry, single attested submission without a JS dialog, saved device label, WebAuthn login, password fallback, revocation and reversible provisioning');
+  console.log('PASS: native cancellation and retry, single attested submission without a JS dialog, saved device label, WebAuthn login, password fallback, revocation, a refused key no longer offered and reversible provisioning');
 } finally {
   try { await browser?.close(); } finally {
     try {
