@@ -416,6 +416,7 @@ Assert-TextNotMatch $nginx '\$proxy_add_x_forwarded_for' 'Nginx must not append 
 Assert-TextMatch $nginx 'Content-Security-Policy-Report-Only' 'Production Nginx must retain CSP telemetry before enforcement.'
 foreach ($ingress in @($nginx, $localNginx)) {
     Assert-TextMatch $ingress 'location /keycloak/\s*\{[^}]*proxy_redirect "otziv://auth/callback\?" "/mobile-auth-return\.html#";' 'Android login must return to the same origin after a form POST, with the OIDC response in the fragment.'
+    Assert-TextMatch $ingress 'proxy_redirect ~\^otziv://logout\$ "/mobile-auth-return\.html#logout";' 'The confirmed Android logout must return through a same-origin page.'
     Assert-TextMatch $ingress 'location = /mobile-auth-return\.html\s*\{[^}]*Cache-Control "no-store"[^}]*Referrer-Policy no-referrer' 'The native return page must disable caching and referrers.'
 }
 Assert-TextMatch $nginx 'ngCspNonce="\$request_id"' 'Angular HTML must receive a per-response CSP nonce.'

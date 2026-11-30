@@ -30,6 +30,7 @@ export class MobileThemeService {
 
   private applyTheme(theme: MobileThemeMode): void {
     const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('otziv-dark-theme', isDark);
     document.body.classList.toggle('otziv-dark-theme', isDark);
     this.updateMeta('theme-color', isDark ? '#181a1e' : '#f6f6f9');
     this.updateMeta('color-scheme', isDark ? 'dark light' : 'light dark');

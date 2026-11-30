@@ -127,9 +127,8 @@ window.addEventListener("pageshow", event => {
 });
 
 const platform = navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh/i)?.[0];
-if (platform && label.value === label.defaultValue) {
+if (platform && document.activeElement !== label && label.value === label.defaultValue) {
     label.defaultValue = platform === "Macintosh" ? (navigator.maxTouchPoints > 1 ? "iPad" : "Mac") : platform;
-    label.value = label.defaultValue;
 }
 startSessionPolling(form.dataset.sessionUrl);
 if (form.dataset.sessionHash) checkAuthSession(form.dataset.sessionHash);

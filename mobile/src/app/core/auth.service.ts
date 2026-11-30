@@ -987,6 +987,11 @@ export class AuthService {
   }
 
   private errorMessage(error: unknown): string {
+    if (error instanceof TokenEndpointHttpError) {
+      return error.statusCode >= 500
+        ? 'Сервис входа временно недоступен. Попробуйте позже.'
+        : 'Не удалось подтвердить вход. Попробуйте ещё раз.';
+    }
     return error instanceof Error ? error.message : 'Ошибка авторизации';
   }
 }

@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${msg("otzivPasskeyTitle")}</title>
     <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-login.css">
-    <script type="module" src="${url.resourcesPath}/js/otziv-passkey-register.js"></script>
+    <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-passkey-register.css">
+    <script type="module" src="${url.resourcesPath}/js/otziv-key-enrollment.js"></script>
+    <script type="module" src="${url.resourcesPath}/js/otziv-passkey-device.js"></script>
   </head>
   <body class="login-pf otziv-passkey-page" data-page-id="login-${pageId}">
     <main class="login-pf-page">
@@ -34,7 +36,7 @@
         <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
           <p class="otziv-login__error" role="alert">${kcSanitize(message.summary)?no_esc}</p>
         </#if>
-        <form id="register" class="otziv-login__form" method="post" action="${url.loginAction}"
+        <form id="register" class="otziv-login__form" method="post" action="${url.loginAction}" data-realm="${realm.name}"
               data-codec-url="${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js"
               data-session-url="${url.ssoLoginInOtherTabsUrl}"
               data-session-hash="${(authenticationSession.authSessionIdHash)!''}"
@@ -59,10 +61,10 @@
           <input type="hidden" id="error" name="error">
           <@passwordCommons.logoutOtherSessions/>
           <p id="passkey-error" class="otziv-login__error" role="alert" hidden
-             data-cancelled="${msg('otzivPasskeyCancelled')}" data-exists="${msg('otzivPasskeyExists')}"
+             data-cancelled="${msg('otzivEnrollmentCancelled')}" data-exists="${msg('otzivPasskeyExists')}"
              data-unsupported="${msg('otzivPasskeyUnsupported')}" data-failed="${msg('otzivPasskeyFailed')}"></p>
           <p id="passkey-status" class="otziv-passkey__status" role="status"
-             data-waiting="${msg('otzivPasskeyWaiting')}" data-saving="${msg('otzivPasskeySaving')}"></p>
+             data-waiting="${msg('otzivPasskeyWaiting')}" data-saving="${msg('otzivEnrollmentSaving')}"></p>
           <noscript><p class="otziv-login__error">${msg("otzivPasskeyNoScript")}</p></noscript>
           <button class="otziv-login__submit" id="registerWebAuthn" type="submit" disabled>${msg("otzivPasskeyCreate")}</button>
           <button class="otziv-passkey__secondary" id="retryWebAuthn" type="button" hidden>${msg("otzivPasskeyRetry")}</button>

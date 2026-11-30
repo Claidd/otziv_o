@@ -1,0 +1,149 @@
+.otziv-passkey-page {
+  --otziv-login-muted: #536478;
+  --otziv-login-border: #84909b;
+  --passkey-field: #fff;
+  --passkey-hover: #f5f8f8;
+  --passkey-link: #215c51;
+  --passkey-focus: #187360;
+  --passkey-error-text: #a6153c;
+  --passkey-error-bg: #fce8ee;
+}
+
+@media (prefers-color-scheme: dark) {
+  .otziv-passkey-page {
+    color-scheme: dark;
+    --otziv-login-bg: #181a1e;
+    --otziv-login-card: #202528;
+    --otziv-login-text: #edeffd;
+    --otziv-login-muted: #a3bdcc;
+    --otziv-login-border: #77868e;
+    --otziv-login-primary: #4ac6b1;
+    --otziv-login-primary-hover: #72d9c8;
+    --otziv-login-primary-text: #062c24;
+    --otziv-login-accent: #4ac6b1;
+    --passkey-field: #252b2f;
+    --passkey-hover: #30383d;
+    --passkey-link: #83decf;
+    --passkey-focus: #83decf;
+    --passkey-error-text: #ff9aba;
+    --passkey-error-bg: #38252e;
+  }
+}
+
+.otziv-passkey [hidden] {
+  display: none;
+}
+
+.otziv-passkey .otziv-login__field span {
+  color: var(--otziv-login-text);
+}
+
+.otziv-passkey .otziv-login__field input {
+  background: var(--passkey-field);
+  font-size: 1rem;
+}
+
+.otziv-passkey .otziv-login__field input:-webkit-autofill {
+  box-shadow: 0 0 0 1000px var(--passkey-field) inset;
+}
+
+.otziv-passkey .otziv-login__error {
+  background: var(--passkey-error-bg);
+  color: var(--passkey-error-text);
+}
+
+.otziv-passkey__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.otziv-passkey__top .otziv-login__brand {
+  padding: 0;
+}
+
+.otziv-passkey__locale {
+  position: relative;
+  color: var(--otziv-login-muted);
+  font-size: 0.84rem;
+}
+
+.otziv-passkey__locale summary {
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+.otziv-passkey__locale nav {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 8rem;
+  border: 1px solid var(--otziv-login-border);
+  border-radius: 0.65rem;
+  padding: 0.25rem;
+  background: var(--passkey-field);
+  box-shadow: 0 0.5rem 1rem rgba(54, 57, 73, 0.10);
+}
+
+.otziv-passkey__locale a {
+  padding: 0.55rem;
+  color: var(--passkey-link);
+}
+
+.otziv-passkey__hint,
+.otziv-passkey__status {
+  margin: 0;
+  color: var(--otziv-login-muted);
+  font-size: 0.875rem;
+}
+
+.otziv-passkey__hint {
+  margin-top: -0.5rem;
+}
+
+.otziv-passkey__status:empty {
+  display: none;
+}
+
+.otziv-passkey #kc-form-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  color: var(--otziv-login-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.otziv-passkey #logout-sessions {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--otziv-login-accent);
+}
+
+.otziv-passkey__secondary {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--otziv-login-border);
+  border-radius: 0.55rem;
+  color: var(--otziv-login-text);
+  background: var(--passkey-field);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.otziv-passkey__secondary:hover {
+  background: var(--passkey-hover);
+}
+
+.otziv-passkey .otziv-login__field input:focus-visible,
+.otziv-passkey .otziv-login__submit:focus-visible,
+.otziv-passkey__secondary:focus-visible,
+.otziv-passkey__locale :focus-visible {
+  outline: 2px solid var(--passkey-focus);
+  outline-offset: 2px;
+}

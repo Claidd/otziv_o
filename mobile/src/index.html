@@ -5,8 +5,21 @@
   <title>Компания О!</title>
   <base href="/">
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f7f9fc">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f6f9">
+  <style>
+    html { background-color: #f6f6f9; }
+    html.otziv-dark-theme { background-color: #181a1e; }
+  </style>
+  <script>
+    // Paint the saved theme before Angular creates the first view.
+    let darkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    try {
+      const preference = localStorage.getItem('otziv-theme');
+      if (preference === 'light' || preference === 'dark') darkTheme = preference === 'dark';
+    } catch {}
+    document.documentElement.classList.toggle('otziv-dark-theme', darkTheme);
+  </script>
   <link rel="icon" type="image/png" href="assets/brand/logo-o.png">
 </head>
 <body>

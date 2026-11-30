@@ -1,24 +1,48 @@
 <#import "template.ftl" as layout>
-<#import "passkeys.ftl" as passkeys>
 
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=false; section>
   <#if section = "header">
-    ${msg("otzivLoginTitle")}
+    ${msg("otzivSignInTitle")}
   <#elseif section = "form">
     <#assign appBaseUrl=(properties.appBaseUrl!'')>
+    <#assign passkeyLogin=realm.password && enableWebAuthnConditionalUI?has_content>
+    <#if passkeyLogin>
+      <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-quick-login-brand.css">
+      <script type="module" src="${url.resourcesPath}/js/otziv-quick-login.js"></script>
+    </#if>
 
-    <section class="otziv-login">
+    <section class="otziv-login<#if passkeyLogin> otziv-passkey-login</#if>">
       <div class="otziv-login__brand" aria-hidden="true">
         <span class="otziv-login__mark"></span>
         <strong>Компания <span>О!</span></strong>
       </div>
 
       <div class="otziv-login__intro">
-        <h1>${msg("otzivLoginTitle")}</h1>
-        <p>${msg("otzivLoginSubtitle")}</p>
+        <h1>${msg("otzivSignInTitle")}</h1>
+        <#if !passkeyLogin><p>${msg("otzivSignInPasswordHelp")}</p></#if>
       </div>
 
       <#if realm.password>
+        <#if passkeyLogin>
+          <form id="webauth" action="${url.loginAction}" method="post" hidden
+                data-realm="${realm.name}" data-codec-url="${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js"
+                data-challenge="${challenge}" data-rp="${rpId}" data-verification="${userVerification}"
+                data-timeout="${createTimeout?c}" data-identified="${isUserIdentified}"
+                data-mediation="${mediation!'conditional'}" data-attachment="${authenticatorAttachment}"
+                data-has-error="${(messagesPerField.existsError('username','password') || (message?has_content && message.type == 'error'))?c}"
+                data-cancelled="${msg('otzivPasskeyLoginCancelled')}" data-error="${msg('otzivPasskeyLoginError')}">
+            <#list ["clientDataJSON","authenticatorData","signature","credentialId","userHandle","error","rememberMe"] as field>
+              <input type="hidden" name="${field}"<#if field != "rememberMe"> id="${field}"</#if>>
+            </#list>
+          </form>
+          <#if authenticators??>
+            <div id="authn_select" hidden>
+              <#list authenticators.authenticators as authenticator>
+                <input type="hidden" name="authn_use_chk" value="${authenticator.credentialId}">
+              </#list>
+            </div>
+          </#if>
+        </#if>
         <form id="kc-form-login" class="otziv-login__form" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post">
           <#if !usernameHidden??>
             <label class="otziv-login__field" for="username">
@@ -72,7 +96,19 @@
 
           <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>>
 
-          <button tabindex="5" class="otziv-login__submit" name="login" id="kc-login" type="submit">
+          <#if passkeyLogin>
+            <div id="passkey-choice" hidden>
+              <button type="button" id="authenticateWebAuthnButton" class="otziv-passkey-login__button" tabindex="5" disabled>
+                <span class="otziv-passkey-login__lock" aria-hidden="true"></span>
+                <span class="otziv-passkey-login__caption">
+                  <strong>${msg("otzivPasskeyQuickSignIn")}</strong>
+                  <span>${msg("otzivQuickSignInHint")}</span>
+                </span>
+              </button>
+              <p id="passkey-login-status" role="status" aria-live="polite"></p>
+            </div>
+          </#if>
+          <button tabindex="6" class="otziv-login__submit" name="login" id="kc-login" type="submit">
             ${msg("doLogIn")}
           </button>
 
@@ -82,7 +118,6 @@
             </div>
           </#if>
         </form>
-        <@passkeys.conditionalUIData />
       </#if>
     </section>
   <#elseif section = "socialProviders">

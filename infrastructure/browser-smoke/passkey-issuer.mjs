@@ -59,6 +59,12 @@ try {
     ...(process.env.PASSKEY_TEST_BROWSER ? { executablePath: process.env.PASSKEY_TEST_BROWSER } : {})
   });
   const device = await browser.newContext();
+  // Keycloak's cached gzip resources at these older paths can outlive a theme rollout,
+  // even if the template changes the query string. A returning device must use the new files.
+  await device.route(/\/css\/otziv-passkey-login\.css(?:\?|$)/, route =>
+    route.fulfill({ contentType: 'text/css', body: '#authenticateWebAuthnButton { background: green; }' }));
+  await device.route(/\/js\/otziv-passkey-login\.js(?:\?|$)/, route =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }));
   device.setDefaultTimeout(30_000);
   device.setDefaultNavigationTimeout(45_000);
   const page = await device.newPage();
@@ -73,12 +79,33 @@ try {
     protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true,
     isUserVerified: true, automaticPresenceSimulation: true
   } });
+  let signedAssertions = 0;
+  cdp.on('WebAuthn.credentialAsserted', () => signedAssertions++);
 
   const deviceLabel = 'Test phone';
   async function registerAfterNativeCancellation(target) {
+    const header = target.locator('.otziv-passkey__top');
+    await expect(header).toHaveCSS('justify-content', 'space-between');
+    const standaloneLayout = await header.evaluate(element => {
+      const sheets = [...document.styleSheets].filter(sheet => sheet.href && new URL(sheet.href).origin === location.origin);
+      const find = file => sheets.find(sheet => new URL(sheet.href).pathname.endsWith('/css/' + file));
+      const base = find('otziv-login.css');
+      const registration = find('otziv-passkey-register.css');
+      if (!base || !registration || registration.disabled) return null;
+      // An older cached login stylesheet may contain no registration layout rules.
+      const wasDisabled = base.disabled;
+      try {
+        base.disabled = true;
+        return getComputedStyle(element).justifyContent;
+      } finally { base.disabled = wasDisabled; }
+    });
+    assert.equal(standaloneLayout, 'space-between', 'the registration stylesheet supplies the header layout independently');
     const label = target.locator('#userLabel');
     const register = target.locator('#registerWebAuthn');
+    await expect(register).toBeEnabled();
     await expect(label).toBeEditable();
+    // The user started editing before the deferred registration module loaded.
+    assert.equal(await label.inputValue(), await target.evaluate(() => window.selectedKeyName));
     assert.ok((await label.inputValue()).trim(), 'a device label is offered without a dialog');
     await label.fill(deviceLabel);
     const submissions = [];
@@ -171,6 +198,38 @@ try {
         query.set('max_age', '0');
       }
     }
+    if (registration === 'register') {
+      await target.addInitScript(() => {
+        const observer = new MutationObserver(() => {
+          const field = document.querySelector('#register #userLabel');
+          if (!field) return;
+          observer.disconnect();
+          field.focus();
+          field.select();
+          window.selectedKeyName = field.value;
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      });
+    }
+    const cancelToPassword = method === 'cancel-to-password';
+    const passwordLogin = method === 'password' || cancelToPassword;
+    if (cancelToPassword) {
+      await target.addInitScript(({ state }) => {
+        if (new URLSearchParams(location.search).get('state') !== state) return;
+        const get = navigator.credentials.get.bind(navigator.credentials);
+        window.modalAttempts = 0;
+        navigator.credentials.get = options => {
+          if (options.mediation === 'conditional') return get(options);
+          window.modalAttempts++;
+          return Promise.reject(new DOMException('User dismissed the sheet', 'NotAllowedError'));
+        };
+      }, { state });
+    }
+    // The known-device assertion can finish before DOMContentLoaded.
+    const countBeforeNavigation = signedAssertions;
+    const signedResponse = passwordLogin ? null : target.waitForResponse(r =>
+      r.request().method() === 'POST' && new URL(r.url()).pathname.includes('/login-actions/authenticate') &&
+      !!new URLSearchParams(r.request().postData()).get('signature')).catch(error => error);
     const login = await target.goto(oidc + '/auth?' + query, { waitUntil: 'domcontentloaded' });
     assert.ok(login.ok(), stage + ' login page status ' + login.status());
     if (registration === 'unconfirmed') {
@@ -189,25 +248,52 @@ try {
       assert.equal((await passkeys()).length, 0);
       return;
     }
-    if (method === 'password') {
+    if (passwordLogin) {
       await target.locator('#password').waitFor();
       if (registration) assert.equal(await target.locator('#authenticateWebAuthnButton').count(), 0);
+      if (cancelToPassword) {
+        await target.waitForFunction(() => window.modalAttempts === 1);
+        await expect(target.locator('#password')).toBeEditable();
+      }
       if (await target.locator('#username').isVisible()) await target.locator('#username').fill(username);
       await target.locator('#password').fill(password);
-      await target.locator('#kc-login').click();
-    } else {
-      const button = target.locator('#authenticateWebAuthnButton');
-      if (!await button.count()) {
-        const controls = await target.locator('form,button,input,a[id]').evaluateAll(items => items.map(item => item.id).filter(Boolean));
-        throw Error('Passkey form unavailable on ' + new URL(target.url()).pathname + ' with controls ' + controls.join(','));
+      if (cancelToPassword) {
+        assert.equal(await target.evaluate(() => window.modalAttempts), 1, 'typing a password must not reopen the sheet');
+        await target.locator('#password').press('Enter');
+      } else {
+        await target.locator('#kc-login').click();
       }
-      const assertion = new Promise(resolve => cdp.once('WebAuthn.credentialAsserted', resolve));
-      const signedPost = target.waitForResponse(r =>
-        r.request().method() === 'POST' && new URL(r.url()).pathname.includes('/login-actions/authenticate') &&
-        !!new URLSearchParams(r.request().postData()).get('signature'));
-      const [submitted] = await Promise.all([signedPost, button.click()]);
-      assert.ok(await Promise.race([assertion, new Promise(resolve => { const t=setTimeout(()=>resolve(null),3000);t.unref(); })]),
-        'the virtual authenticator must sign the login assertion');
+    } else {
+      if (method === 'manual-passkey' || method === 'keyboard-passkey') {
+        const button = target.locator('#authenticateWebAuthnButton');
+        await expect(button).toBeVisible();
+        await expect(button).toHaveAttribute('type', 'button');
+        const box = await button.boundingBox();
+        const passwordBox = await target.locator('#password').boundingBox();
+        const optionsBottom = await target.locator('.otziv-login__options').evaluate(el => el.getBoundingClientRect().bottom);
+        const submitBox = await target.locator('#kc-login').boundingBox();
+        assert.ok(box.height >= 44 && passwordBox.y + passwordBox.height <= box.y && optionsBottom <= box.y && box.y + box.height <= submitBox.y,
+          'the fast-login button follows the password options and sits above the password submit button');
+        await expect(button).toHaveCSS('background-image', /linear-gradient\(/);
+        const captions = button.locator('.otziv-passkey-login__caption > *');
+        await expect(captions).toHaveCount(2);
+        const center = box.x + box.width / 2;
+        for (const caption of await captions.all()) {
+          await expect(caption).toHaveCSS('color', 'rgb(255, 255, 255)');
+          const textCenter = await caption.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const rect = range.getBoundingClientRect();
+            return rect.x + rect.width / 2;
+          });
+          assert.ok(Math.abs(textCenter - center) <= 2, 'each caption is centered across the whole button');
+        }
+        if (method === 'keyboard-passkey') await button.press('Enter');
+        else await button.click();
+      }
+      const submitted = await signedResponse;
+      if (submitted instanceof Error) throw submitted;
+      await expect.poll(() => signedAssertions).toBe(countBeforeNavigation + 1);
       if (method === 'revoked-passkey') {
         const status = submitted.status();
         assert.ok([200,400,401,403].includes(status), 'revoked assertion response status ' + status);
@@ -249,8 +335,15 @@ try {
   const keys = await passkeys();
   assert.equal(keys.length, 1);
   assert.equal(keys[0].userLabel, deviceLabel);
-  const registered = await authenticate(page, 'passkey', clientIds[1]);
+  const registered = await authenticate(page, 'auto-passkey', clientIds[1]);
   assert.notEqual(registered, before, 'enrollment invalidates the old generation');
+  assert.equal(await authenticate(page, 'cancel-to-password'), registered, 'dismissing the system sheet permits password login');
+  // A credential created before the theme upgrade has no per-browser hint.
+  await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
+  assert.equal(await authenticate(page, 'manual-passkey'), registered);
+  assert.equal(await authenticate(page, 'auto-passkey'), registered, 'using an existing key enables automatic sign-in next time');
+  await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
+  assert.equal(await authenticate(page, 'keyboard-passkey'), registered);
   const otherDevice = await browser.newContext();
   otherDevice.setDefaultTimeout(30_000);
   otherDevice.setDefaultNavigationTimeout(45_000);
