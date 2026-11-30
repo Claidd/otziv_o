@@ -1,4 +1,3 @@
-import type { ManualTransferRequest } from '@otziv/client-common/billing-payments';
 import type { OrderEditPayload } from '@otziv/client-common/order-editor';
 export type { OrderEditPayload } from '@otziv/client-common/order-editor';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -1295,10 +1294,6 @@ export class ManagerApi {
     return this.http.get<ManualCardPaymentContext>(
       `${appEnvironment.apiBaseUrl}/api/manager/orders/${orderId}/manual-card-payment-context`
     );
-  }
-
-  recordTransfer(request: ManualTransferRequest): Observable<ManagerManualCardPaymentResult[]> {
-    return this.http.post<ManagerManualCardPaymentResult[]>(`${appEnvironment.apiBaseUrl}/api/manager/manual-transfer-receipts`, request);
   }
 
   confirmManualCardPayment(

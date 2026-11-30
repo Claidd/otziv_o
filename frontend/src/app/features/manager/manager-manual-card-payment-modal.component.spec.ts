@@ -144,14 +144,12 @@ describe('«оплатили» of an order opens the payment window of a common 
 
   async function open(paymentContext: ManualCardPaymentContext = context(), roles: string[] = ['MANAGER'], otherOrder?: ManualCardPaymentContext) {
     const confirm = vi.fn((_orderId: number, _request: unknown) => of({ status: 'COMPLETED', orderId: 21333 }));
-    const recordTransfer = vi.fn((_group: unknown) => of([{ status: 'COMPLETED', orderId: 21333 }, { status: 'COMPLETED', orderId: 21400 }]));
     TestBed.configureTestingModule({
       imports: [ManagerManualCardPaymentModalComponent],
       providers: [
         { provide: ManagerApi, useValue: {
           getManualCardPaymentContext: (orderId: number) => of(orderId === 21333 ? paymentContext : otherOrder),
-          confirmManualCardPayment: confirm,
-          recordTransfer
+          confirmManualCardPayment: confirm
         } },
         // The window of a common invoice is used as it is: its own API must stay untouched for an order.
         { provide: CommonManualPaymentAttributionApi, useValue: {} },
@@ -164,7 +162,7 @@ describe('«оплатили» of an order opens the payment window of a common 
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    return { fixture, component: fixture.componentInstance, element, confirm, recordTransfer };
+    return { fixture, component: fixture.componentInstance, element, confirm };
   }
   /** Sums are printed with non-breaking spaces between thousands. */
   const plain = (node: Element | null) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -317,31 +315,19 @@ describe('«оплатили» of an order opens the payment window of a common 
     expect(confirm.mock.calls[0][1]).toMatchObject({ reason: 'сохранённая причина', receiptUrl: null, recipientKey: 'PROFILE:31' });
   });
 
-  it('records one bank transfer that paid several orders of the same recipient', async () => {
-    const { fixture, element, recordTransfer, confirm } = await open(context(), ['MANAGER'],
+  it('offers no «one transfer for several orders»: several orders of a client are paid by a common invoice', async () => {
+    const { fixture, element, component, confirm } = await open(context(), ['MANAGER'],
       context({ orderId: 21400, amountKopecks: 750_00 }));
-    const modal = fixture.debugElement.children[0].componentInstance as CommonManualPaymentAttributionModalComponent;
 
-    const link = [...element.querySelectorAll('.pay-link')].find(node => plain(node).includes('несколько заказов')) as HTMLButtonElement;
-    link.click();
-    fixture.detectChanges();
-    expect(plain(element.querySelector('.pay-transfer-lines'))).toContain('Заказ №21333');
-    modal.transferOrderId.set('21400');
-    await modal.addTransferOrder();
-    fixture.detectChanges();
-    expect(plain(element.querySelector('.pay-transfer-lines'))).toContain('Заказ №21400');
-    expect(plain(element.querySelector('.pay-transfer-lines'))).toContain('750,00 ₽');
-    // The statement line and the whole sum are needed before the button works.
-    expect(button(element).disabled).toBe(true);
-    modal.transferReference.set('OP-77');
-    modal.transferRubles.set('2000');
-    fixture.detectChanges();
-    expect(button(element).disabled).toBe(false);
+    expect([...element.querySelectorAll('.pay-link')].some(node => plain(node).includes('несколько заказов'))).toBe(false);
+    expect(element.querySelector('.pay-transfer')).toBeNull();
+    expect(component.source.transferLine).toBeUndefined();
+
+    // The mark itself goes the ordinary way, for this order alone.
     button(element).click();
     await settle(fixture);
-
-    expect(recordTransfer).toHaveBeenCalledTimes(1);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(confirm.mock.calls[0][0]).toBe(21333);
   });
 
   it('opens the manual of the order at «Оплата» and keeps the window open when the manual is closed', async () => {

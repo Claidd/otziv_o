@@ -1,4 +1,3 @@
-import { prepareManualTransfer, type ManualTransferLine } from '@otziv/client-common/billing-payments';
 import { ChangeDetectionStrategy } from '@angular/core';
 import { inject } from '@angular/core';
 import { ManagerManualPaymentsApi } from '../core/manager-manual-payments.api';
@@ -67,37 +66,6 @@ export class MobileManualCardPaymentDialogComponent implements OnInit {
 
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  readonly additionalOrders = signal<ManualTransferLine[]>([]);
-  additionalOrderId = '';
-  transferReference = '';
-  transferRubles = '';
-
-  async addTransferOrder(): Promise<void> {
-    const current = this.context;
-    const orderId = Number(this.additionalOrderId);
-    if (!current || this.saving()) return;
-    if (!Number.isSafeInteger(orderId) || orderId <= 0 || orderId === current.orderId || this.additionalOrders().some(row => row.orderId === orderId)) {
-      this.error.set('Введите номер другого заказа.'); return;
-    }
-    this.saving.set(true);
-    try {
-      const other = await firstValueFrom(this.managerManualPaymentsApi.getManagerManualCardPaymentContext(orderId));
-      const profile = this.selectedRecipient()?.recipientProfileId;
-      if (!profile || other.recipientSelectionFrozen || !other.candidates.some(c => c.recipientProfileId === profile)) {
-        throw new Error('По этому заказу выбранный получатель недоступен или уже зарегистрирован перевод.');
-      }
-      this.additionalOrders.update(lines => [...lines, {orderId, amountKopecks: other.amountKopecks}]);
-      this.additionalOrderId = '';
-      this.error.set(null);
-    } catch (failure) {
-      this.error.set(failure instanceof Error ? failure.message : 'Не удалось проверить заказ.');
-    } finally { this.saving.set(false); }
-  }
-
-  removeTransferOrder(orderId: number): void {
-    this.additionalOrders.update(lines => lines.filter(row => row.orderId !== orderId));
-  }
-
   readonly selectedRecipientKey = signal('');
   readonly reason = signal('');
   readonly recipientKey = mobileManualCardRecipientKey;
@@ -206,25 +174,9 @@ export class MobileManualCardPaymentDialogComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     try {
-      const context = this.context;
-      let apiResult: ManagerManualCardPaymentResult;
-      if (this.additionalOrders().length) {
-        const group = prepareManualTransfer([{orderId: context.orderId, amountKopecks: context.amountKopecks}, ...this.additionalOrders()],
-          this.transferReference, this.transferRubles, submission.recipient.recipientProfileId, submission.reason, submission.receiptUrl);
-        const results = await firstValueFrom(this.managerManualPaymentsApi.recordTransfer(group));
-        const pending = results.filter(item => item.status !== 'COMPLETED');
-        if (pending.length) {
-          this.error.set('Перевод зарегистрирован. Требуется сверка заказов ' + pending.map(item => '№' + item.orderId).join(', '));
-          return;
-        }
-        const current = results.find(item => item.orderId === context.orderId);
-        if (!current) throw new Error('Проверьте результат распределения перевода.');
-        apiResult = current;
-      } else {
-      apiResult = await firstValueFrom(
+      const apiResult = await firstValueFrom(
         this.managerManualPaymentsApi.confirmManagerManualCardPayment(this.context.orderId, request)
       );
-      }
       const outcome: MobileManualCardPaymentOutcome = {
         context: this.context,
         recipient: submission.recipient,

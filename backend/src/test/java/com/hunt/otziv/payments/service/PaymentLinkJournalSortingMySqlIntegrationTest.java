@@ -115,7 +115,8 @@ class PaymentLinkJournalSortingMySqlIntegrationTest {
         var access = mock(ContractorPaymentTargetAccessPolicy.class);
         // Exercise the existing restricted-owner filter as well as sort/filter composition.
         when(access.excludePrivilegedTargets()).thenReturn(true);
-        board = new PaymentLinkAdminBoardWorkflow(mock(PaymentLinkPreparationWorkflow.class), presenter, links, archiveService, access);
+        board = new PaymentLinkAdminBoardWorkflow(mock(PaymentLinkPreparationWorkflow.class), presenter,
+                mock(PaymentReceiptPresenter.class), links, archiveService, access);
     }
 
     @ParameterizedTest

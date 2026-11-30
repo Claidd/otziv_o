@@ -37,7 +37,10 @@ test('shows legacy payments as unattributed', () => {
 test('mobile recipient view consumes accounting fields and does not render a requisites column', () => {
   const source = fs.readFileSync(new URL('../src/app/features/tbank.page.ts', import.meta.url), 'utf8');
 
-  assert.match(source, /recipientSummaryDestinationLabel/);
+  // «Итоги»: the recipient by name and role in a word; the label with a profile number is not rendered.
+  assert.match(source, /recipientSummaryRecipientLabel\(item\)/);
+  assert.match(source, /recipientRole\(item\)/);
+  assert.doesNotMatch(source, /recipientSummaryDestinationLabel|recipientSummarySourceLabel/);
   assert.match(source, /accountingRecipientKey/);
   assert.doesNotMatch(source, /recipientSummaryPaymentTarget\(item\)/);
 });

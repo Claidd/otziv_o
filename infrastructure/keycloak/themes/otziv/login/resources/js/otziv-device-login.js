@@ -1,4 +1,4 @@
-import { familiarDevice, rememberDevice } from "./otziv-passkey-device.js";
+import { familiarDevice, forgetRememberedUsername, rememberedCredential, rememberDevice } from "./otziv-device-credential.js";
 
 const assertion = document.getElementById("webauth");
 const button = document.getElementById("authenticateWebAuthnButton");
@@ -6,6 +6,7 @@ const choice = document.getElementById("passkey-choice");
 const status = document.getElementById("passkey-login-status");
 const loginForm = document.getElementById("kc-form-login");
 const { username, password } = loginForm.elements;
+const remember = document.getElementById("rememberMe");
 const data = assertion.dataset;
 let codec;
 let pending;
@@ -40,19 +41,41 @@ function recordOffer() {
     }
 }
 
-function requestOptions() {
+function serverCredentialIds() {
+    return Array.from(document.querySelectorAll('#authn_select input[name="authn_use_chk"]'), input => input.value);
+}
+
+function rememberedUsername() {
+    // Keycloak marks a remembered cookie prefill separately from an OIDC login_hint.
+    const name = data.rememberedUsername;
+    return remember?.checked && data.hasError !== "true" && name && name === username?.value ? name : "";
+}
+
+function matchesAccount(record) {
+    if (data.identified === "true") return serverCredentialIds().includes(record.id);
+    const loginHint = username?.value.trim();
+    if (loginHint) {
+        if (record.username) return loginHint === record.username;
+        return !record.shared && Boolean(record.lastRememberedUsername) &&
+            record.lastRememberedUsername === rememberedUsername();
+    }
+    return !record.shared;
+}
+
+function requestOptions(target) {
     const decode = value => codec.parse(value, { loose: true });
     const publicKey = { rpId: data.rp, challenge: decode(data.challenge), allowCredentials: [] };
-    if (data.identified === "true") {
-        publicKey.allowCredentials = Array.from(document.querySelectorAll('#authn_select input[name="authn_use_chk"]'),
-            input => ({ type: "public-key", id: decode(input.value) }));
+    if (target) {
+        publicKey.allowCredentials = [{ type: "public-key", id: decode(target.id), transports: ["internal"] }];
+    } else if (data.identified === "true") {
+        publicKey.allowCredentials = serverCredentialIds().map(id => ({ type: "public-key", id: decode(id) }));
     }
     if (data.verification !== "not specified") publicKey.userVerification = data.verification;
     if (Number(data.timeout) > 0) publicKey.timeout = Number(data.timeout) * 1000;
     return publicKey;
 }
 
-function submitAssertion(credential) {
+function submitAssertion(credential, target) {
     const encode = value => codec.stringify(new Uint8Array(value), { pad: false });
     const response = credential.response;
     const fields = assertion.elements;
@@ -60,17 +83,21 @@ function submitAssertion(credential) {
     fields.authenticatorData.value = encode(response.authenticatorData);
     fields.signature.value = encode(response.signature);
     fields.credentialId.value = credential.id;
-    fields.userHandle.value = response.userHandle ? encode(response.userHandle) : "";
-    const remember = document.getElementById("rememberMe");
+    // For an allow-listed key the authenticator may omit the handle. Keycloak
+    // still needs the owner to look up and verify this exact credential.
+    fields.userHandle.value = response.userHandle ? encode(response.userHandle) :
+        (target?.id === credential.id ? target.userHandle : "");
     fields.rememberMe.disabled = !remember;
     fields.rememberMe.value = remember?.checked ? "on" : "off";
-    rememberDevice(data.realm, credential.authenticatorAttachment);
+    // A cookie prefill describes the previous visit, not the owner of this assertion.
+    rememberDevice(data.realm, credential.authenticatorAttachment, credential.id, fields.userHandle.value,
+        { lastRememberedUsername: rememberedUsername() });
     submitted = true;
     button.disabled = true;
     assertion.requestSubmit();
 }
 
-async function signIn(mode) {
+async function signIn(mode, target) {
     if (!codec || submitted || (pending && pending.mode !== "conditional")) return;
     stopRequest();
     const controller = new AbortController();
@@ -82,11 +109,11 @@ async function signIn(mode) {
     }
     try {
         const credential = await navigator.credentials.get({
-            publicKey: requestOptions(),
+            publicKey: requestOptions(target),
             mediation: mode === "conditional" ? "conditional" : "required",
             signal: controller.signal,
         });
-        if (pending?.controller === controller && credential) submitAssertion(credential);
+        if (pending?.controller === controller && credential) submitAssertion(credential, target);
     } catch (error) {
         if (pending?.controller !== controller || mode === "conditional") return;
         const cancelled = error?.name === "NotAllowedError" || error?.name === "AbortError";
@@ -108,7 +135,14 @@ function canOffer(conditional = false) {
 
 async function initialChoice() {
     if (familiarDevice(data.realm)) {
-        if (canOffer()) await signIn("auto");
+        if (!canOffer()) return;
+        const record = rememberedCredential(data.realm);
+        if (record && matchesAccount(record)) {
+            await signIn("auto", record);
+        } else if (!record || (data.identified !== "true" && !record.username && !record.shared)) {
+            // Legacy hints may have no proven name for the account in the login field.
+            await signIn("auto");
+        }
     } else if (data.mediation === "conditional" && data.identified !== "true" && canOffer(true)) {
         const platformAvailable = data.attachment !== "platform" ||
             await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.();
@@ -123,6 +157,7 @@ loginForm.addEventListener("pointerdown", usePassword);
 loginForm.addEventListener("keydown", usePassword);
 loginForm.addEventListener("input", usePassword);
 loginForm.addEventListener("submit", () => {
+    forgetRememberedUsername(data.realm);
     fieldIntent = loginForm;
     submitted = true;
     stopRequest();
@@ -141,6 +176,7 @@ window.addEventListener("pageshow", event => {
     }
 });
 
+if (data.hasError === "true") forgetRememberedUsername(data.realm);
 if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials?.get) {
     try {
         ({ base64url: codec } = await import(data.codecUrl));

@@ -113,6 +113,61 @@ public class OrderPaymentLinkWorkflow {
         return true;
     }
 
+    /** The order status that closes an order without payment. */
+    static final String BANNED_ORDER_STATUS = "Бан";
+
+    /** A banned order may be returned to work this long before its card instruction is closed. */
+    static final java.time.Duration BANNED_ORDER_GRACE = java.time.Duration.ofHours(24);
+
+    static final String BANNED_ORDER_REASON = "Заказ закрыт без оплаты: инструкция перевода снята";
+
+    /**
+     * Closes the card transfer instruction of a banned order. Nobody is expected to pay such an order, yet its
+     * instruction stood among the awaited transfers for the whole 90 days of its term. The fences of a past-due
+     * link apply unchanged. A late transfer is still credited through «оплатили», which accepts an expired card
+     * instruction and asks for the recipient. A bank link is never closed here: the client can still pay by it.
+     */
+    @Transactional
+    public boolean expireCardInstructionOfBannedOrder(Long linkId, LocalDateTime now) {
+        if (linkId == null || now == null) {
+            return false;
+        }
+        Long orderId = paymentLinkRepository.findOrderIdById(linkId).orElse(null);
+        if (orderId == null || orderRepository.findByIdForCounterUpdate(orderId).isEmpty()) {
+            return false;
+        }
+        // Read under the order lock taken above: the status cannot change until this transaction ends.
+        if (paymentLinkRepository.countLinkOfOrderInStatusSince(
+                linkId, BANNED_ORDER_STATUS, now.minus(BANNED_ORDER_GRACE)) == 0) {
+            return false;
+        }
+        PaymentLink link = paymentLinkRepository.findByIdForUpdate(linkId).orElse(null);
+        if (link == null || link.getOrder() == null || !orderId.equals(link.getOrder().getId())
+                || link.getStatus() != PaymentLinkStatus.WAITING_MANUAL_PAYMENT
+                || !CARD_INSTRUCTION_METHODS.contains(link.getPaymentMethod())
+                || !canRetireStaleLink(link)
+                || link.getManualReportedAt() != null
+                || link.getManualActualRecipientFrozenAt() != null
+                || link.getPaperInvoiceIssuedAt() != null
+                || link.getBadReviewBankCheckAt() != null
+                || (link.getBankCancelNonce() != null && !link.getBankCancelNonce().isBlank())
+                || link.getBankCancelOriginStatus() != null
+                || specialistReviewGuard.hasPendingReview(orderId)) {
+            return false;
+        }
+        taskReceiptIntegrationService.release(link, BANNED_ORDER_REASON);
+        link.setStatus(PaymentLinkStatus.EXPIRED);
+        link.setLastError(BANNED_ORDER_REASON);
+        paymentLinkRepository.save(link);
+        releaseClosedPaymentLink(link);
+        return true;
+    }
+
+    /** A transfer to a card or by an outside link; a bank link and a paper invoice are not card instructions. */
+    static final Set<com.hunt.otziv.payments.model.PaymentMethod> CARD_INSTRUCTION_METHODS = Set.of(
+            com.hunt.otziv.payments.model.PaymentMethod.MANUAL_MOBILE_BANK,
+            com.hunt.otziv.payments.model.PaymentMethod.MANUAL_EXTERNAL_LINK);
+
     /**
      * Fail-closed preflight for a task price entering or leaving an order.
      * Only a route with no client/bank evidence can be retired. The caller's

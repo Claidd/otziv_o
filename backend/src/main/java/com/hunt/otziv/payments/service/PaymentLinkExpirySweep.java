@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
  * expired only when someone opened its public page, so a banned or forgotten order kept a live link (and the
  * recipient's reserve) for months. No message is sent and no bank is called: only the link status changes and
  * its reserve is released. Links with a client report, a bank operation or a paper document are left alone.
+ * The same pass closes the card transfer instruction of an order banned more than a day ago, without waiting
+ * for the 90 days of its term.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,16 +27,25 @@ public class PaymentLinkExpirySweep {
     private final PaymentLinkRepository paymentLinkRepository;
     private final OrderPaymentLinkWorkflow orderPaymentLinkWorkflow;
     private long afterId;
+    private long bannedAfterId;
 
     @Scheduled(
             fixedDelayString = "${otziv.payments.link-expiry.delay-ms:900000}",
             initialDelayString = "${otziv.payments.link-expiry.initial-delay-ms:180000}"
     )
     public void expirePastDueLinks() {
+        LocalDateTime now = LocalDateTime.now();
         try {
-            run(LocalDateTime.now());
+            run(now);
         } catch (RuntimeException unavailable) {
             log.warn("Payment link expiry sweep unavailable: errorType={}", unavailable.getClass().getSimpleName(), unavailable);
+        }
+        // Its own guard: a failure of one pass must not skip the other.
+        try {
+            runBannedOrders(now);
+        } catch (RuntimeException unavailable) {
+            log.warn("Banned order card instruction sweep unavailable: errorType={}",
+                    unavailable.getClass().getSimpleName(), unavailable);
         }
     }
 
@@ -68,5 +79,39 @@ public class PaymentLinkExpirySweep {
             log.info("Past-due payment links expired: {}", expired);
         }
         return expired;
+    }
+
+    /** Number of card instructions of banned orders closed by one bounded pass, with a cursor of its own. */
+    int runBannedOrders(LocalDateTime now) {
+        List<Long> ids = paymentLinkRepository.findAwaitedCardInstructionIdsOfBannedOrders(
+                bannedAfterId,
+                OrderPaymentLinkWorkflow.CARD_INSTRUCTION_METHODS,
+                OrderPaymentLinkWorkflow.BANNED_ORDER_STATUS,
+                now.minus(OrderPaymentLinkWorkflow.BANNED_ORDER_GRACE),
+                PageRequest.of(0, BATCH_SIZE)
+        );
+        if (ids == null || ids.isEmpty()) {
+            bannedAfterId = 0;
+            return 0;
+        }
+        int closed = 0;
+        for (Long id : ids) {
+            bannedAfterId = id;
+            try {
+                if (orderPaymentLinkWorkflow.expireCardInstructionOfBannedOrder(id, now)) {
+                    closed++;
+                }
+            } catch (RuntimeException held) {
+                log.warn("Card instruction of a banned order kept: linkId={}, errorType={}",
+                        id, held.getClass().getSimpleName(), held);
+            }
+        }
+        if (ids.size() < BATCH_SIZE) {
+            bannedAfterId = 0;
+        }
+        if (closed > 0) {
+            log.info("Card instructions of banned orders closed: {}", closed);
+        }
+        return closed;
     }
 }

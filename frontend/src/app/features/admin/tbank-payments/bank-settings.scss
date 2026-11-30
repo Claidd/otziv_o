@@ -1,0 +1,44 @@
+// «Настройки» of the bank page. The two state cards lead in one row; the launch panel and the routing of
+// payments stand beside each other below them, each as long as it needs. One column when the room is short.
+// The cards used to flow in an auto-fit grid: a small state card stood beside the long launch panel and left a
+// hole of a screen under itself, and the routing started only below that hole.
+
+.bank-panel > .tbank-side {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.bank-panel > .tbank-side > .bank-card {
+  grid-column: auto;
+  order: -1;
+  align-self: stretch;
+}
+
+@media (max-width: 1100px) {
+  .bank-panel > .tbank-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Hints are texts, not headings: set as heavy as the titles they made a card read as one grey block.
+.tbank-side :is(
+  .bank-card small,
+  .side-card-head p,
+  .payment-mode-copy small,
+  .launch-summary span,
+  .launch-section small,
+  .saving-note,
+  .method-toggle-row small,
+  .routing-profile-card small,
+  .routing-manager-row small,
+  .manual-limit-breakdown small
+) {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+// The rare correction tool closes the section and keeps the width of the cards above it.
+.bank-panel > app-manual-receipt-correction {
+  display: block;
+  min-width: 0;
+}

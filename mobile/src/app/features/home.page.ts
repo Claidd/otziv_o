@@ -72,6 +72,7 @@ import {
   mobileManualTaskTargetValid
 } from '../shared/manual-payment-task-target';
 import { MobileManualPaymentTaskOperationKeyDraft } from '../shared/manual-payment-operation-key';
+import { MANUAL_PAYMENT_TASKS_UI } from '../shared/manual-payment-routing';
 import { manualPaymentTaskWorklist } from '../shared/manual-payment-task-visibility';
 
 type HomeSectionKey = 'profile' | 'analytics' | 'team' | 'score' | 'dictionaries';
@@ -3397,8 +3398,9 @@ export class HomePage implements OnInit, OnDestroy {
     return this.canManageManualPaymentSettings() && Boolean(this.manualPaymentSettings()?.manualPaymentEnabled);
   }
 
+  /** Payment tasks are retired from the screens (MANUAL_PAYMENT_TASKS_UI); the server keeps them. */
   showManualPaymentTasks(): boolean {
-    return this.isManagerUser();
+    return MANUAL_PAYMENT_TASKS_UI && this.isManagerUser();
   }
 
   manualPaymentChanged(): boolean {
@@ -4308,6 +4310,8 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   private async loadManualPaymentTasks(forceRefresh = false, requestId = this.reloadEpoch): Promise<void> {
+    // The panel is hidden; nothing on the page reads the list.
+    if (!MANUAL_PAYMENT_TASKS_UI) return;
     if (!this.isManagerUser()) {
       this.clearManualPaymentTasks();
       return;

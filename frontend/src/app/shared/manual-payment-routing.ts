@@ -1,3 +1,11 @@
+/**
+ * Payment tasks («Ручные задания») are retired from the site: every one of the 16 ever created was cancelled,
+ * the last on 13.10.2026, after contractor routing took over the choice of the recipient. Their screens are
+ * hidden, not deleted: the server keeps the tasks and their ledger, and the released Android app still shows
+ * its own panel. Set to true to bring the two site blocks back.
+ */
+export const MANUAL_PAYMENT_TASKS_UI = false;
+
 export type PaymentRouteErrorCode =
   | 'ACTUAL_RECIPIENT_REQUIRED'
   | 'PAYMENT_ROUTE_STALE'

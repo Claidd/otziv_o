@@ -1,0 +1,22 @@
+<nav class="bank-tabs" role="tablist" aria-label="Разделы банка">
+  @for (tab of tabs; track tab.key) {
+    <button
+      type="button"
+      role="tab"
+      class="bank-tab"
+      [id]="'bank-tab-' + tab.key"
+      [class.active]="tab.key === active"
+      [attr.aria-selected]="tab.key === active"
+      [attr.aria-controls]="'bank-panel-' + tab.key"
+      [attr.tabindex]="tab.key === active ? 0 : -1"
+      (click)="select.emit(tab.key)"
+      (keydown)="onKeydown($event, tab.key)"
+    >
+      <span class="material-icons-sharp" aria-hidden="true">{{ tab.icon }}</span>
+      <span class="bank-tab-label">{{ tab.label }}</span>
+      @if (tab.count) {
+        <span class="bank-tab-count" [attr.aria-label]="'ждёт решения: ' + tab.count">{{ tab.count }}</span>
+      }
+    </button>
+  }
+</nav>

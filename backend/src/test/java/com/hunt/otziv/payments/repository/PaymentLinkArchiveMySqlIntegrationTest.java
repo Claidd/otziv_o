@@ -280,6 +280,31 @@ class PaymentLinkArchiveMySqlIntegrationTest {
         assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isFalse();
     }
 
+    /**
+     * Every card transfer carries receipt_status PENDING from its creation and nobody ever marked a receipt; until
+     * 30.11.2026 that alone kept the transfer, paid or closed, and through it the whole order out of the archive.
+     */
+    @Test
+    void theRetiredReceiptMarkHoldsNeitherAPaidTransferNorAClosedInstruction() {
+        insertOldLink(LINK_ID, "CONFIRMED");
+        insertOldLink(LINK_ID + 1, "EXPIRED");
+        insertOldLink(LINK_ID + 2, "CANCELED");
+        jdbc.update("""
+                UPDATE payment_links SET receipt_status = 'PENDING', payment_method = 'MANUAL_MOBILE_BANK'
+                WHERE id IN (?, ?, ?)
+                """, LINK_ID, LINK_ID + 1, LINK_ID + 2);
+
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10))
+                .containsExactlyInAnyOrder(LINK_ID, LINK_ID + 1, LINK_ID + 2);
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isFalse();
+
+        // The other fences still hold such a row: an unfinished card payment keeps it, and its order, live.
+        jdbc.update("UPDATE payment_links SET last_error = 'manual_card_payment_pending: wait' WHERE id = ?", LINK_ID);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10))
+                .containsExactlyInAnyOrder(LINK_ID + 1, LINK_ID + 2);
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isTrue();
+    }
+
     @Test
     void preparedRouteDecidedByLiveRoutingDoesNotHoldTheArchive() {
         // Since 24.08.2026 live routing writes the LIVE decision and never a SHADOW row; requiring SHADOW stopped

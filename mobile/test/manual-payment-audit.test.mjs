@@ -6,7 +6,6 @@ import { loadTsModule } from './load-ts-module.mjs';
 const {
   canCloseManualPaymentAsUnpaid,
   canConfirmContractorPaymentSource,
-  canMarkLegacyReceiptNotRequired,
   confirmedTotalKopecks,
   validReceiptEffectiveAt
 } = loadTsModule('src/app/shared/manual-payment-audit.ts');
@@ -46,20 +45,14 @@ test('statement total accepts kopecks and rejects excess or imprecise amounts', 
   assert.equal(confirmedTotalKopecks('', 140000), null);
 });
 
-test('legacy no-receipt action requires a confirmed manual payment at least 30 days old', () => {
-  const now = Date.parse('2026-10-16T00:00:00Z');
-  const paidAt = '2026-09-16T00:00:00Z';
-  assert.equal(canMarkLegacyReceiptNotRequired({ ...base, status: 'CONFIRMED', paidAt }, now), true);
-  assert.equal(canMarkLegacyReceiptNotRequired({ ...base, status: 'CONFIRMED', paidAt: '2026-09-17T00:00:00Z' }, now), false);
-  assert.equal(canMarkLegacyReceiptNotRequired({ ...base, status: 'CONFIRMED', paidAt, receiptStatus: 'MARKED' }, now), false);
-});
-
 test('mobile bank posts the audited evidence to the same dedicated endpoints as web', () => {
   const mobileApi = readFileSync(new URL('../src/app/core/payment-administration.api.ts', import.meta.url), 'utf8');
   const mobilePage = readFileSync(new URL('../src/app/features/tbank.page.ts', import.meta.url), 'utf8');
   assert.match(mobileApi, /\/manual-links\/\$\{linkId\}\/contractor-confirmation/);
   assert.match(mobileApi, /\/manual-links\/\$\{linkId\}\/close-unpaid/);
-  assert.match(mobileApi, /\/manual-links\/\$\{linkId\}\/receipt\/legacy-not-required/);
+  // A receipt is not marked by hand any more: the app has neither the buttons nor the calls.
+  assert.doesNotMatch(mobileApi, /\/manual-links\/\$\{linkId\}\/receipt/);
+  assert.doesNotMatch(mobilePage, /markManualReceipt|markLegacyReceipt|receiptStatusLabel|Чек ожидает/);
   assert.match(mobilePage, /recipientStatementChecked: true,[\s\S]*?paymentReceived: true/);
   assert.match(mobilePage, /recipientStatementChecked: true,[\s\S]*?paymentAbsent: true/);
 });

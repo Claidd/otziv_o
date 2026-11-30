@@ -36,7 +36,7 @@ test('manual task create key survives retries and rotates only for a new draft',
 });
 
 test('journal legacy confirmation opens typed flow only for actual-recipient requirement', () => {
-  const method = tbankSource.match(/async confirmManual\(link: AdminPaymentLinkResponse\): Promise<void> \{[\s\S]*?\r?\n  \}\r?\n\r?\n  async markManualReceipt/);
+  const method = tbankSource.match(/async confirmManual\(link: AdminPaymentLinkResponse\): Promise<void> \{[\s\S]*?\r?\n  \}\r?\n\r?\n  \/\*\* Same form as on the site/);
   assert.ok(method, 'confirmManual method was not found');
   assert.match(method[0], /mobilePaymentRouteErrorCode\(error\)/);
   assert.match(method[0], /routeCode === 'ACTUAL_RECIPIENT_REQUIRED'/);
@@ -66,11 +66,12 @@ test('monthly recipient summary is fail-soft and outside the main bootstrap grou
 });
 
 test('monthly recipient summary explicitly reports gross confirmations before returns', () => {
-  assert.match(tbankSource, /Подтверждённые оплаты по получателям до возвратов/);
-  assert.match(tbankSource, /Подтверждено до возвратов/);
-  assert.match(webTbankTemplate, /Подтверждённые ручные оплаты · до возвратов/);
-  assert.match(webTbankTemplate, /последующие возвраты здесь не вычитаются/);
-  assert.match(webTbankTemplate, /Подтверждено до возвратов/);
+  // «Итоги» of the app and of the site say it in the head of the month block, with and without a summary.
+  for (const template of [tbankSource, webTbankTemplate]) {
+    assert.match(template, /Переводы на карту за \{\{ recipientMonthLabel\(\) \}\}/);
+    assert.match(template, /formatKopecks\(summary\.totalAmountKopecks\) \}\} Суммы до возвратов\./);
+    assert.match(template, /Кому зачтены подтверждённые переводы\. Суммы до возвратов\./);
+  }
 });
 
 test('stale common split refresh preserves evidence and resets route-sensitive state', () => {

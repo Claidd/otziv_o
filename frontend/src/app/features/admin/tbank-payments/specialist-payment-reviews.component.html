@@ -1,35 +1,28 @@
-<section class="specialist-reviews" aria-label="Ручные оплаты и возражения получателей">
-  <header>
-    <div>
-      <p class="eyebrow">РУЧНЫЕ ПЕРЕВОДЫ</p>
-      <h2>Ручные оплаты на контроле <span>{{ reviews().length }}</span></h2>
-      <p>После успешной отметки заказ оплачен. Специалист или получатель могут сообщить менеджеру о непоступлении в течение 24 часов. Без возражений оплата подтверждается автоматически; уведомление учитывается отдельно.</p>
-    </div>
-    <button type="button" class="refresh" (click)="load()" [disabled]="loading() || busyId() !== null">
-      Обновить
-    </button>
-  </header>
+@if (error(); as message) {
+  <p class="review-error review-error-standalone" role="alert">{{ message }}</p>
+}
 
-  @if (error(); as message) {
-    <p class="review-error" role="alert">{{ message }}</p>
-  }
-  @if (loading() && !reviews().length) {
-    <p class="review-empty">Загружаем запросы сверки…</p>
-  } @else if (!reviews().length) {
-    <p class="review-empty">Ручных оплат на контроле нет.</p>
-  } @else {
+@if (visible().length) {
+  <section class="specialist-reviews" aria-label="Ручные оплаты на контроле">
+    <header>
+      <div>
+        <p class="eyebrow">РУЧНЫЕ ПЕРЕВОДЫ</p>
+        <h2>Ручные оплаты на контроле <span>{{ visible().length }}</span></h2>
+        <p>После успешной отметки заказ оплачен. Специалист или получатель могут сообщить менеджеру о непоступлении в течение 24 часов. Без возражений оплата подтверждается автоматически; уведомление учитывается отдельно.</p>
+      </div>
+    </header>
+
     <div class="review-grid">
-      @for (review of reviews(); track review.id) {
+      @for (review of visible(); track review.id) {
         <article class="review-card" [class.review-disputed]="review.status === 'DISPUTED' || review.status === 'NEEDS_ATTENTION'">
           <div class="review-head">
             <div>
               <strong>Заказ №{{ review.orderId }}</strong>
-              <small>Платёж №{{ review.paymentLinkId }} · получатель №{{ review.recipientUserId }}</small>
+              <small>{{ formatMoney(review.amountKopecks) }} · платёж №{{ review.paymentLinkId }}</small>
             </div>
             <span class="review-status">{{ statusLabel(review) }}</span>
           </div>
           <dl>
-            <div><dt>Сумма</dt><dd>{{ formatMoney(review.amountKopecks) }}</dd></div>
             <div><dt>Менеджер отметил</dt><dd>{{ formatDate(review.requestedAt) }}</dd></div>
             <div><dt>Можно оспорить до</dt><dd>{{ formatDate(review.deadlineAt) }}</dd></div>
             <div><dt>Оплата отмечена</dt><dd>{{ formatDate(review.creditedAt ?? null) }}</dd></div>
@@ -43,47 +36,78 @@
               <button type="button" (click)="retry(review)" [disabled]="busyId() !== null">Повторить уведомление</button>
             }
             @if (canVerify(review)) {
-              <button type="button" (click)="open(review, 'received')" [disabled]="busyId() !== null">Деньги поступили</button>
+              <button type="button" (click)="open(review, 'received', '', $any($event.currentTarget))" [disabled]="busyId() !== null">Деньги поступили</button>
             }
             @if (canMarkAbsent(review)) {
-              <button type="button" (click)="open(review, 'absent')" [disabled]="busyId() !== null">Зарегистрировать отсутствие платежа</button>
+              <button type="button" (click)="open(review, 'absent', '', $any($event.currentTarget))" [disabled]="busyId() !== null">Зарегистрировать отсутствие платежа</button>
             }
-            @if (review.status === 'SETTLING' || review.status === 'ADMIN_SETTLING' || review.status === 'NEEDS_ATTENTION') {
+            @if (canReconcile(review)) {
               <button type="button" (click)="reconcile(review)" [disabled]="busyId() !== null">Сверить состояние</button>
             }
           </div>
-
-          @if (editing(); as draft) {
-            @if (draft.id === review.id) {
-              <form class="review-form" (ngSubmit)="submit(review)">
-                <h3>{{ draft.action === 'received' ? 'Подтвердить поступление' : 'Подтвердить отсутствие платежа' }}</h3>
-                <p>Сверьте выписку именно получателя перевода по заказу №{{ review.orderId }}.</p>
-                @if (draft.action === 'received') {
-                  <label>
-                    <span>Поступило, ₽ · ожидается {{ formatMoney(review.amountKopecks) }}</span>
-                    <input type="text" inputmode="decimal" autocomplete="off" [ngModel]="amount()" (ngModelChange)="amount.set($event)" name="receivedAmount" placeholder="Точная сумма по выписке" required>
-                  </label>
-                }
-                <label>
-                  <span>Основание сверки</span>
-                  <textarea [ngModel]="note()" (ngModelChange)="note.set($event)" name="note" rows="2" maxlength="500" placeholder="Дата, время и выписка получателя" required></textarea>
-                </label>
-                <label class="statement-check">
-                  <input type="checkbox" [ngModel]="statementChecked()" (ngModelChange)="statementChecked.set($event)" name="statementChecked">
-                  <span>Выписка получателя проверена</span>
-                </label>
-                @if (formError(); as message) {
-                  <p class="review-error" role="alert">{{ message }}</p>
-                }
-                <div class="review-actions">
-                  <button type="button" (click)="close()" [disabled]="busyId() !== null">Отмена</button>
-                  <button type="submit" class="submit" [disabled]="busyId() !== null">{{ busyId() === review.id ? 'Сохраняем…' : 'Сохранить сверку' }}</button>
-                </div>
-              </form>
-            }
-          }
         </article>
       }
     </div>
+  </section>
+}
+
+@if (editing(); as draft) {
+  @if (editingReview(); as review) {
+    <div class="review-backdrop" role="presentation" (click)="close()">
+      <section
+        #reviewDialog
+        class="review-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-dialog-title"
+        aria-describedby="review-dialog-explanation"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="review-dialog-head">
+          <span class="review-dialog-icon" aria-hidden="true">{{ draft.action === 'received' ? 'fact_check' : 'money_off' }}</span>
+          <div class="review-dialog-title">
+            <small>{{ editingLabel() || 'Заказ №' + review.orderId }}</small>
+            <h2 id="review-dialog-title">{{ draft.action === 'received' ? 'Подтвердить поступление' : 'Подтвердить отсутствие платежа' }}</h2>
+          </div>
+          <button type="button" class="review-dialog-close" (click)="close()" [disabled]="busyId() !== null" aria-label="Закрыть окно сверки">
+            <span class="material-icons-sharp" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <form class="review-dialog-form" (ngSubmit)="submit(review)">
+          <p id="review-dialog-explanation" class="review-dialog-explanation">
+            Сверьте выписку именно получателя перевода по заказу №{{ review.orderId }}.
+            Ожидаемая сумма — {{ formatMoney(review.amountKopecks) }}.
+          </p>
+          @if (draft.action === 'received') {
+            <label>
+              <span>Поступило, ₽ · ожидается {{ formatMoney(review.amountKopecks) }}</span>
+              <input type="text" inputmode="decimal" autocomplete="off" [ngModel]="amount()" (ngModelChange)="amount.set($event)" name="receivedAmount" placeholder="Точная сумма по выписке" required [disabled]="busyId() !== null">
+            </label>
+          }
+          <label>
+            <span>Основание сверки</span>
+            <textarea [ngModel]="note()" (ngModelChange)="note.set($event)" name="note" rows="3" maxlength="500" placeholder="Дата, время и выписка получателя" required [disabled]="busyId() !== null"></textarea>
+          </label>
+          <label class="review-dialog-check">
+            <input type="checkbox" [ngModel]="statementChecked()" (ngModelChange)="statementChecked.set($event)" name="statementChecked" [disabled]="busyId() !== null">
+            <span>Выписка получателя проверена</span>
+          </label>
+          @if (formError(); as message) {
+            <p class="review-error" role="alert">{{ message }}</p>
+          }
+          <div class="review-dialog-actions">
+            <button type="button" class="review-dialog-cancel" (click)="close()" [disabled]="busyId() !== null">Отмена</button>
+            <button
+              type="submit"
+              class="review-dialog-submit"
+              [class.danger]="draft.action === 'absent'"
+              [disabled]="busyId() !== null"
+            >{{ busyId() === review.id ? 'Сохраняем…' : 'Сохранить сверку' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
   }
-</section>
+}

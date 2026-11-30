@@ -154,4 +154,35 @@ public interface ClientChatMessageRepository extends JpaRepository<ClientChatMes
         )
     """, nativeQuery = true)
     int deleteUnreferencedBatchBefore(@Param("cutoff") LocalDateTime cutoff);
+
+    /** What the file history needs of a client message; the text is empty once the retention job erased it. */
+    interface ClientMessageBrief {
+        LocalDateTime getMessageAt();
+
+        ClientChatPlatform getPlatform();
+
+        String getMessageText();
+    }
+
+    /** Messages the client wrote to the company's recorded chats in [from, to], newest first. */
+    @Query("""
+        SELECT message.messageAt AS messageAt, message.platform AS platform, message.messageText AS messageText
+        FROM ClientChatMessage message
+        WHERE message.company.id = :companyId
+          AND message.direction = :direction
+          AND message.senderRole = :senderRole
+          AND message.messageAt BETWEEN :from AND :to
+        ORDER BY message.messageAt DESC, message.id DESC
+    """)
+    List<ClientMessageBrief> findCompanyMessagesNewestFirst(
+            @Param("companyId") Long companyId,
+            @Param("direction") ClientChatDirection direction,
+            @Param("senderRole") ClientChatSenderRole senderRole,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            org.springframework.data.domain.Pageable limit
+    );
+
+    /** Any recorded message of the company, whoever wrote it: the chat is being recorded at all. */
+    boolean existsByCompany_IdAndMessageAtGreaterThanEqual(Long companyId, LocalDateTime since);
 }

@@ -196,9 +196,13 @@ $reviewedSql004 = @{
 # CONTRACTOR_ARCHIVE_SELECTION_BLOCKER_SQL accepts the literal mode list
 # ('SHADOW', 'LIVE') instead of 'SHADOW' only, plus a comment; no request
 # text, parameter or concatenation changed.
+# Retired receipt mark audit (30.11.2026): two fixed predicates on
+# pl.receipt_status were removed (the state blocker and the paid-link
+# eligibility), plus a comment; nothing was added, no request text,
+# parameter or concatenation changed.
 $reviewedArchiveOrder = @{
     Path = 'backend/src/main/java/com/hunt/otziv/payments/repository/PaymentLinkArchiveRepository.java'
-    SourceSha256 = 'd363594b2ba4174c1406a1f12601cc914cc1003f8fbd43e6c6904ace2d64a762'
+    SourceSha256 = 'efa90f198ac565878aa2b1682da8ac4279ede926d796e2f30056f6f4894ff53f'
     Lines = @(
         '""" + filterWhereClause() + " ORDER BY apl.created_at " + order + ", apl.id " + order + """'
     )

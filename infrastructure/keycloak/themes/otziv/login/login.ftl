@@ -8,7 +8,7 @@
     <#assign passkeyLogin=realm.password && enableWebAuthnConditionalUI?has_content>
     <#if passkeyLogin>
       <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-quick-login-brand.css">
-      <script type="module" src="${url.resourcesPath}/js/otziv-quick-login.js"></script>
+      <script type="module" src="${url.resourcesPath}/js/otziv-device-login.js"></script>
     </#if>
 
     <section class="otziv-login<#if passkeyLogin> otziv-passkey-login</#if>">
@@ -28,6 +28,7 @@
                 data-realm="${realm.name}" data-codec-url="${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js"
                 data-challenge="${challenge}" data-rp="${rpId}" data-verification="${userVerification}"
                 data-timeout="${createTimeout?c}" data-identified="${isUserIdentified}"
+                <#if (login.rememberMe!'') == 'on'>data-remembered-username="${login.username!''}"</#if>
                 data-mediation="${mediation!'conditional'}" data-attachment="${authenticatorAttachment}"
                 data-has-error="${(messagesPerField.existsError('username','password') || (message?has_content && message.type == 'error'))?c}"
                 data-cancelled="${msg('otzivPasskeyLoginCancelled')}" data-error="${msg('otzivPasskeyLoginError')}">

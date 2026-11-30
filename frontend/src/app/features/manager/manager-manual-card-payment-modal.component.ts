@@ -1,4 +1,3 @@
-import { prepareManualTransfer, type ManualTransferLine } from '@otziv/client-common/billing-payments';
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { defer, firstValueFrom, from, map, of } from 'rxjs';
 import type {
@@ -23,8 +22,7 @@ import {
 import {
   CommonManualPaymentAttributionModalComponent,
   type PaymentMarkGuide,
-  type PaymentMarkSource,
-  type PaymentMarkTransfer
+  type PaymentMarkSource
 } from '../admin/common-billing/common-manual-payment-attribution-modal.component';
 import { ORDER_PAYMENT_GUIDE } from './order-payment-guide';
 
@@ -226,13 +224,9 @@ export class ManagerManualCardPaymentModalComponent {
       + 'менеджера в Телеграме. Заказ станет оплаченным после его подтверждения; до этого ничего не закрывается.',
     options: () => this.managerApi.getManualCardPaymentContext(this.order.id).pipe(map(context => this.accept(context))),
     otherRecipients: () => of({ recipients: this.others }),
-    confirm: (request, transfer) => defer(() => from(this.confirm(request, transfer))),
-    transferLine: (orderId, recipientProfileId) => this.managerApi.getManualCardPaymentContext(orderId).pipe(map(other => {
-      if (other.recipientSelectionFrozen || !(other.candidates ?? []).some(candidate => candidate.recipientProfileId === recipientProfileId)) {
-        throw new Error('По этому заказу выбранный получатель недоступен или уже зарегистрирован перевод.');
-      }
-      return { orderId, amountKopecks: other.amountKopecks };
-    }))
+    // «Один перевод за несколько заказов» is not offered: several orders of one client are paid by a common
+    // invoice. The option was never used (0 records by 30.11.2026).
+    confirm: request => defer(() => from(this.confirm(request)))
   };
 
   settle(outcome: unknown): void {
@@ -263,10 +257,7 @@ export class ManagerManualCardPaymentModalComponent {
     return view.options;
   }
 
-  private async confirm(
-    request: CommonManualPaymentAttributionRequest,
-    transfer: PaymentMarkTransfer | null
-  ): Promise<ManagerManualCardPaymentCompleted> {
+  private async confirm(request: CommonManualPaymentAttributionRequest): Promise<ManagerManualCardPaymentCompleted> {
     const context = this.context;
     const line = request.attributions[0];
     const chosen = context?.candidates.find(candidate => manualCardRecipientKey(candidate) === line?.recipientKey) ?? null;
@@ -281,24 +272,7 @@ export class ManagerManualCardPaymentModalComponent {
       recipientType: submission.recipient.recipientType,
       recipientProfileId: submission.recipient.recipientProfileId ?? null
     };
-    let result: ManagerManualCardPaymentResult;
-    if (transfer?.lines.length) {
-      const group = prepareManualTransfer(
-        [{ orderId: context.orderId, amountKopecks: context.amountKopecks }, ...transfer.lines as ManualTransferLine[]],
-        transfer.reference, transfer.totalRubles, submission.recipient.recipientProfileId, submission.reason, submission.receiptUrl);
-      const results = await firstValueFrom(this.managerApi.recordTransfer(group));
-      const pending = results.filter(item => item.status !== 'COMPLETED');
-      if (pending.length) {
-        throw new Error('Перевод зарегистрирован. Требуется сверка заказов ' + pending.map(item => '№' + item.orderId).join(', '));
-      }
-      const current = results.find(item => item.orderId === context.orderId);
-      if (!current) {
-        throw new Error('Проверьте результат распределения перевода.');
-      }
-      result = current;
-    } else {
-      result = await firstValueFrom(this.managerApi.confirmManualCardPayment(this.order.id, payload));
-    }
+    const result = await firstValueFrom(this.managerApi.confirmManualCardPayment(this.order.id, payload));
     return { context, recipient: submission.recipient, result };
   }
 }

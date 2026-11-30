@@ -119,7 +119,9 @@ public class PaymentSuccessClientNotifier {
         variables.put("sum", amountText(link));
         variables.put("paymentPage", publicPaymentUrl(link));
         variables.put("payerEmail", payerEmail);
-        variables.put("receiptText", receiptText(payerEmail));
+        // The bank sends its fiscal receipt only for a payment made through the bank link. After a card transfer
+        // nobody sends one: the payer keeps the receipt of their own bank, so the message must not promise it.
+        variables.put("receiptText", isManualPayment(link) ? "" : receiptText(payerEmail));
 
         return renderTemplate(paymentSuccessTemplate(link), variables);
     }

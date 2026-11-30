@@ -5552,6 +5552,13 @@ class PaymentLinkServiceTest {
         assertEquals("manager", manualEvidence.getManualConfirmedBy());
         assertNotNull(manualEvidence.getManualConfirmedAt());
         assertEquals(PaymentReceiptStatus.PENDING, manualEvidence.getReceiptStatus());
+        // The client paid by transfer although the order had a bank link: «оплата получена» is requested for the
+        // confirmed evidence row, once, and never for the closed bank link; the replay asks for nothing more.
+        assertTrue(manualEvidence.isPaymentSuccessNotificationRetryEligible());
+        assertNull(manualEvidence.getPaymentSuccessNotifiedAt());
+        verify(paymentSuccessNotificationDeliveryService, times(1)).deliverAfterCommit(manualEvidence.getId());
+        verify(paymentSuccessNotificationDeliveryService, never()).deliverAfterCommit(5208L);
+        assertFalse(link.isPaymentSuccessNotificationRetryEligible());
         verify(paymentCheckService).assertActiveCheckBoundToPaymentLink(25047L, manualEvidence.getId());
         verify(paymentCheckService, never()).assertActiveCheckBoundToPaymentLink(25047L, 5208L);
         verify(tbankClient, times(1)).getState(any(TbankPaymentProfile.class), eq("payment-5208"));
@@ -10504,8 +10511,12 @@ class PaymentLinkServiceTest {
                 orderRepository, paymentProfileService, taskReceiptIntegrationService, orderPaymentIntegrityService,
                 managerAccessService, contractorPaymentLiveRoutingService, actualPaymentAttributionService,
                 paymentInvoiceRetryScheduler);
+        // The recorded chat is not part of these scenarios: every card transfer has an unknown file history.
+        var paymentReceipts = new com.hunt.otziv.payments.service.PaymentReceiptPresenter(periods -> periods.stream()
+                .map(period -> com.hunt.otziv.client_chat_control.api.ClientChatFileHistory.Check.unknown())
+                .toList(), presenter);
         var paymentAdminBoard = new com.hunt.otziv.payments.service.PaymentLinkAdminBoardWorkflow(
-                preparation, presenter, paymentLinkRepository, paymentLinkArchiveService,
+                preparation, presenter, paymentReceipts, paymentLinkRepository, paymentLinkArchiveService,
                 contractorPaymentTargetAccessPolicy);
         return new PaymentLinkService(
                 amounts, settlement, manualConfirmation, preparation, initialization, manualCardPayments,
