@@ -102,7 +102,10 @@ try {
     assert.equal(standaloneLayout, 'space-between', 'the registration stylesheet supplies the header layout independently');
     const label = target.locator('#userLabel');
     const register = target.locator('#registerWebAuthn');
+    await expect(register).toBeEnabled();
     await expect(label).toBeEditable();
+    // The user started editing before the deferred registration module loaded.
+    assert.equal(await label.inputValue(), await target.evaluate(() => window.selectedKeyName));
     assert.ok((await label.inputValue()).trim(), 'a device label is offered without a dialog');
     await label.fill(deviceLabel);
     const submissions = [];
@@ -194,6 +197,19 @@ try {
         query.set('prompt', 'login');
         query.set('max_age', '0');
       }
+    }
+    if (registration === 'register') {
+      await target.addInitScript(() => {
+        const observer = new MutationObserver(() => {
+          const field = document.querySelector('#register #userLabel');
+          if (!field) return;
+          observer.disconnect();
+          field.focus();
+          field.select();
+          window.selectedKeyName = field.value;
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      });
     }
     const cancelToPassword = method === 'cancel-to-password';
     const passwordLogin = method === 'password' || cancelToPassword;
