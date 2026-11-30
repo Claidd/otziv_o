@@ -156,7 +156,7 @@ export function validContractorAuditEffectiveAt(input: string): boolean {
   selector: 'app-tbank-payments',
   imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent, BankTabsComponent],
   templateUrl: './tbank-payments.component.html',
-  styleUrls: ['./tbank-payments.component.scss', './payment-journal.scss', './bank-totals.scss']
+  styleUrls: ['./tbank-payments.component.scss', './payment-journal.scss', './bank-totals.scss', './bank-settings.scss']
 })
 export class TbankPaymentsComponent implements OnDestroy {
   private static readonly DEFAULT_MANUAL_MONTHLY_LIMIT_RUBLES = 191000;

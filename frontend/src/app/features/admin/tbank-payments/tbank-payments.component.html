@@ -555,8 +555,6 @@
     [attr.aria-labelledby]="'bank-tab-settings'"
     [hidden]="tab() !== 'settings'"
   >
-    <app-manual-receipt-correction />
-
     <section class="tbank-side" aria-label="Настройки банковских платежных профилей">
       @if (runtimeSettings(); as settings) {
         <article class="side-card launch-panel">
@@ -1417,6 +1415,8 @@
         </button>
       </section>
     </section>
+
+    <app-manual-receipt-correction />
   </div>
 </app-admin-layout>
 

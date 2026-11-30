@@ -99,12 +99,6 @@ table {
   margin-top: 0;
 }
 
-// The settings used to live in the narrow side column; in their own section the cards flow in columns.
-.bank-panel > .tbank-side {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  align-items: start;
-}
-
 .manual-alert-panel .section-title > .quiet-action {
   margin-left: auto;
 }

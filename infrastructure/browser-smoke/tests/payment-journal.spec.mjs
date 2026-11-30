@@ -120,3 +120,70 @@ test('payment tasks are retired: the settings offer neither their form nor their
   expect(tasksRead).toBe(0);
   await page.screenshot({ path: info.outputPath('bank-settings-desktop.png'), fullPage: true });
 });
+
+test('the settings stand in even columns: state cards in one row, launch panel beside the routing, no holes', async ({ page, fixture }, info) => {
+  const profile = (patch) => ({ id: 1, code: 'main', provider: 'TBANK', name: 'Fixture main', terminalKey: 'fixture-terminal',
+    passwordEnvKey: null, enabled: true, operational: true, defaultProfile: true, testMode: false, hasPassword: true,
+    paymentPolicy: 'MANUAL_UNTIL_LIMIT_THEN_TBANK', manualPaymentType: 'MOBILE_BANK', manualPhone: '+79990000701',
+    manualRecipientName: 'Fixture owner', manualBankName: 'Fixture bank', manualPaymentUrl: null, manualPaymentUrlConfigured: false,
+    manualPaymentButtonLabel: null, manualComment: 'Fixture comment', manualMonthlySoftLimitKopecks: 15000000,
+    manualMonthlyHardLimitKopecks: 19100000, manualMonthlyUsedKopecks: 5315000, manualMonthlyConfirmedKopecks: 5215000,
+    manualMonthlyPendingAmountKopecks: 100000, manualMonthlyPendingCount: 1, ...patch });
+  fixture.api.set('GET /api/admin/payments/bank-profiles', (route) => route.fulfill({ json: {
+    profiles: [profile({}), profile({ id: 2, code: 'second', name: 'Fixture second profile', defaultProfile: false, enabled: false,
+      paymentPolicy: 'T_BANK_ONLY' })],
+    managers: [
+      { managerId: 11, managerTitle: 'Fixture manager one', username: 'manager-one', paymentProfileId: 1, paymentProfileName: 'Fixture main' },
+      { managerId: 13, managerTitle: 'Fixture manager with a very long name and one more surname', username: 'manager-three',
+        paymentProfileId: 2, paymentProfileName: 'Fixture second profile' }
+    ] } }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin/bank-payments?tab=settings');
+  const settings = page.locator('#bank-panel-settings');
+  await expect(settings.locator('.routing-panel')).toBeVisible();
+  await expect(settings.locator('.bank-card')).toHaveCount(2);
+
+  const layout = () => settings.evaluate((root) => {
+    const box = (selector) => {
+      const rect = root.querySelector(selector).getBoundingClientRect();
+      return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), left: Math.round(rect.left), right: Math.round(rect.right) };
+    };
+    const cards = Array.from(root.querySelectorAll('.tbank-side > .bank-card')).map((card) => {
+      const rect = card.getBoundingClientRect();
+      return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), left: Math.round(rect.left), right: Math.round(rect.right) };
+    });
+    const frame = root.getBoundingClientRect();
+    const spills = Array.from(root.querySelectorAll('.side-card, .routing-profile-card, .routing-manager-row, .launch-segment, .profile-field, app-manual-receipt-correction'))
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.left < frame.left - 1 || rect.right > frame.right + 1 || element.scrollWidth > element.clientWidth + 1;
+      }).map((element) => element.className || element.tagName);
+    return { cards, launch: box('.tbank-side > .launch-panel:not(.routing-panel)'), routing: box('.tbank-side > .routing-panel'),
+      correction: box('app-manual-receipt-correction'), spills };
+  });
+
+  const wide = await layout();
+  expect(wide.spills, 'nothing of the settings leaves its card').toEqual([]);
+  // The two state cards share the first row and both columns start right under it.
+  expect(wide.cards[0].top).toBe(wide.cards[1].top);
+  expect(wide.cards[0].bottom).toBe(wide.cards[1].bottom);
+  expect(wide.cards[0].right).toBeLessThan(wide.cards[1].left);
+  expect(wide.launch.top).toBe(wide.routing.top);
+  expect(wide.launch.top - wide.cards[0].bottom, 'no hole between the state cards and the panels').toBeLessThan(24);
+  expect(wide.launch.left).toBe(wide.cards[0].left);
+  expect(wide.routing.left).toBe(wide.cards[1].left);
+  expect(wide.routing.right).toBe(wide.cards[1].right);
+  // The rare correction tool closes the section.
+  expect(wide.correction.top).toBeGreaterThanOrEqual(Math.max(wide.launch.bottom, wide.routing.bottom));
+  await page.screenshot({ path: info.outputPath('bank-settings-columns-desktop.png'), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const narrow = await layout();
+  expect(narrow.spills, 'nothing of the phone settings leaves its card').toEqual([]);
+  // One column in the order: state, state, launch panel, routing, correction.
+  const tops = [narrow.cards[0].top, narrow.cards[1].top, narrow.launch.top, narrow.routing.top, narrow.correction.top];
+  expect(tops).toEqual([...tops].sort((first, second) => first - second));
+  expect(new Set([narrow.cards[0].left, narrow.cards[1].left, narrow.launch.left, narrow.routing.left]).size).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the phone page must not scroll sideways').toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath('bank-settings-columns-phone.png'), fullPage: true });
+});
