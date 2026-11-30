@@ -1,75 +1,34 @@
-import { ChangeDetectionStrategy } from '@angular/core';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonButton, IonContent, IonSpinner } from '@ionic/angular';
+import { IonContent, IonSpinner } from '@ionic/angular';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-auth-callback',
-  imports: [IonButton, IonContent, IonSpinner],
+  imports: [IonContent, IonSpinner],
   template: `
     <div class="ion-page">
-      <ion-content class="ion-padding">
-        <div class="callback">
-          @if (auth.status() === 'error') {
-            <div class="callback-mark">!</div>
-            <h1>Войти не получилось</h1>
-            <p>{{ auth.error() || 'Keycloak вернул ошибку авторизации.' }}</p>
-            <div class="callback-actions">
-              <ion-button type="button" (click)="retryLogin()">Повторить вход</ion-button>
-              <ion-button type="button" fill="clear" (click)="goToLogin()">На вход</ion-button>
-            </div>
-          } @else {
-            <ion-spinner name="crescent" />
-            <h1>Входим в Компания О!</h1>
-          }
-        </div>
+      <ion-content fullscreen>
+        <main class="login-screen">
+          <section class="login-card" aria-labelledby="callback-title">
+            <header class="login-heading">
+              <img class="brand-mark" src="assets/brand/logo-o.png" width="48" height="48" alt="" />
+              <h1 id="callback-title">{{ auth.status() === 'error' ? 'Войти не получилось' : 'Личный кабинет' }}</h1>
+            </header>
+            @if (auth.status() === 'error') {
+              <p class="login-status" role="alert">{{ auth.error() || 'Попробуйте войти ещё раз.' }}</p>
+              <button type="button" class="primary" (click)="retryLogin()">Повторить вход</button>
+              <button type="button" class="text-action" (click)="goToLogin()">На страницу входа</button>
+            } @else {
+              <p class="login-progress" role="status"><ion-spinner name="crescent" aria-hidden="true" />Завершаем вход…</p>
+            }
+          </section>
+        </main>
       </ion-content>
     </div>
   `,
-  styles: [`
-    .callback {
-      min-height: 70vh;
-      display: grid;
-      place-items: center;
-      align-content: center;
-      gap: 14px;
-      color: #172033;
-      text-align: center;
-    }
-
-    .callback-mark {
-      display: grid;
-      width: 52px;
-      height: 52px;
-      place-items: center;
-      border-radius: 999px;
-      color: #9a2737;
-      background: rgba(255, 0, 96, 0.1);
-      font-size: 1.35rem;
-      font-weight: 900;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-
-    p {
-      max-width: 320px;
-      margin: 0;
-      color: #667085;
-      font-size: 0.9rem;
-      line-height: 1.35;
-    }
-
-    .callback-actions {
-      display: grid;
-      gap: 8px;
-      width: min(100%, 260px);
-    }
-  `]
+  styleUrl: './auth-entry.scss'
 })
 export class AuthCallbackPage implements OnInit {
   constructor(

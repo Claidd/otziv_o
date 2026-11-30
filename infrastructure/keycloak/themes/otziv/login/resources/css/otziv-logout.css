@@ -1,0 +1,15 @@
+.otziv-login .otziv-logout__return {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  color: var(--passkey-link);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.otziv-logout__return:focus-visible {
+  outline: 2px solid var(--passkey-focus);
+  outline-offset: 2px;
+}

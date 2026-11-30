@@ -1,12 +1,12 @@
 {
   "enabled": true,
-  "versionCode": 97,
-  "versionName": "1.0.97",
+  "versionCode": 98,
+  "versionName": "1.0.98",
   "minSupportedVersionCode": 0,
   "required": false,
-  "notes": "После сохранения ключа можно вернуться в приложение. Кнопка «Добавить» заметнее в тёмной теме.",
-  "fileSize": 4440412,
-  "sha256": "73FBB1DABED29C9E9BE128B64645922608EEFE7CE9632313F5EE90E684ED619B",
-  "publishedAt": "2026-11-29T23:59:44Z",
-  "downloadUrl": "/android-new/otziv-v1.0.97.apk"
+  "notes": "Обновлены экраны входа и выхода. На знакомом устройстве быстрый вход предлагает подтвердить отпечаток, лицо или код.",
+  "fileSize": 4441599,
+  "sha256": "D63BF2A03D11190AAB559477B11F658CFD2E1B72C6F9EBD50738D0A9758761C7",
+  "publishedAt": "2026-11-30T01:15:03Z",
+  "downloadUrl": "/android-new/otziv-v1.0.98.apk"
 }

@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+test('Android can return to the login screen after signing out', async ({ page }) => {
+  await page.goto('/mobile-auth-return.html#logout');
+  await expect(page.getByRole('heading')).toHaveText('Вы вышли из аккаунта');
+  await expect(page.getByRole('link', { name: 'Вернуться в приложение' })).toHaveAttribute('href', 'otziv://logout');
+  await expect(page).toHaveURL(/\/mobile-auth-return\.html$/);
+  await page.goto('/mobile-auth-return.html#logout?state=expired');
+  await expect(page.getByRole('link')).toHaveCount(0);
+});
+
 test('Android can resume a successful enrollment when the automatic handoff is blocked', async ({ page }) => {
   // Desktop Chromium has no handler for the Android scheme and keeps the page
   // open, just as a Custom Tab does when it needs a fresh user gesture.

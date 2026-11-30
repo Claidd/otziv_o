@@ -1,0 +1,182 @@
+.otziv-passkey-login {
+  --passkey-action: #136451;
+  --passkey-action-hover: #0e5343;
+  --passkey-action-text: #fff;
+  --passkey-secondary: #fff;
+  --passkey-muted: #526277;
+  --passkey-border: #82909c;
+  --passkey-focus: #187360;
+}
+
+.otziv-passkey-login #passkey-choice[hidden] {
+  display: none;
+}
+
+.otziv-passkey-login #authenticateWebAuthnButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 3.6rem;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--passkey-action);
+  color: var(--passkey-action-text);
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.otziv-passkey-login #authenticateWebAuthnButton:hover {
+  background: var(--passkey-action-hover);
+}
+
+.otziv-passkey-login #authenticateWebAuthnButton:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+.otziv-passkey-login__caption {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  text-align: start;
+}
+
+.otziv-passkey-login__caption strong {
+  font-size: 1rem;
+}
+
+.otziv-passkey-login__caption span {
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.otziv-passkey-login__lock {
+  position: relative;
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 0.8rem;
+  margin-top: 0.35rem;
+  border: 2px solid currentColor;
+  border-radius: 0.2rem;
+}
+
+.otziv-passkey-login__lock::before {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 0.62rem;
+  height: 0.6rem;
+  border: 2px solid currentColor;
+  border-bottom: 0;
+  border-radius: 0.4rem 0.4rem 0 0;
+  transform: translateX(-50%);
+  content: "";
+}
+
+@media (max-width: 350px) {
+  .otziv-passkey-login__lock {
+    display: none;
+  }
+
+  .otziv-passkey-login #authenticateWebAuthnButton {
+    padding-inline: 0.55rem;
+  }
+}
+
+.otziv-passkey-login__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+  color: var(--passkey-muted);
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.otziv-passkey-login__divider::before,
+.otziv-passkey-login__divider::after {
+  flex: 1;
+  border-top: 1px solid var(--otziv-login-border);
+  content: "";
+}
+
+.otziv-passkey-login #passkey-login-status {
+  margin: 0;
+  color: var(--passkey-muted);
+  font-size: 0.875rem;
+}
+
+.otziv-passkey-login #passkey-login-status:not(:empty) {
+  margin-top: 0.7rem;
+}
+
+.otziv-passkey-login .otziv-login__field input {
+  font-size: 1rem;
+}
+
+.otziv-passkey-login:has(#passkey-choice:not([hidden])) #kc-login {
+  border: 1px solid var(--passkey-border);
+  background: var(--passkey-secondary);
+  color: var(--otziv-login-text);
+  box-shadow: none;
+}
+
+.otziv-passkey-login button:focus-visible,
+.otziv-passkey-login .otziv-login__field input:focus-visible {
+  outline: 2px solid var(--passkey-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-page-id="login-login"] {
+    color-scheme: dark;
+    --otziv-login-bg: #181a1e;
+    --otziv-login-card: #202528;
+    --otziv-login-text: #edeffd;
+    --otziv-login-muted: #a3bdcc;
+    --otziv-login-blue: #9ac6fa;
+    --otziv-login-accent: #83decf;
+    --otziv-login-border: #77868e;
+  }
+
+  .otziv-passkey-login {
+    --passkey-action: #4ac6b1;
+    --passkey-action-hover: #72d9c8;
+    --passkey-action-text: #062c24;
+    --passkey-secondary: #252b2f;
+    --passkey-muted: #a3bdcc;
+    --passkey-border: #77868e;
+    --passkey-focus: #83decf;
+  }
+
+  .otziv-passkey-login .otziv-login__field span {
+    color: var(--otziv-login-text);
+  }
+
+  .otziv-passkey-login .otziv-login__field input {
+    background: var(--passkey-secondary);
+  }
+
+  .otziv-passkey-login .otziv-login__field input:-webkit-autofill {
+    box-shadow: 0 0 0 1000px var(--passkey-secondary) inset;
+  }
+
+  body[data-page-id="login-login"] #kc-current-locale-link,
+  body[data-page-id="login-login"] #kc-locale-dropdown ul {
+    background: var(--otziv-login-card);
+  }
+
+  body[data-page-id="login-login"] #kc-current-locale-link:hover {
+    color: var(--otziv-login-accent);
+  }
+
+  .otziv-passkey-login .otziv-login__error {
+    color: #ff9aba;
+    background: #38252e;
+  }
+}

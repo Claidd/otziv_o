@@ -11,6 +11,13 @@
   function presentReturn() {
     const fragment = window.location.hash.slice(1);
     window.history.replaceState(null, '', window.location.pathname);
+    if (fragment === 'logout') {
+      title.textContent = 'Вы вышли из аккаунта';
+      description.textContent = 'Вернитесь в приложение, чтобы открыть экран входа.';
+      resumeApp(new URL('otziv://logout'));
+      return;
+    }
+
     const input = new URLSearchParams(fragment);
     const hasCode = Boolean(input.get('code'));
     const hasError = Boolean(input.get('error'));
@@ -30,6 +37,10 @@
     if (hasCode && input.get('kc_action_status') === 'success') title.textContent = 'Ключ доступа добавлен';
     if (input.get('kc_action_status') === 'cancelled') title.textContent = 'Настройка отменена';
     description.textContent = initialDescription;
+    resumeApp(callback);
+  }
+
+  function resumeApp(callback) {
     resume.href = callback.href;
     resume.hidden = false;
     // Chrome may require a fresh tap after the system credential dialog.

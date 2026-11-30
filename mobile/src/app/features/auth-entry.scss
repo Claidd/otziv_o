@@ -1,0 +1,106 @@
+:host, ion-content {
+  --background: var(--otziv-background);
+  background: var(--otziv-background);
+}
+
+.login-screen {
+  display: grid;
+  min-height: 100%;
+  align-content: center;
+  justify-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.login-card {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 24rem);
+  min-width: 0;
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 1px solid color-mix(in srgb, var(--otziv-dark) 17%, transparent);
+  border-radius: var(--otziv-card-radius);
+  background: var(--otziv-white);
+  color: var(--otziv-dark);
+  box-shadow: 0 .35rem 1.3rem rgb(14 31 50 / 9%);
+  overflow-wrap: anywhere;
+}
+
+.login-heading {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+h1, p { margin: 0; }
+
+h1 {
+  font-size: clamp(1.28rem, 5vw, 1.55rem);
+  line-height: 1.2;
+}
+
+.login-heading p {
+  margin-top: .22rem;
+  color: color-mix(in srgb, var(--otziv-dark) 78%, var(--otziv-white));
+  font-size: .92rem;
+  line-height: 1.4;
+}
+
+.login-status {
+  border-radius: .7rem;
+  background: var(--otziv-muted-surface);
+  padding: .65rem .85rem;
+  font-size: .95rem;
+  line-height: 1.45;
+}
+
+.primary, .login-progress {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  border: 0;
+  border-radius: .7rem;
+  padding: .65rem .85rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.primary {
+  background: color-mix(in srgb, var(--otziv-primary) 70%, #102137);
+  color: white;
+  cursor: pointer;
+}
+
+:host-context(.otziv-dark-theme) .primary {
+  background: color-mix(in srgb, var(--otziv-primary) 76%, white);
+  color: #132238;
+}
+
+.primary:focus-visible, .text-action:focus-visible {
+  outline: 3px solid var(--otziv-primary);
+  outline-offset: 3px;
+}
+
+.primary:disabled { opacity: .68; cursor: default; }
+.login-progress { background: var(--otziv-muted-surface); }
+ion-spinner { width: 1.15rem; height: 1.15rem; flex: none; color: inherit; }
+
+.text-action {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
