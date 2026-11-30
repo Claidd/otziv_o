@@ -494,7 +494,11 @@ jobs:
           distribution: temurin
           java-version: ${{ env.BACKEND_TEST_JAVA_VERSION }}
           show-download-progress: true
+          # This job only prints the Maven version. With the default key it shared the repository cache
+          # of the test shards and, finishing first, saved an almost empty one for all of them. Its own
+          # key keeps the Maven distribution cached and leaves the shards their complete repository.
           cache: maven
+          cache-dependency-path: backend/.mvn/wrapper/maven-wrapper.properties
           cache-jdk: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         if: needs.changes.outputs.backend == 'true'
@@ -542,7 +546,12 @@ jobs:
           distribution: temurin
           java-version: ${{ env.BACKEND_TEST_JAVA_VERSION }}
           show-download-progress: true
+          # The repository of the backend build alone: every shard resolves the whole dependency set
+          # before its tests, so whichever shard saves the cache first saves a complete one.
           cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/build-support/**/pom.xml
           cache-jdk: false
       - name: Build reviewed Maven tooling and test transport
         if: ${{ needs.changes.outputs.backend == 'true' }}
@@ -697,7 +706,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           show-download-progress: true
+          # The Keycloak provider has its own dependency set and its own cache; it must neither save
+          # the backend key nor restore a repository that lacks its artifacts.
           cache: maven
+          cache-dependency-path: infrastructure/keycloak/security-generation/pom.xml
           cache-jdk: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         if: ${{ needs.changes.outputs.issuer == 'true' }}

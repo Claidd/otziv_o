@@ -86,7 +86,12 @@ jobs:
           distribution: temurin
           java-version: "25"
           show-download-progress: true
+          # The audit resolves every module with the audit plugins on top. Its key includes this
+          # workflow, so it never shares a cache with the test jobs of the quality gates.
           cache: maven
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/dependency-audit.yml
           cache-jdk: false
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
