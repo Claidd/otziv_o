@@ -220,6 +220,80 @@ describe('«Банк» sections and the buttons of «Решить» cards', () =
     expect(component.receiptLine({ ...profileLink, receipt: { kind: 'SOMETHING_NEW' } })).toBeNull();
   });
 
+  it('opens the card of a payment by its row, closes it by the same row, and switches by another', () => {
+    component.links.set([profileLink, contractorLink]);
+    expect(component.selectedPayment()).toBeNull();
+
+    component.openPayment(profileLink);
+    expect(component.selectedPayment()?.id).toBe(8400);
+    component.openPayment(contractorLink);
+    expect(component.selectedPayment()?.id).toBe(8327);
+    component.openPayment(contractorLink);
+    expect(component.selectedPayment()).toBeNull();
+
+    // Closing a card that is not open does nothing.
+    expect(() => component.closePayment()).not.toThrow();
+  });
+
+  it('keeps the open card through an action and a reload, and closes it when the payment leaves the page', () => {
+    const file = { kind: 'CLIENT_FILE', fileAt: '2026-11-29T21:40:00', platform: 'WHATSAPP' };
+    component.links.set([{ ...profileLink, receipt: file }, contractorLink]);
+    component.openPayment(component.links()[0]);
+
+    // An action answers with the row alone: the card shows the new state and keeps the receipt fact.
+    replaceRow({ ...profileLink, status: 'CONFIRMED', receipt: null });
+    expect(component.selectedPayment()?.status).toBe('CONFIRMED');
+    expect(component.selectedPayment()?.receipt).toEqual(file);
+
+    const page = (items: AdminPaymentLinkResponse[]) =>
+      (component as unknown as { applyPaymentLinksPage(value: unknown): void }).applyPaymentLinksPage({
+        ...fixtures.responses.AdminPaymentLinksPageResponseOutput, items, page: 0, size: 25,
+        totalElements: items.length, totalPages: 1, summary: null
+      });
+    // The journal was read again: the card takes the fresh row.
+    page([{ ...profileLink, status: 'CONFIRMED', manualConfirmedBy: 'vika' }, contractorLink]);
+    expect(component.selectedPayment()?.manualConfirmedBy).toBe('vika');
+    // Another filter or page without this payment: the card has nothing to show.
+    page([contractorLink]);
+    expect(component.selectedPayment()).toBeNull();
+  });
+
+  it('leaves the card behind when the user goes to another section', () => {
+    component.links.set([profileLink]);
+    component.openPayment(profileLink);
+
+    component.selectTab('totals');
+
+    expect(component.selectedPayment()).toBeNull();
+    expect(component.tab()).toBe('totals');
+  });
+
+  it('gives a row its short status, way and amount, and reads an open check instead of the row status', () => {
+    const paid = { ...profileLink, status: 'CONFIRMED', amountKopecks: 200_000 } as AdminPaymentLinkResponse;
+    expect(component.rowStatus(paid)).toBe('Оплачен');
+    expect(component.rowTone(paid)).toBe('paid');
+    expect(component.rowRoute(paid)).toBe('Перевод на карту → Вика Ц.');
+    expect(component.rowAmount(paid)).toBe('2 000 ₽');
+
+    component.specialistOpenReviews.set([review(300, profileLink.id)]);
+    expect(component.rowStatus(paid)).toBe('Идёт проверка 24 часа');
+    expect(component.rowTone(paid)).toBe('wait');
+    component.specialistOpenReviews.set([{ ...review(300, profileLink.id), status: 'DISPUTED' }]);
+    expect(component.rowStatus(paid)).toBe('Получатель оспорил оплату');
+    expect(component.rowTone(paid)).toBe('problem');
+    expect(component.rowLabel(paid)).toContain('Открыть карточку платежа');
+  });
+
+  it('shows the action strip of the card only when the payment has something to press', () => {
+    const settled = { ...profileLink, status: 'CONFIRMED', publicUrl: '', paymentUrl: null } as AdminPaymentLinkResponse;
+    expect(component.hasCardActions(settled)).toBe(false);
+    expect(component.hasCardActions({ ...settled, archived: true })).toBe(true);
+    // A bank payment always has «Возврат», enabled or not.
+    expect(component.hasCardActions({ ...settled, paymentMethod: 'SBP_QR' })).toBe(true);
+    // A client report can be confirmed or closed as unpaid.
+    expect(component.hasCardActions(profileLink)).toBe(true);
+  });
+
   it('has no way left to mark a receipt by hand', () => {
     const page = component as unknown as Record<string, unknown>;
     const api = TestBed.inject(PaymentsApi) as unknown as Record<string, unknown>;

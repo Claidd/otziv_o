@@ -120,21 +120,25 @@ test('«Банк» opens on «Решить»: one section on screen, decisions w
   await page.screenshot({ path: info.outputPath('bank-inbox-phone.png'), fullPage: true });
 });
 
-test('the journal tells what is known about each receipt and has no manual receipt mark', async ({ page }, info) => {
+test('the journal is short rows; a row opens the card of the payment with its receipt and its actions', async ({ page }, info) => {
   await page.goto('/admin/bank-payments?tab=payments');
   const panel = page.locator('#bank-panel-payments');
-  const journal = panel.locator('.payments-panel');
-  await expect(journal).toBeVisible();
-  await expect(journal.locator('tbody tr')).toHaveCount(5);
+  const rows = panel.locator('.pay-rows .pay-row');
+  await expect(rows).toHaveCount(5);
+  await expect(panel.locator('table')).toHaveCount(0);
 
-  const lineOf = (company) => journal.locator('tbody tr', { hasText: company }).locator('.receipt-line');
-  await expect(lineOf('Фикстура Окна')).toHaveText(/Чек клиенту отправляет банк: fixture-client@example\.test/);
-  await expect(lineOf('Фикстура Ремонт')).toHaveText(/Клиент прислал файл в чат: \d\d\.\d\d \d\d:\d\d · WhatsApp/);
-  await expect(lineOf('Фикстура Тенты')).toHaveText(/Файлов от клиента в чате нет/);
-  await expect(lineOf('Фикстура Тенты')).toHaveClass(/receipt-quiet/);
-  // Nothing is known: no line at all, not «Чек ожидает».
-  await expect(lineOf('Фикстура Счастье')).toHaveCount(0);
-  await expect(lineOf('Фикстура Квадраты')).toHaveCount(0);
+  const rowOf = (company) => rows.filter({ hasText: company });
+  // A row says whose money, how much, in what state, by what way — by name, not by a number.
+  await expect(rowOf('Фикстура Окна')).toContainText(/3\s500 ₽/);
+  await expect(rowOf('Фикстура Окна').locator('.pay-row-status')).toHaveText('Оплачен');
+  await expect(rowOf('Фикстура Окна')).toContainText('заказ №28011 · СБП · оплачен');
+  await expect(rowOf('Фикстура Ремонт').locator('.pay-row-status')).toHaveText('Клиент сообщил об оплате');
+  await expect(rowOf('Фикстура Ремонт')).toContainText('Перевод на карту → Фикстура А.');
+  // A payment under an open check reads by the check: this one was disputed by its recipient.
+  await expect(rowOf('Фикстура Тенты').locator('.pay-row-status')).toHaveText('Получатель оспорил оплату');
+  await expect(rowOf('Фикстура Счастье').locator('.pay-row-status')).toHaveText('Идёт проверка 24 часа');
+  await expect(rowOf('Фикстура Квадраты').locator('.pay-row-status')).toHaveText('Создан');
+  await expect(panel).not.toContainText(/получатель №|Платёж №|PaymentId не получен/);
 
   await expect(panel).not.toContainText(/Чек ожидает|Чек отмечен|Ручные чеки на контроле|ожидает отметки/);
   // Transfers the client has not paid yet are named for what they are; nothing in them waits for a reconciliation.
@@ -143,28 +147,102 @@ test('the journal tells what is known about each receipt and has no manual recei
   await expect(awaited).toContainText('Переводы на карту ещё не оплачены: 3');
   await expect(awaited).toContainText('Решать здесь нечего');
   await expect(panel).not.toContainText(/на сверку|ожидает подтверждения менеджером/);
-  await expect(panel.getByRole('button', { name: /^(Чек|Без чека)$/ })).toHaveCount(0);
-  // On a wide screen nothing may leave its column: a long status wraps, an action button fits, the filter chips
-  // do not run into each other.
-  const spills = await panel.evaluate((root) => {
-    const wider = (element) => element.scrollWidth > element.clientWidth + 1;
-    const cells = Array.from(root.querySelectorAll('.payments-panel tbody td')).filter(wider).map((cell) => `cell ${cell.dataset.label}`);
-    const chips = Array.from(root.querySelectorAll('.status-control button, .source-control button')).filter(wider)
-      .map((chip) => `chip ${chip.textContent.trim()}`);
-    const actions = Array.from(root.querySelectorAll('.payments-panel .row-actions > *')).filter((action) => {
-      const box = action.getBoundingClientRect();
-      const cell = action.closest('td').getBoundingClientRect();
-      return box.left < cell.left - 1 || box.right > cell.right + 1;
-    }).map((action) => `action ${action.textContent.trim()}`);
-    return [...cells, ...chips, ...actions];
-  });
-  expect(spills, 'journal cells, filter chips and row actions must stay inside their boxes').toEqual([]);
-  await page.screenshot({ path: info.outputPath('bank-journal-receipts-desktop.png'), fullPage: true });
 
+  // Nothing leaves its box: rows, their parts and the filters of the single filter row.
+  const spills = () => panel.evaluate((root) => {
+    const wider = (element) => element.scrollWidth > element.clientWidth + 1;
+    const inside = (element, container) => {
+      const box = element.getBoundingClientRect();
+      const frame = container.getBoundingClientRect();
+      return box.left >= frame.left - 1 && box.right <= frame.right + 1;
+    };
+    const found = [];
+    for (const row of root.querySelectorAll('.pay-rows .pay-row')) {
+      if (wider(row)) found.push(`row ${row.textContent.trim().slice(0, 30)}`);
+      for (const part of row.querySelectorAll('.pay-row-title, .pay-row-amount, .pay-row-status, .pay-row-facts')) {
+        if (!inside(part, row)) found.push(`row part ${part.className}`);
+      }
+    }
+    const filters = root.querySelector('.pay-filters');
+    for (const filter of filters.children) {
+      if (!inside(filter, filters)) found.push(`filter ${filter.className}`);
+    }
+    const boxes = Array.from(filters.children).map((filter) => filter.getBoundingClientRect());
+    boxes.forEach((box, index) => boxes.slice(index + 1).forEach((other) => {
+      const overlap = box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1;
+      if (overlap) found.push('filters overlap');
+    }));
+    const card = root.querySelector('.pay-card');
+    if (card) {
+      for (const part of card.querySelectorAll('.pay-card-actions > *, .pay-card-block, .pay-card-head > *')) {
+        if (!inside(part, card)) found.push(`card part ${part.className}`);
+      }
+      if (wider(card.querySelector('.pay-card-body'))) found.push('card body scrolls sideways');
+    }
+    return found;
+  });
+  expect(await spills(), 'rows and filters must stay inside their boxes').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-journal-rows-desktop.png'), fullPage: true });
+
+  // The card: opened by the row, beside the list on a wide screen; the focus stays on the row there.
+  await rowOf('Фикстура Ремонт').click();
+  const card = panel.locator('.pay-card');
+  await expect(card).toBeVisible();
+  await expect(rowOf('Фикстура Ремонт')).toBeFocused();
+  await expect(card).not.toHaveAttribute('aria-modal', 'true');
+  await expect(card.locator('#pay-card-title')).toHaveText('Фикстура Ремонт');
+  await expect(card.locator('.pay-card-sum')).toContainText(/1\s200 ₽/);
+  await expect(card.locator('.pay-card-route')).toHaveText('Перевод на карту → Фикстура А.');
+  await expect(card.locator('.receipt-line')).toHaveText(/Клиент прислал файл в чат: \d\d\.\d\d \d\d:\d\d · WhatsApp/);
+  await expect(card.getByRole('button', { name: /Сверить поступление/ })).toBeVisible();
+  await expect(card.getByRole('button', { name: /^(Чек|Без чека)$/ })).toHaveCount(0);
+  await expect(rowOf('Фикстура Ремонт')).toHaveAttribute('aria-expanded', 'true');
+  const rowBox = await rowOf('Фикстура Окна').boundingBox();
+  const cardBox = await card.boundingBox();
+  expect(cardBox.x, 'on a wide screen the card stands to the right of the list').toBeGreaterThanOrEqual(rowBox.x + rowBox.width - 1);
+  expect(await spills(), 'the card must keep its parts inside').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-journal-card-desktop.png'), fullPage: true });
+
+  // Another row switches the card; a bank payment names the e-mail the bank sends the receipt to.
+  await rowOf('Фикстура Окна').click();
+  await expect(card.locator('#pay-card-title')).toHaveText('Фикстура Окна');
+  await expect(card.locator('.receipt-line')).toHaveText(/Чек клиенту отправляет банк: fixture-client@example\.test/);
+  await expect(card.getByRole('button', { name: /Возврат/ })).toBeVisible();
+  await rowOf('Фикстура Тенты').click();
+  await expect(card.locator('.receipt-line')).toHaveText(/Файлов от клиента в чате нет/);
+  await expect(card.locator('.receipt-line')).toHaveClass(/receipt-quiet/);
+  await rowOf('Фикстура Счастье').click();
+  await expect(card).toContainText('О чеке ничего не известно.');
+  await expect(card.locator('.receipt-line')).toHaveCount(0);
+
+  // Escape closes the card and gives the focus back to its row.
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(rowOf('Фикстура Счастье')).toBeFocused();
+
+  // On a phone the card is a sheet from below over the whole width, and nothing scrolls sideways.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(lineOf('Фикстура Окна')).toBeVisible();
+  await expect(rows.first()).toBeVisible();
+  expect(await spills(), 'the phone rows and filters must stay inside their boxes').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-journal-rows-phone.png'), fullPage: true });
+  await rowOf('Фикстура Ремонт').click();
+  await expect(card).toBeVisible();
+  // As a sheet the card is a window: it takes the focus and keeps Tab inside.
+  await expect(card).toBeFocused();
+  await expect(card).toHaveAttribute('aria-modal', 'true');
+  await page.keyboard.press('Shift+Tab');
+  expect(await card.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  const sheet = await card.boundingBox();
+  expect(sheet.x).toBeLessThanOrEqual(1);
+  expect(sheet.width).toBeGreaterThanOrEqual(388);
+  expect(Math.round(sheet.y + sheet.height), 'the sheet rests on the bottom edge').toBeGreaterThanOrEqual(843);
+  expect(sheet.y, 'the sheet leaves a strip of the page above it').toBeGreaterThan(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'the phone layout must not scroll sideways').toBeLessThanOrEqual(0);
+  expect(await spills(), 'the sheet must keep its parts inside').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-journal-card-phone.png') });
+  await card.getByRole('button', { name: 'Закрыть карточку платежа' }).click();
+  await expect(card).toHaveCount(0);
 });
 
 test('a card opens the same windows as the journal and the section survives a reload', async ({ page }, info) => {

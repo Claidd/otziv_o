@@ -1,0 +1,750 @@
+@use '../../../shared/plain-modal' as plain;
+
+// The journal of the bank page: filters in one row, payments as short rows, and the card of a payment that opens
+// beside the list on a wide screen and as a sheet from below on a narrow one.
+//
+// Buttons name their container and repeat their class on purpose: the shared `.admin-layout button` baseline of
+// styles.scss (0,3,1; 0,5,1 on hover) otherwise repaints them and stretches them with its wide padding.
+
+:host {
+  @include plain.tokens;
+}
+
+:host-context(body.otziv-dark-theme) {
+  @include plain.dark-tokens;
+}
+
+// ---- Filters ---------------------------------------------------------------------------------------------------
+
+.pay-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.pay-filters .pay-filter {
+  display: flex;
+  flex: 0 1 11rem;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 2.6rem;
+  border: 1px solid var(--plain-control-border);
+  border-radius: 12px;
+  padding: 0 0.7rem;
+  color: var(--plain-muted);
+  background: var(--otziv-white, var(--plain-surface));
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &:focus-within {
+    border-color: var(--otziv-action-border);
+    box-shadow: 0 0 0 3px var(--otziv-action-soft);
+  }
+
+  > .material-icons-sharp {
+    flex: none;
+    font-size: 1.15rem;
+  }
+}
+
+.pay-filters .pay-filter-search {
+  flex: 1 1 16rem;
+}
+
+.pay-filters .pay-filter-label {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.pay-filters .pay-filter input,
+.pay-filters .pay-filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.4rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--plain-text);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  outline: none;
+}
+
+.pay-filters .pay-source {
+  display: inline-grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  overflow: hidden;
+  border: 1px solid var(--plain-control-border);
+  border-radius: 12px;
+  background: var(--otziv-white, var(--plain-surface));
+}
+
+.pay-filters .pay-source .pay-source-option.pay-source-option {
+  min-height: 2.6rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0.95rem;
+  color: var(--plain-muted);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+
+  &.active,
+  &.active:not(:disabled):hover {
+    color: #ffffff;
+    background: var(--otziv-action-fill);
+  }
+
+  &:not(.active):not(:disabled):hover {
+    border: 0;
+    color: var(--otziv-action);
+    background: var(--otziv-action-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--otziv-action);
+    outline-offset: -2px;
+  }
+}
+
+.pay-filters .pay-filter-reset.pay-filter-reset {
+  @include plain.button;
+  flex: none;
+  min-height: 2.6rem;
+  padding: 0 0.85rem;
+}
+
+// ---- Head of the journal ---------------------------------------------------------------------------------------
+
+.payments-panel .archive-run-action.archive-run-action {
+  @include plain.button;
+  width: auto;
+  min-height: 2.3rem;
+  margin-left: auto;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+}
+
+.payments-panel .mode-pill + .archive-run-action.archive-run-action {
+  margin-left: 0;
+}
+
+// ---- Rows ------------------------------------------------------------------------------------------------------
+
+.pay-journal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 0.75rem;
+}
+
+.pay-rows {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pay-rows > li {
+  min-width: 0;
+}
+
+.pay-rows .pay-row.pay-row {
+  --row-tone: var(--plain-control-border);
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0.3rem;
+  border: 1px solid var(--otziv-surface-border-neutral);
+  border-left: 4px solid var(--row-tone);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  color: var(--plain-text);
+  background: var(--otziv-white, var(--plain-surface));
+  box-shadow: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+
+  &.tone-paid {
+    --row-tone: var(--plain-success-border);
+  }
+
+  &.tone-wait {
+    --row-tone: var(--plain-warning-border);
+  }
+
+  &.tone-returned {
+    --row-tone: #9db4d6;
+  }
+
+  &.tone-problem {
+    --row-tone: var(--plain-danger-border);
+  }
+
+  &:not(:disabled):hover {
+    border-color: var(--otziv-action-border);
+    border-left-color: var(--row-tone);
+    color: var(--plain-text);
+    background: var(--otziv-white, var(--plain-surface));
+    box-shadow: 0 4px 12px var(--otziv-action-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--otziv-action);
+    outline-offset: 2px;
+  }
+
+  &.selected,
+  &.selected:not(:disabled):hover {
+    border-color: var(--otziv-action-border);
+    border-left-color: var(--row-tone);
+    background: var(--plain-accent-soft);
+    box-shadow: 0 0 0 2px var(--otziv-action-soft);
+  }
+}
+
+.pay-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.pay-row-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pay-row-amount {
+  flex: none;
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pay-row-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
+}
+
+.pay-row-status {
+  flex: none;
+  max-width: 100%;
+  border: 1px solid var(--plain-control-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  color: var(--plain-muted);
+  background: var(--plain-soft);
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+
+  &.tone-paid {
+    border-color: var(--plain-success-border);
+    color: var(--plain-success);
+    background: var(--plain-success-soft);
+  }
+
+  &.tone-wait {
+    border-color: var(--plain-warning-border);
+    color: var(--plain-warning);
+    background: var(--plain-warning-soft);
+  }
+
+  &.tone-returned {
+    border-color: var(--otziv-surface-border-blue);
+    color: var(--plain-text);
+    background: var(--otziv-surface-gradient-blue);
+  }
+
+  &.tone-problem {
+    border-color: var(--plain-danger-border);
+    color: var(--plain-danger);
+    background: var(--plain-danger-soft);
+  }
+}
+
+.pay-row-facts {
+  min-width: 0;
+  color: var(--plain-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pay-rows-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  border: 1px dashed var(--plain-control-border);
+  border-radius: 12px;
+  padding: 1.6rem 1rem;
+  color: var(--plain-muted);
+  text-align: center;
+
+  .material-icons-sharp {
+    font-size: 1.6rem;
+  }
+}
+
+// ---- The card of a payment -------------------------------------------------------------------------------------
+
+.pay-card {
+  position: sticky;
+  top: 0.75rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+  border: 1px solid var(--plain-border);
+  border-radius: 18px;
+  color: var(--plain-text);
+  background: var(--plain-surface);
+  box-shadow: 0 1rem 2.4rem rgba(20, 31, 55, 0.14);
+  font-family: var(--otziv-font-family);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.pay-card-backdrop {
+  display: none;
+}
+
+.pay-card-head {
+  @include plain.head-band;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.9rem 0.9rem 0.75rem;
+}
+
+.pay-card-icon {
+  @include plain.icon-tile;
+  flex: none;
+}
+
+.pay-card-heading {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0.12rem 0 0;
+    color: var(--plain-muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pay-card .pay-card-close.pay-card-close {
+  @include plain.button;
+  flex: none;
+  width: 2.4rem;
+  min-height: 2.4rem;
+  padding: 0;
+}
+
+.pay-card-body {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.85rem 0.9rem;
+}
+
+.pay-card-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+
+  strong {
+    font-size: 1.4rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pay-card-alert {
+  margin: 0;
+  border: 1px solid var(--plain-danger-border);
+  border-radius: 12px;
+  padding: 0.55rem 0.7rem;
+  color: var(--plain-danger);
+  background: var(--plain-danger-soft);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pay-card-block {
+  @include plain.block;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+
+  h4 {
+    margin: 0;
+    color: var(--plain-muted);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    margin: 0;
+    color: var(--plain-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+  }
+}
+
+.pay-card-route {
+  font-weight: 750;
+}
+
+.pay-card-requisites {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.pay-card-muted {
+  color: var(--plain-muted);
+}
+
+.pay-card-block .receipt-line {
+  display: block;
+  margin: 0;
+  color: var(--plain-success);
+  font-size: 0.84rem;
+  font-weight: 650;
+
+  &.receipt-quiet {
+    color: var(--plain-muted);
+    font-weight: 500;
+  }
+
+  .material-icons-sharp {
+    margin-right: 0.2rem;
+    font-size: 1rem;
+    line-height: 1;
+    vertical-align: -0.18em;
+  }
+}
+
+.pay-card-block .status-pill {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  white-space: normal;
+}
+
+.pay-card-block .error-text {
+  margin: 0;
+  color: var(--plain-danger);
+  font-size: 0.78rem;
+}
+
+.pay-card-dates {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  dt {
+    color: var(--plain-muted);
+    font-size: 0.8rem;
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 650;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pay-card .pay-card-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  max-width: none;
+  border-top: 1px solid var(--plain-border);
+  padding: 0.75rem 0.9rem;
+  background: var(--plain-soft);
+}
+
+.pay-card .pay-card-actions .refund-action.refund-action,
+.pay-card .pay-card-actions .unpaid-action.unpaid-action,
+.pay-card .pay-card-actions .owner-approval-action.owner-approval-action,
+.pay-card .pay-card-actions .confirm-action.confirm-action,
+.pay-card .pay-card-actions .icon-action.icon-action {
+  @include plain.button;
+  flex: 1 1 9rem;
+  width: auto;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.pay-card .pay-card-actions .confirm-action.confirm-action {
+  @include plain.button-primary;
+
+  .material-icons-sharp {
+    color: inherit;
+  }
+}
+
+.pay-card .pay-card-actions .unpaid-action.unpaid-action {
+  @include plain.button-danger;
+}
+
+.pay-card .pay-card-actions .icon-action.icon-action {
+  flex: 0 0 2.6rem;
+  min-width: 2.6rem;
+  padding: 0;
+}
+
+.pay-card .pay-card-actions .archive-label {
+  margin: 0;
+}
+
+// ---- Wide screen: the card stands beside the list --------------------------------------------------------------
+
+@media (min-width: 1101px) {
+  .payments-panel.with-card .pay-journal {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+}
+
+// ---- Narrow screen: the card is a sheet from below --------------------------------------------------------------
+
+@media (max-width: 1100px) {
+  .pay-card-backdrop {
+    position: fixed;
+    z-index: 1190;
+    inset: 0;
+    display: block;
+    background: rgba(28, 39, 63, 0.58);
+  }
+
+  .pay-card {
+    position: fixed;
+    z-index: 1200;
+    inset: auto 0 0 0;
+    max-height: min(92dvh, calc(100dvh - 1.5rem));
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -1rem 3rem rgba(20, 31, 55, 0.3);
+  }
+
+  .pay-card .pay-card-actions {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 620px) {
+  .pay-journal {
+    padding: 0.5rem;
+  }
+
+  .pay-filters .pay-filter {
+    flex: 1 1 8.5rem;
+  }
+
+  .pay-filters .pay-filter-search {
+    flex: 1 1 100%;
+  }
+
+  .pay-filters .pay-source {
+    flex: 1 1 100%;
+  }
+
+  .payments-panel .archive-run-action.archive-run-action {
+    margin-left: 0;
+  }
+}
+
+// ---- «Переводы на карту ещё не оплачены»: a slim note above the journal, not a block of its own ---------------
+
+.bank-panel > .manual-alert-panel.manual-alert-panel {
+  border: 1px solid var(--plain-warning-border);
+  border-radius: 14px;
+  padding: 0;
+  background: var(--plain-warning-soft);
+  box-shadow: none;
+}
+
+.bank-panel > .manual-alert-panel .section-title.compact-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  border: 0;
+  padding: 0.55rem 0.8rem;
+  background: transparent;
+}
+
+.bank-panel > .manual-alert-panel .section-title > .material-icons-sharp {
+  flex: none;
+  color: var(--plain-warning);
+  font-size: 1.3rem;
+}
+
+.bank-panel > .manual-alert-panel .section-title > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.bank-panel > .manual-alert-panel .section-title h2 {
+  margin: 0;
+  color: var(--plain-text);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.bank-panel > .manual-alert-panel .section-title p {
+  margin: 0.1rem 0 0;
+  color: var(--plain-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.bank-panel > .manual-alert-panel .section-title > .quiet-action.quiet-action {
+  @include plain.button;
+  flex: none;
+  min-height: 2.2rem;
+  margin-left: auto;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+}
+
+// ---- Filters: one row on a wide screen, three tidy rows on a phone ---------------------------------------------
+
+.pay-filters .pay-filter {
+  flex-basis: 9.5rem;
+}
+
+.pay-filters .pay-filter-search {
+  flex: 1 1 13rem;
+}
+
+.pay-filters .pay-filter-date {
+  flex: 0 1 9.8rem;
+}
+
+@media (max-width: 620px) {
+  .pay-filters .pay-filter-search {
+    order: 0;
+    flex: 1 1 100%;
+  }
+
+  .pay-filters .pay-filter:not(.pay-filter-search):not(.pay-filter-date) {
+    order: 1;
+    flex: 1 1 calc(50% - 0.3rem);
+  }
+
+  .pay-filters .pay-source {
+    order: 2;
+    flex: 1 1 calc(50% - 0.3rem);
+  }
+
+  .pay-filters .pay-filter-date {
+    order: 3;
+    flex: 1 1 calc(50% - 0.3rem);
+  }
+
+  .pay-filters .pay-filter-reset.pay-filter-reset {
+    order: 4;
+    flex: 1 1 100%;
+  }
+
+  .pay-filters .pay-source .pay-source-option.pay-source-option {
+    padding: 0 0.5rem;
+  }
+
+  .bank-panel > .manual-alert-panel .section-title > .quiet-action.quiet-action {
+    margin-left: 0;
+  }
+}

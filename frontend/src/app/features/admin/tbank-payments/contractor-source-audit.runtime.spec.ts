@@ -307,7 +307,12 @@ describe('contractor audit dialog', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('[role="dialog"]')).toBeNull();
 
-    const trigger = host.querySelector<HTMLButtonElement>('button[title^="Сверить выписку"]')!;
+    // The actions of a payment live in its card: the row opens it, and the card is a pane, not a window.
+    host.querySelector<HTMLButtonElement>('[data-payment-row="8327"]')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.pay-card')?.getAttribute('role')).toBe('region');
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    const trigger = host.querySelector<HTMLButtonElement>('.pay-card button[title^="Сверить выписку"]')!;
     trigger.click();
     fixture.detectChanges();
     await fixture.whenStable();

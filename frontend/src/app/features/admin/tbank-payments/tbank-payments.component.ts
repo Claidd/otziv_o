@@ -2,7 +2,7 @@ import { DOCUMENT, DatePipe, DecimalPipe } from '@angular/common';
 import { manualPaymentResultNotice } from '@otziv/client-common/billing-payments';
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, forkJoin, of, switchMap, tap } from 'rxjs';
 import { LatestRouteRequest } from '../../../core/latest-route-request';
 import { PaymentsApi, type BankAttention } from '../../../core/payments.api';
@@ -78,6 +78,15 @@ import {
 import { manualPaymentTaskWorklist } from '../../../shared/manual-payment-task-visibility';
 import { ManualReceiptCorrectionComponent } from './manual-receipt-correction.component';
 import { paymentReceiptLine, type PaymentReceiptLine } from './payment-receipt-line';
+import {
+  paymentRowAmount,
+  paymentRowFacts,
+  paymentRowLabel,
+  paymentRowRoute,
+  paymentRowStatus,
+  paymentRowTone,
+  type PaymentRowTone
+} from './payment-row';
 import { SpecialistPaymentReviewsComponent, type CoveredReviews } from './specialist-payment-reviews.component';
 import { BankAttentionComponent, type BankAttentionActionEvent } from './bank-attention.component';
 import { bankAttentionHeadline, type BankAttentionGuards } from './bank-attention-actions';
@@ -148,9 +157,9 @@ export function validContractorAuditEffectiveAt(input: string): boolean {
 
 @Component({
   selector: 'app-tbank-payments',
-  imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, RouterLink, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent, BankTabsComponent],
+  imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent, BankTabsComponent],
   templateUrl: './tbank-payments.component.html',
-  styleUrl: './tbank-payments.component.scss'
+  styleUrls: ['./tbank-payments.component.scss', './payment-journal.scss']
 })
 export class TbankPaymentsComponent implements OnDestroy {
   private static readonly DEFAULT_MANUAL_MONTHLY_LIMIT_RUBLES = 191000;
@@ -169,6 +178,14 @@ export class TbankPaymentsComponent implements OnDestroy {
   @ViewChild(SpecialistPaymentReviewsComponent) private specialistReviews?: SpecialistPaymentReviewsComponent;
   @ViewChild(BankAttentionComponent) private bankAttention?: BankAttentionComponent;
   @ViewChild('paymentJournal') private paymentJournal?: ElementRef<HTMLElement>;
+  /** The card takes the focus when it opens, so the keyboard and a screen reader land in it. */
+  @ViewChild('paymentCard')
+  set paymentCardElement(element: ElementRef<HTMLElement> | undefined) {
+    if (element && this.paymentCardFocusPending) {
+      this.paymentCardFocusPending = false;
+      element.nativeElement.focus({ preventScroll: true });
+    }
+  }
   @ViewChild('contractorAuditDialog') private contractorAuditDialog?: ElementRef<HTMLElement>;
   @ViewChild('ownerApprovalDialog') private ownerApprovalDialog?: ElementRef<HTMLElement>;
   @ViewChild('contractorAuditAmountInput')
@@ -218,6 +235,10 @@ export class TbankPaymentsComponent implements OnDestroy {
   };
 
   readonly links = signal<AdminPaymentLinkResponse[]>([]);
+  /** The payment whose card is open. Kept as a row of its own, so the card survives the journal reload. */
+  readonly selectedPayment = signal<AdminPaymentLinkResponse | null>(null);
+  private paymentCardTrigger: HTMLElement | null = null;
+  private paymentCardFocusPending = false;
   readonly specialistOpenReviews = signal<SpecialistPaymentReview[]>([]);
   readonly status = signal<TbankPaymentStatus | null>(null);
   readonly profiles = signal<PaymentProfileResponse[]>([]);
@@ -631,6 +652,8 @@ export class TbankPaymentsComponent implements OnDestroy {
 
   selectTab(tab: BankTabKey): void {
     if (tab === this.tab()) return;
+    // The card belongs to the journal: it does not follow the user to another section.
+    this.closePayment(false);
     this.tab.set(tab);
     void this.router?.navigate([], {
       relativeTo: this.route ?? undefined,
@@ -1967,6 +1990,97 @@ export class TbankPaymentsComponent implements OnDestroy {
     return task.manualRecipientName || 'Получатель не указан';
   }
 
+  /** Opens the card of a payment; a press on the row of the open card closes it. */
+  openPayment(link: AdminPaymentLinkResponse, event?: Event): void {
+    if (this.selectedPayment()?.id === link.id) {
+      this.closePayment();
+      return;
+    }
+    const trigger = event?.currentTarget;
+    this.paymentCardTrigger = trigger instanceof HTMLElement ? trigger : null;
+    // Beside the list the card is a second pane: the focus stays on the row, so the arrow of the list keeps
+    // working. As a sheet over the page it takes the focus, like any window.
+    this.paymentCardFocusPending = this.paymentCardIsSheet();
+    this.selectedPayment.set(link);
+  }
+
+  /** On a narrow screen the card is a sheet over the page; on a wide one it stands beside the list. */
+  paymentCardIsSheet(): boolean {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 1100px)').matches;
+  }
+
+  /** Keeps Tab inside the sheet; beside the list the card is an ordinary part of the page. */
+  trapPaymentCardFocus(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !this.paymentCardIsSheet()) return;
+    const card = event.currentTarget as HTMLElement | null;
+    const focusable = Array.from(card?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? []);
+    if (!card || !focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey && (active === first || active === card)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  /** Closes the card and, unless told otherwise, returns the focus to the row it was opened from. */
+  closePayment(restoreFocus = true): void {
+    const open = this.selectedPayment();
+    if (!open) return;
+    this.selectedPayment.set(null);
+    this.paymentCardFocusPending = false;
+    const trigger = this.paymentCardTrigger;
+    this.paymentCardTrigger = null;
+    if (!restoreFocus) return;
+    const row = trigger?.isConnected
+      ? trigger
+      : this.paymentJournal?.nativeElement.querySelector<HTMLElement>(`[data-payment-row="${open.id}"]`);
+    row?.focus({ preventScroll: true });
+  }
+
+  /** Whether the card has anything to press: an archived mark, a page to open or one of the row actions. */
+  hasCardActions(link: AdminPaymentLinkResponse): boolean {
+    if (link.archived) return true;
+    return !this.isManualPayment(link)
+      || !!this.safePaymentHref(link.publicUrl)
+      || !!this.safePaymentHref(link.paymentUrl)
+      || this.canConfirmManual(link)
+      || this.canConfirmContractorSource(link)
+      || this.canCloseManualAsUnpaid(link)
+      || this.canInspectOwnerApproval(link);
+  }
+
+  rowTone(link: AdminPaymentLinkResponse): PaymentRowTone {
+    return paymentRowTone(link, this.specialistReviewForLink(link.id)?.status);
+  }
+
+  rowStatus(link: AdminPaymentLinkResponse): string {
+    return paymentRowStatus(link, this.specialistReviewForLink(link.id)?.status);
+  }
+
+  rowAmount(link: AdminPaymentLinkResponse): string {
+    return paymentRowAmount(link);
+  }
+
+  rowRoute(link: AdminPaymentLinkResponse): string {
+    return paymentRowRoute(link);
+  }
+
+  rowFacts(link: AdminPaymentLinkResponse): string {
+    return paymentRowFacts(link);
+  }
+
+  rowLabel(link: AdminPaymentLinkResponse): string {
+    return paymentRowLabel(link, this.paymentTitle(link), this.specialistReviewForLink(link.id)?.status);
+  }
+
   /** What is known about the receipt of the payment; nothing is marked by hand. */
   receiptLine(link: AdminPaymentLinkResponse): PaymentReceiptLine | null {
     return paymentReceiptLine(link.receipt);
@@ -2484,6 +2598,11 @@ export class TbankPaymentsComponent implements OnDestroy {
 
   private applyPaymentLinksPage(page: AdminPaymentLinksPageResponse): void {
     this.links.set(page.items ?? []);
+    const open = this.selectedPayment();
+    if (open) {
+      // The card shows the fresh row; a payment that left the page (another filter, another page) closes it.
+      this.selectedPayment.set((page.items ?? []).find((item) => item.id === open.id) ?? null);
+    }
     this.paymentPage.set(page.page ?? 0);
     this.paymentSize.set(page.size ?? this.paymentSize());
     this.paymentTotalElements.set(page.totalElements ?? 0);
@@ -2499,6 +2618,10 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.links.update((links) => links.map((item) => item.id === updated.id
       ? { ...updated, receipt: updated.receipt ?? item.receipt }
       : item));
+    const open = this.selectedPayment();
+    if (open?.id === updated.id) {
+      this.selectedPayment.set({ ...updated, receipt: updated.receipt ?? open.receipt });
+    }
     this.refreshAttention();
   }
 

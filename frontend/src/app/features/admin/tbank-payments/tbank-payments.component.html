@@ -53,89 +53,60 @@
     [attr.aria-labelledby]="'bank-tab-payments'"
     [hidden]="tab() !== 'payments'"
   >
-    <section class="analytics-toolbar">
-      <div class="toolbar-menu">
-        <nav class="toolbar-selects" aria-label="Меню банковских платежей">
-          <select [ngModel]="statusFilter()" (ngModelChange)="setStatusFilter($any($event))" aria-label="Статус платежей">
-            @for (option of statusOptions; track trackStatusOption($index, option)) {
-              <option [ngValue]="option.key">{{ option.label }}</option>
-            }
-          </select>
+    <section class="pay-filters" aria-label="Фильтры платежей">
+      <label class="pay-filter pay-filter-search">
+        <span class="material-icons-sharp" aria-hidden="true">search</span>
+        <input
+          type="search"
+          aria-label="Поиск платежей"
+          placeholder="Компания, заказ, PaymentId, e-mail"
+          [ngModel]="search()"
+          (ngModelChange)="setSearch($event)"
+        >
+      </label>
 
-          <label class="date-field">
-            <span>С</span>
-            <input type="date" aria-label="Дата начала" [ngModel]="dateFrom()" (ngModelChange)="setDateFrom($event)">
-          </label>
-
-          <label class="date-field">
-            <span>По</span>
-            <input type="date" aria-label="Дата окончания" [ngModel]="dateTo()" (ngModelChange)="setDateTo($event)">
-          </label>
-        </nav>
-
-        <div class="quick-links">
-          @if (hasFilters()) {
-            <button type="button" class="quiet-action" (click)="resetFilters()">
-              <span class="material-icons-sharp" aria-hidden="true">close</span>
-              Сбросить
-            </button>
-          }
-
-          <a routerLink="/orders" class="quiet-action">
-            <span class="material-icons-sharp" aria-hidden="true">inventory_2</span>
-            Заказы
-          </a>
-        </div>
-      </div>
-
-      <div class="toolbar-actions">
-        <div class="source-control" role="group" aria-label="Источник журнала">
-          <button
-            type="button"
-            [class.active]="paymentSource() === 'LIVE'"
-            (click)="setPaymentSource('LIVE')"
-          >
-            <span class="material-icons-sharp" aria-hidden="true">bolt</span>
-            <strong>{{ paymentSource() === 'LIVE' ? paymentTotalElements() : '' }}</strong>
-            <small>активные</small>
-          </button>
-          <button
-            type="button"
-            [class.active]="paymentSource() === 'ARCHIVE'"
-            (click)="setPaymentSource('ARCHIVE')"
-          >
-            <span class="material-icons-sharp" aria-hidden="true">archive</span>
-            <strong>{{ paymentSource() === 'ARCHIVE' ? paymentTotalElements() : '' }}</strong>
-            <small>архив</small>
-          </button>
-        </div>
-
-        <div class="status-control" role="group" aria-label="Фильтр статуса">
+      <label class="pay-filter">
+        <span class="pay-filter-label">Статус</span>
+        <select [ngModel]="statusFilter()" (ngModelChange)="setStatusFilter($any($event))" aria-label="Статус платежей">
           @for (option of statusOptions; track trackStatusOption($index, option)) {
-            <button
-              type="button"
-              [class.active]="statusFilter() === option.key"
-              (click)="setStatusFilter(option.key)"
-              [title]="option.label"
-            >
-              <span class="material-icons-sharp" aria-hidden="true">{{ option.icon }}</span>
-              <strong>{{ statusTotal(option.key) }}</strong>
-              <small>{{ option.label }}</small>
-            </button>
+            <option [ngValue]="option.key">{{ option.label }}</option>
           }
-        </div>
+        </select>
+      </label>
 
-        <label class="search-field">
-          <span class="material-icons-sharp" aria-hidden="true">search</span>
-          <input
-            type="search"
-            aria-label="Поиск платежей"
-            placeholder="Компания, заказ, PaymentId, e-mail"
-            [ngModel]="search()"
-            (ngModelChange)="setSearch($event)"
-          >
-        </label>
+      <label class="pay-filter pay-filter-date">
+        <span class="pay-filter-label">С</span>
+        <input type="date" aria-label="Дата начала" [ngModel]="dateFrom()" (ngModelChange)="setDateFrom($event)">
+      </label>
+
+      <label class="pay-filter pay-filter-date">
+        <span class="pay-filter-label">По</span>
+        <input type="date" aria-label="Дата окончания" [ngModel]="dateTo()" (ngModelChange)="setDateTo($event)">
+      </label>
+
+      <div class="pay-source" role="group" aria-label="Источник журнала">
+        <button
+          type="button"
+          class="pay-source-option"
+          [class.active]="paymentSource() === 'LIVE'"
+          [attr.aria-pressed]="paymentSource() === 'LIVE'"
+          (click)="setPaymentSource('LIVE')"
+        >Текущие</button>
+        <button
+          type="button"
+          class="pay-source-option"
+          [class.active]="paymentSource() === 'ARCHIVE'"
+          [attr.aria-pressed]="paymentSource() === 'ARCHIVE'"
+          (click)="setPaymentSource('ARCHIVE')"
+        >Архив</button>
       </div>
+
+      @if (hasFilters()) {
+        <button type="button" class="pay-filter-reset" (click)="resetFilters()">
+          <span class="material-icons-sharp" aria-hidden="true">close</span>
+          Сбросить
+        </button>
+      }
     </section>
 
     @if (manualPendingCount()) {
@@ -148,23 +119,29 @@
           </div>
           <button type="button" class="quiet-action" (click)="showManualInJournal()">
             <span class="material-icons-sharp" aria-hidden="true">receipt_long</span>
-            Показать только ручные
+            Показать их
           </button>
         </div>
       </section>
     }
 
-    <section #paymentJournal class="analytics-section payments-panel">
-      <div class="section-title">
+    <section #paymentJournal class="analytics-section payments-panel" [class.with-card]="selectedPayment()">
+      <div class="section-title pay-journal-title">
         <span class="material-icons-sharp">receipt_long</span>
         <div>
-          <h2>Журнал платежей</h2>
+          <h2>Платежи</h2>
           <p>
-            {{ paymentSource() === 'ARCHIVE' ? 'Архив' : 'Live' }} ·
-            показано {{ filteredLinks().length }} из {{ paymentTotalElements() }},
-            сумма в выборке {{ (paymentSummary()?.totalAmount ?? totalAmount(filteredLinks())) | number:'1.2-2' }} руб.
+            {{ paymentSource() === 'ARCHIVE' ? 'Архив' : 'Текущие' }} ·
+            показано {{ filteredLinks().length }} из {{ paymentTotalElements() }} ·
+            на сумму {{ (paymentSummary()?.totalAmount ?? totalAmount(filteredLinks())) | number:'1.0-2' }} ₽
           </p>
         </div>
+        @if (status()?.testMode) {
+          <span class="mode-pill test">
+            <span class="material-icons-sharp" aria-hidden="true">science</span>
+            Тестовый режим
+          </span>
+        }
         @if (paymentSource() === 'LIVE') {
           <button
             type="button"
@@ -174,38 +151,78 @@
             title="Перенести старые закрытые платежи в архив"
           >
             <span class="material-icons-sharp" aria-hidden="true">inventory_2</span>
-            {{ archiving() ? 'Архивирую' : 'Архивировать закрытые' }}
+            {{ archiving() ? 'Архивирую' : 'Старые — в архив' }}
           </button>
-        }
-        @if (status(); as bank) {
-          <span [class]="bank.testMode ? 'mode-pill test' : 'mode-pill live'">
-            <span class="material-icons-sharp" aria-hidden="true">{{ bank.testMode ? 'science' : 'verified' }}</span>
-            {{ bank.testMode ? 'Тестовый режим' : 'Боевой режим' }}
-          </span>
         }
       </div>
 
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Заказ</th>
-              <th>Платеж</th>
-              <th>Сумма</th>
-              <th>Статус</th>
-              <th>Даты</th>
-              <th>Действия</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (link of filteredLinks(); track trackLink($index, link)) {
-              <tr [class]="rowMode(link)">
-                <td class="order-cell" data-label="Заказ">
-                  <strong class="order-title">{{ paymentTitle(link) }}</strong>
-                  <span>{{ paymentSubtitle(link) }}</span>
-                  <small>Заказ №{{ link.orderId || '-' }}</small>
-                </td>
-                <td class="payment-cell" data-label="Платёж">
+      <div class="pay-journal" (keydown.escape)="closePayment()">
+        <ul class="pay-rows" aria-label="Список платежей">
+          @for (link of filteredLinks(); track trackLink($index, link)) {
+            <li>
+              <button
+                type="button"
+                [class]="'pay-row tone-' + rowTone(link)"
+                [class.selected]="selectedPayment()?.id === link.id"
+                [attr.aria-label]="rowLabel(link)"
+                [attr.aria-expanded]="selectedPayment()?.id === link.id"
+                [attr.data-payment-row]="link.id"
+                (click)="openPayment(link, $event)"
+              >
+                <span class="pay-row-top">
+                  <strong class="pay-row-title">{{ paymentTitle(link) }}</strong>
+                  <span class="pay-row-amount">{{ rowAmount(link) }}</span>
+                </span>
+                <span class="pay-row-bottom">
+                  <span [class]="'pay-row-status tone-' + rowTone(link)">{{ rowStatus(link) }}</span>
+                  <span class="pay-row-facts">{{ rowFacts(link) }}</span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="pay-rows-empty">
+              <span class="material-icons-sharp" aria-hidden="true">search_off</span>
+              <strong>{{ journalLoading() ? 'Загружаю платежи…' : (hasFilters() ? 'По фильтрам ничего не найдено' : 'Платежей пока нет') }}</strong>
+            </li>
+          }
+        </ul>
+
+        @if (selectedPayment(); as link) {
+          <div class="pay-card-backdrop" (click)="closePayment()"></div>
+          <aside
+            #paymentCard
+            class="pay-card"
+            [attr.role]="paymentCardIsSheet() ? 'dialog' : 'region'"
+            aria-labelledby="pay-card-title"
+            tabindex="-1"
+            [attr.aria-modal]="paymentCardIsSheet() ? 'true' : null"
+            (keydown)="trapPaymentCardFocus($event)"
+          >
+            <header class="pay-card-head">
+              <span class="pay-card-icon" aria-hidden="true">receipt_long</span>
+              <div class="pay-card-heading">
+                <h3 id="pay-card-title">{{ paymentTitle(link) }}</h3>
+                <p>{{ paymentSubtitle(link) }} · заказ №{{ link.orderId || '—' }}</p>
+              </div>
+              <button type="button" class="pay-card-close" (click)="closePayment()" aria-label="Закрыть карточку платежа">
+                <span class="material-icons-sharp" aria-hidden="true">close</span>
+              </button>
+            </header>
+
+            <div class="pay-card-body">
+              <div class="pay-card-sum">
+                <strong>{{ rowAmount(link) }}</strong>
+                <span [class]="'pay-row-status tone-' + rowTone(link)">{{ rowStatus(link) }}</span>
+              </div>
+
+              @if (link.lastError) {
+                <p class="pay-card-alert" role="note">{{ link.lastError }}</p>
+              }
+
+              <section class="pay-card-block" aria-label="Как оплачивается">
+                <h4>Как оплачивается</h4>
+                <p class="pay-card-route">{{ rowRoute(link) }}</p>
+                <div class="pay-card-requisites">
                   @if (isManualPayment(link)) {
                     @if (isExternalManualPayment(link)) {
                       @if (safePaymentHref(link.manualPaymentUrl, 'manual'); as manualPaymentHref) {
@@ -256,141 +273,137 @@
                     <small class="email-line">{{ link.payerEmail }}</small>
                   }
                   }
-                </td>
-                <td class="amount-cell" data-label="Сумма">
-                  <strong>{{ link.amount | number:'1.2-2' }} руб.</strong>
-                  <small>{{ link.amountKopecks }} коп.</small>
-                </td>
-                <td class="status-cell" data-label="Статус">
-                  <span [class]="statusClass(link.status)">{{ specialistReviewForLink(link.id) ? 'Ожидает специалиста' : statusLabel(link.status) }}</span>
-                  @if (link.lastError) {
-                    <small class="error-text">{{ link.lastError }}</small>
-                  }
-                  @if (receiptLine(link); as receipt) {
-                    <small class="receipt-line" [class.receipt-quiet]="receipt.tone === 'quiet'" [title]="receipt.hint">
-                      <span class="material-icons-sharp" aria-hidden="true">{{ receipt.icon }}</span>
-                      <span>{{ receipt.text }}</span>
-                    </small>
-                  }
-                  @if (hasPaymentNotificationInfo(link)) {
+                </div>
+              </section>
+
+              <section class="pay-card-block" aria-label="Чек и сообщение клиенту">
+                <h4>Чек и сообщение клиенту</h4>
+                @if (receiptLine(link); as receipt) {
+                  <p class="receipt-line" [class.receipt-quiet]="receipt.tone === 'quiet'" [title]="receipt.hint">
+                    <span class="material-icons-sharp" aria-hidden="true">{{ receipt.icon }}</span>
+                    <span>{{ receipt.text }}</span>
+                  </p>
+                } @else {
+                  <p class="pay-card-muted">О чеке ничего не известно.</p>
+                }
+                @if (hasPaymentNotificationInfo(link)) {
+                  <p class="pay-card-line">
                     <span [class]="paymentNotificationClass(link)">{{ paymentNotificationLabel(link) }}</span>
-                    @if (link.paymentSuccessNotificationError) {
-                      <small class="error-text">{{ link.paymentSuccessNotificationError }}</small>
-                    }
+                  </p>
+                  @if (link.paymentSuccessNotificationError) {
+                    <p class="error-text">{{ link.paymentSuccessNotificationError }}</p>
                   }
-                  <small [class]="clientChatClass(link)">{{ clientChatInfo(link) }}</small>
-                </td>
-                <td class="date-cell" data-label="Даты">
-                  <span>Создана: {{ link.createdAt | date:'dd.MM HH:mm' }}</span>
+                }
+                <p [class]="'pay-card-line ' + clientChatClass(link)">{{ clientChatInfo(link) }}</p>
+              </section>
+
+              <section class="pay-card-block" aria-label="Даты">
+                <h4>Даты</h4>
+                <dl class="pay-card-dates">
+                  <div><dt>Выставлен</dt><dd>{{ link.createdAt | date:'dd.MM.yy HH:mm' }}</dd></div>
                   @if (link.initiatedAt) {
-                    <span>Init: {{ link.initiatedAt | date:'dd.MM HH:mm' }}</span>
-                  }
-                  @if (link.paidAt) {
-                    <span>Оплата: {{ link.paidAt | date:'dd.MM HH:mm' }}</span>
+                    <div><dt>Открыта форма</dt><dd>{{ link.initiatedAt | date:'dd.MM.yy HH:mm' }}</dd></div>
                   }
                   @if (link.manualReportedAt) {
-                    <span>Клиент: {{ link.manualReportedAt | date:'dd.MM HH:mm' }}</span>
+                    <div><dt>Клиент сообщил</dt><dd>{{ link.manualReportedAt | date:'dd.MM.yy HH:mm' }}</dd></div>
+                  }
+                  @if (link.paidAt) {
+                    <div><dt>Оплачен</dt><dd>{{ link.paidAt | date:'dd.MM.yy HH:mm' }}</dd></div>
                   }
                   @if (link.manualConfirmedAt) {
-                    <span>Сверка: {{ link.manualConfirmedAt | date:'dd.MM HH:mm' }}</span>
+                    <div><dt>Отмечен</dt><dd>{{ link.manualConfirmedAt | date:'dd.MM.yy HH:mm' }}@if (link.manualConfirmedBy) { · {{ link.manualConfirmedBy }} }</dd></div>
                   }
                   @if (link.archivedAt) {
-                    <span>Архив: {{ link.archivedAt | date:'dd.MM HH:mm' }}</span>
+                    <div><dt>В архиве</dt><dd>{{ link.archivedAt | date:'dd.MM.yy HH:mm' }}</dd></div>
                   }
-                  <span>Истекает: {{ link.expiresAt | date:'dd.MM HH:mm' }}</span>
-                </td>
-                <td class="action-cell" data-label="Действия">
-                  <div class="row-actions">
-                    @if (link.archived) {
-                      <span class="archive-label" [title]="link.archiveReason || 'Архивная запись'">
-                        <span class="material-icons-sharp" aria-hidden="true">archive</span>
-                        Архив
-                      </span>
-                    } @else {
-                      @if (safePaymentHref(link.publicUrl); as publicPaymentHref) {
-                        <a [href]="publicPaymentHref" target="_blank" rel="noopener" class="icon-action" title="Открыть ссылку оплаты">
-                          <span class="material-icons-sharp" aria-hidden="true">open_in_new</span>
-                        </a>
-                      }
-                      @if (safePaymentHref(link.paymentUrl); as bankPaymentHref) {
-                        <a [href]="bankPaymentHref" target="_blank" rel="noopener" class="icon-action" title="Открыть форму банка">
-                          <span class="material-icons-sharp" aria-hidden="true">credit_card</span>
-                        </a>
-                      }
-                      @if (canConfirmManual(link)) {
-                        <button
-                          type="button"
-                          class="confirm-action"
-                          (click)="confirmManual(link)"
-                          [disabled]="isMutating(link)"
-                          title="Подтвердить ручную оплату"
-                        >
-                          <span class="material-icons-sharp" aria-hidden="true">done_all</span>
-                          {{ isMutating(link) ? 'Проверяю' : 'Подтвердить' }}
-                        </button>
-                      }
-                      @if (canConfirmContractorSource(link)) {
-                        <button
-                          type="button"
-                          class="confirm-action"
-                          (click)="confirmContractorSource(link, $event)"
-                          [disabled]="isMutating(link)"
-                          title="Сверить выписку и подтвердить полное или частичное поступление именно по этому счету"
-                        >
-                          <span class="material-icons-sharp" aria-hidden="true">fact_check</span>
-                          {{ isMutating(link) ? 'Сохраняю' : 'Сверить поступление' }}
-                        </button>
-                      }
-                      @if (canCloseManualAsUnpaid(link)) {
-                        <button
-                          type="button"
-                          class="unpaid-action"
-                          (click)="closeManualAsUnpaid(link)"
-                          [disabled]="isMutating(link)"
-                          title="После проверки выписки закрыть только эту ручную инструкцию без изменения статуса заказа"
-                        >
-                          <span class="material-icons-sharp" aria-hidden="true">money_off</span>
-                          {{ isMutating(link) ? 'Закрываю' : 'Платежа нет' }}
-                        </button>
-                      }
-                      @if (canInspectOwnerApproval(link)) {
-                        <button
-                          type="button"
-                          class="owner-approval-action"
-                          (click)="inspectOwnerApproval(link, $event)"
-                          [disabled]="isMutating(link)"
-                          title="Проверить и при необходимости отозвать ошибочный запрос подтверждения владельцу"
-                        >
-                          <span class="material-icons-sharp" aria-hidden="true">manage_accounts</span>
-                          Запрос владельцу
-                        </button>
-                      }
-                      @if (!isManualPayment(link)) {
-                        <button
-                          type="button"
-                          class="refund-action"
-                          (click)="cancel(link)"
-                          [disabled]="!link.refundable || isMutating(link)"
-                          title="Сделать полный возврат через банк платежа"
-                        >
-                          <span class="material-icons-sharp" aria-hidden="true">undo</span>
-                          {{ isMutating(link) ? 'Возвращаю' : 'Возврат' }}
-                        </button>
-                      }
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="empty-state">
-                  <span class="material-icons-sharp" aria-hidden="true">search_off</span>
-                  <strong>{{ hasFilters() ? 'По фильтрам ничего не найдено' : 'Платежных ссылок пока нет' }}</strong>
-                </td>
-              </tr>
+                  <div><dt>Действует до</dt><dd>{{ link.expiresAt | date:'dd.MM.yy HH:mm' }}</dd></div>
+                </dl>
+              </section>
+            </div>
+
+            @if (hasCardActions(link)) {
+              <footer class="pay-card-actions row-actions">
+                @if (link.archived) {
+                  <span class="archive-label" [title]="link.archiveReason || 'Архивная запись'">
+                    <span class="material-icons-sharp" aria-hidden="true">archive</span>
+                    Архив
+                  </span>
+                } @else {
+                  @if (safePaymentHref(link.publicUrl); as publicPaymentHref) {
+                    <a [href]="publicPaymentHref" target="_blank" rel="noopener" class="icon-action" title="Открыть ссылку оплаты">
+                      <span class="material-icons-sharp" aria-hidden="true">open_in_new</span>
+                    </a>
+                  }
+                  @if (safePaymentHref(link.paymentUrl); as bankPaymentHref) {
+                    <a [href]="bankPaymentHref" target="_blank" rel="noopener" class="icon-action" title="Открыть форму банка">
+                      <span class="material-icons-sharp" aria-hidden="true">credit_card</span>
+                    </a>
+                  }
+                  @if (canConfirmManual(link)) {
+                    <button
+                      type="button"
+                      class="confirm-action"
+                      (click)="confirmManual(link)"
+                      [disabled]="isMutating(link)"
+                      title="Подтвердить ручную оплату"
+                    >
+                      <span class="material-icons-sharp" aria-hidden="true">done_all</span>
+                      {{ isMutating(link) ? 'Проверяю' : 'Подтвердить' }}
+                    </button>
+                  }
+                  @if (canConfirmContractorSource(link)) {
+                    <button
+                      type="button"
+                      class="confirm-action"
+                      (click)="confirmContractorSource(link, $event)"
+                      [disabled]="isMutating(link)"
+                      title="Сверить выписку и подтвердить полное или частичное поступление именно по этому счету"
+                    >
+                      <span class="material-icons-sharp" aria-hidden="true">fact_check</span>
+                      {{ isMutating(link) ? 'Сохраняю' : 'Сверить поступление' }}
+                    </button>
+                  }
+                  @if (canCloseManualAsUnpaid(link)) {
+                    <button
+                      type="button"
+                      class="unpaid-action"
+                      (click)="closeManualAsUnpaid(link)"
+                      [disabled]="isMutating(link)"
+                      title="После проверки выписки закрыть только эту ручную инструкцию без изменения статуса заказа"
+                    >
+                      <span class="material-icons-sharp" aria-hidden="true">money_off</span>
+                      {{ isMutating(link) ? 'Закрываю' : 'Платежа нет' }}
+                    </button>
+                  }
+                  @if (canInspectOwnerApproval(link)) {
+                    <button
+                      type="button"
+                      class="owner-approval-action"
+                      (click)="inspectOwnerApproval(link, $event)"
+                      [disabled]="isMutating(link)"
+                      title="Проверить и при необходимости отозвать ошибочный запрос подтверждения владельцу"
+                    >
+                      <span class="material-icons-sharp" aria-hidden="true">manage_accounts</span>
+                      Запрос владельцу
+                    </button>
+                  }
+                  @if (!isManualPayment(link)) {
+                    <button
+                      type="button"
+                      class="refund-action"
+                      (click)="cancel(link)"
+                      [disabled]="!link.refundable || isMutating(link)"
+                      title="Сделать полный возврат через банк платежа"
+                    >
+                      <span class="material-icons-sharp" aria-hidden="true">undo</span>
+                      {{ isMutating(link) ? 'Возвращаю' : 'Возврат' }}
+                    </button>
+                  }
+                }
+              </footer>
             }
-          </tbody>
-        </table>
+          </aside>
+        }
       </div>
 
       <app-mobile-bottom-pager
