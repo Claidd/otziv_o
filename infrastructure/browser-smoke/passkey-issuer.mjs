@@ -259,6 +259,19 @@ try {
         assert.ok(box.height >= 44 && passwordBox.y + passwordBox.height <= box.y && optionsBottom <= box.y && box.y + box.height <= submitBox.y,
           'the fast-login button follows the password options and sits above the password submit button');
         await expect(button).toHaveCSS('background-image', /linear-gradient\(/);
+        const captions = button.locator('.otziv-passkey-login__caption > *');
+        await expect(captions).toHaveCount(2);
+        const center = box.x + box.width / 2;
+        for (const caption of await captions.all()) {
+          await expect(caption).toHaveCSS('color', 'rgb(255, 255, 255)');
+          const textCenter = await caption.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const rect = range.getBoundingClientRect();
+            return rect.x + rect.width / 2;
+          });
+          assert.ok(Math.abs(textCenter - center) <= 2, 'each caption is centered across the whole button');
+        }
         if (method === 'keyboard-passkey') await button.press('Enter');
         else await button.click();
       }
