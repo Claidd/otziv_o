@@ -1,12 +1,12 @@
 {
   "enabled": true,
-  "versionCode": 98,
-  "versionName": "1.0.98",
+  "versionCode": 99,
+  "versionName": "1.0.99",
   "minSupportedVersionCode": 0,
   "required": false,
-  "notes": "Быстрый вход по отпечатку, лицу или коду. Обновлены экраны входа и выхода.",
-  "fileSize": 4441599,
-  "sha256": "D63BF2A03D11190AAB559477B11F658CFD2E1B72C6F9EBD50738D0A9758761C7",
-  "publishedAt": "2026-11-30T01:15:03Z",
-  "downloadUrl": "/android-new/otziv-v1.0.98.apk"
+  "notes": "Новый раздел «Банк»: что решить, платежи короткими строками, итоги. Отметка чека больше не нужна.",
+  "fileSize": 4448735,
+  "sha256": "24AD97D1BD9558869DD168283DA1EB1CA52E2C0F3068CD1877372337D8AF8AAD",
+  "publishedAt": "2026-11-30T11:50:25Z",
+  "downloadUrl": "/android-new/otziv-v1.0.99.apk"
 }
