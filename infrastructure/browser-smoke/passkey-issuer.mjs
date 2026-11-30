@@ -59,6 +59,12 @@ try {
     ...(process.env.PASSKEY_TEST_BROWSER ? { executablePath: process.env.PASSKEY_TEST_BROWSER } : {})
   });
   const device = await browser.newContext();
+  // Keycloak's cached gzip resources at these older paths can outlive a theme rollout,
+  // even if the template changes the query string. A returning device must use the new files.
+  await device.route(/\/css\/otziv-passkey-login\.css(?:\?|$)/, route =>
+    route.fulfill({ contentType: 'text/css', body: '#authenticateWebAuthnButton { background: green; }' }));
+  await device.route(/\/js\/otziv-passkey-login\.js(?:\?|$)/, route =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }));
   device.setDefaultTimeout(30_000);
   device.setDefaultNavigationTimeout(45_000);
   const page = await device.newPage();

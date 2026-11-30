@@ -7,8 +7,8 @@
     <#assign appBaseUrl=(properties.appBaseUrl!'')>
     <#assign passkeyLogin=realm.password && enableWebAuthnConditionalUI?has_content>
     <#if passkeyLogin>
-      <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-passkey-login.css?v=2">
-      <script type="module" src="${url.resourcesPath}/js/otziv-passkey-login.js?v=2"></script>
+      <link rel="stylesheet" href="${url.resourcesPath}/css/otziv-quick-login.css">
+      <script type="module" src="${url.resourcesPath}/js/otziv-quick-login.js"></script>
     </#if>
 
     <section class="otziv-login<#if passkeyLogin> otziv-passkey-login</#if>">
