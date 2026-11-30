@@ -709,13 +709,21 @@ jobs:
           # The Keycloak provider has its own dependency set and its own cache; it must neither save
           # the backend key nor restore a repository that lacks its artifacts.
           cache: maven
-          cache-dependency-path: infrastructure/keycloak/security-generation/pom.xml
+          cache-dependency-path: |
+            infrastructure/keycloak/security-generation/pom.xml
+            backend/build-support/**/pom.xml
           cache-jdk: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         if: ${{ needs.changes.outputs.issuer == 'true' }}
         with:
           node-version: "24.18.0"
           package-manager-cache: false
+      # The provider's pom manages the audit plugin that is built from this repository. The job used
+      # to find a copy of it in the cache another job had saved; it builds the current one itself.
+      - name: Build reviewed Maven tooling for the provider build
+        if: ${{ needs.changes.outputs.issuer == 'true' }}
+        working-directory: backend
+        run: bash ./mvnw -B -ntp -f build-support/pom.xml install
       - name: Resolve pinned issuer dependencies before tests
         if: needs.changes.outputs.issuer == 'true'
         run: python3 -B infrastructure/scripts/prod/maven_dependency_preflight.py --pom infrastructure/keycloak/security-generation/pom.xml
