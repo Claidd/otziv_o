@@ -741,7 +741,7 @@ jobs:
         run: node infrastructure/scripts/security/ci-issuer-fixtures.mjs
       - name: Reject provisioning configuration drift and inherited claim conflicts
         if: ${{ needs.changes.outputs.issuer == 'true' }}
-        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs infrastructure/keycloak/security-generation/provision-passkeys.test.mjs
+        run: node --test infrastructure/keycloak/security-generation/provision.test.mjs infrastructure/keycloak/security-generation/provision-passkeys.test.mjs infrastructure/keycloak/security-generation/key-memory.test.mjs
       - name: Test optional passkey and password sign-in on the exact reviewed issuer
         if: ${{ needs.changes.outputs.issuer == 'true' }}
         working-directory: infrastructure/browser-smoke

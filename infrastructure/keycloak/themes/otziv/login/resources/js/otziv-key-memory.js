@@ -55,6 +55,47 @@ export function forgetRememberedUsername(realm) {
     }
 }
 
+// One tab, one attempt: the key whose assertion is on its way to the server. The page that
+// answers reads it once, so a note of an earlier sign-in never outlives the next login page.
+const attemptPrefix = "otziv.passkey.attempt.v1.";
+const attemptSeconds = 120;
+
+export function noteAssertion(realm, id) {
+    try {
+        if (validBase64url(id, 1364)) sessionStorage.setItem(attemptPrefix + realm, id + "." + Date.now());
+    } catch {
+        // Without tab storage a refused key is simply offered again, as before.
+    }
+}
+
+export function takeAssertion(realm) {
+    try {
+        const note = sessionStorage.getItem(attemptPrefix + realm);
+        sessionStorage.removeItem(attemptPrefix + realm);
+        const split = note ? note.lastIndexOf(".") : -1;
+        if (split < 1) return "";
+        const age = Date.now() - Number(note.slice(split + 1));
+        const id = note.slice(0, split);
+        return validBase64url(id, 1364) && age >= 0 && age <= attemptSeconds * 1000 ? id : "";
+    } catch {
+        return "";
+    }
+}
+
+// The server refused this key: it was removed in the cabinet, belongs to a disabled account or
+// was never saved. Stop offering it. A sign-in or registration with a good key remembers the
+// device again; another key that this device still remembers is left alone.
+export function forgetRefusedKey(realm, id) {
+    try {
+        const record = rememberedCredential(realm);
+        if (record && record.id !== id) return;
+        localStorage.removeItem(credentialPrefix + realm);
+        localStorage.removeItem(devicePrefix + realm);
+    } catch {
+        // The password form remains available when the browser blocks storage.
+    }
+}
+
 const registration = document.querySelector("form#register[data-realm]");
 registration?.addEventListener("submit", () => {
     const fields = registration.elements;
