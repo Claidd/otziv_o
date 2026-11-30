@@ -445,35 +445,56 @@
     [attr.aria-labelledby]="'bank-tab-totals'"
     [hidden]="tab() !== 'totals'"
   >
-    <section class="analytics-section compact-section" aria-label="Сводка банковских платежей">
-      <div class="metric-grid">
-        @for (metric of metrics(); track trackMetric($index, metric)) {
-          <article class="metric-card" [class]="metric.tone">
-            <span class="material-icons-sharp" aria-hidden="true">{{ metric.icon }}</span>
-            <div>
-              <h3>{{ metric.label }}</h3>
-              <strong>{{ metric.value }}</strong>
-            </div>
-          </article>
+    <section class="totals-block" aria-labelledby="totals-now-title">
+      <header class="totals-head">
+        <span class="totals-icon" aria-hidden="true">insights</span>
+        <div class="totals-heading">
+          <h2 id="totals-now-title">Сейчас в платежах</h2>
+          <p>{{ totalsScope() }}. Нажмите на число, чтобы открыть эти платежи.</p>
+        </div>
+        @if (totalsNarrowed()) {
+          <button type="button" class="totals-button" (click)="resetFilters()">Без фильтров</button>
         }
-      </div>
+      </header>
+      <ul class="totals-stats">
+        @for (stat of nowStats(); track stat.key) {
+          <li>
+            <button
+              type="button"
+              [class]="'totals-stat tone-' + stat.tone"
+              [attr.aria-label]="stat.label + ': ' + stat.value + '. Открыть в платежах'"
+              (click)="openJournalWithStatus(stat.filter)"
+            >
+              <strong>{{ stat.value }}</strong>
+              <span>{{ stat.label }}</span>
+              @if (stat.note) {
+                <small>{{ stat.note }}</small>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="totals-empty">
+            {{ journalLoading() || totalsLoading() ? 'Считаю…' : 'Цифры не прочитаны: нажмите «Обновить» вверху раздела.' }}
+          </li>
+        }
+      </ul>
     </section>
 
-    <section class="analytics-section recipient-summary-section" aria-label="Подтверждённые ручные оплаты по получателям до возвратов">
-      <div class="section-title recipient-summary-title">
-        <span class="material-icons-sharp">account_balance_wallet</span>
-        <div>
-          <h2>Подтверждённые ручные оплаты · до возвратов</h2>
+    <section class="totals-block totals-month-block" aria-labelledby="totals-month-title">
+      <header class="totals-head">
+        <span class="totals-icon" aria-hidden="true">account_balance_wallet</span>
+        <div class="totals-heading">
+          <h2 id="totals-month-title">Переводы на карту за {{ recipientMonthLabel() }}</h2>
           @if (recipientMonthlySummary(); as summary) {
             <p>
-              {{ summary.month }} · {{ summary.totalRecipients }} получателей ·
-              {{ summary.totalPayments }} платежей · {{ formatKopecks(summary.totalAmountKopecks) }}
+              Получателей: {{ summary.totalRecipients }} · {{ paymentsCount(summary.totalPayments) }} ·
+              {{ formatKopecks(summary.totalAmountKopecks) }} Суммы до возвратов.
             </p>
           } @else {
-            <p>Кому первоначально зачтены подтверждённые оплаты; последующие возвраты здесь не вычитаются.</p>
+            <p>Кому зачтены подтверждённые переводы. Суммы до возвратов.</p>
           }
         </div>
-        <label class="month-field">
+        <label class="totals-month">
           <span>Месяц</span>
           <input
             type="month"
@@ -484,62 +505,46 @@
         </label>
         <button
           type="button"
-          class="quiet-action"
+          class="totals-button"
           (click)="loadRecipientMonthlySummary()"
           [disabled]="loadingRecipientSummary()"
         >
           <span class="material-icons-sharp" aria-hidden="true">refresh</span>
           {{ loadingRecipientSummary() ? 'Обновляю' : 'Обновить' }}
         </button>
-      </div>
+      </header>
 
       @if (recipientSummaryError(); as summaryError) {
-        <p class="error-text" role="alert">
-          {{ summaryError }} Журнал платежей и задания продолжают работать; повторите обновление сводки отдельно.
+        <p class="totals-error" role="alert">
+          {{ summaryError }} Платежи продолжают работать; повторите обновление сводки позже.
         </p>
       }
 
-      <div class="recipient-summary-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Кому зачтена оплата</th>
-              <th>Основание учёта</th>
-              <th>Платежи</th>
-              <th>Подтверждено до возвратов</th>
-              <th>Сверка</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of recipientSummaryItems(); track item.accountingRecipientKey || item.manualRecipientName) {
-              <tr>
-                <td data-label="Кому зачтена оплата">
-                  <strong>{{ recipientSummaryRecipientLabel(item) }}</strong>
-                  <small>{{ recipientSummarySourceLabel(item) }}</small>
-                </td>
-                <td data-label="Основание учёта">
-                  <span>{{ recipientSummaryDestinationLabel(item) }}</span>
-                </td>
-                <td data-label="Платежи">{{ item.paymentCount }}</td>
-                <td data-label="Сумма"><strong>{{ formatKopecks(item.amountKopecks) }}</strong></td>
-                <td data-label="Сверка">
-                  <span>{{ item.firstConfirmedAt | date:'dd.MM HH:mm' }}</span>
-                  @if (item.lastConfirmedAt && item.lastConfirmedAt !== item.firstConfirmedAt) {
-                    <small>до {{ item.lastConfirmedAt | date:'dd.MM HH:mm' }}</small>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="empty-state compact-empty">
-                  <span class="material-icons-sharp" aria-hidden="true">payments</span>
-                  <strong>За этот месяц подтвержденных ручных оплат нет</strong>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <ul class="totals-recipients">
+        @for (item of recipientSummaryItems(); track item.accountingRecipientKey || item.manualRecipientName) {
+          <li class="totals-recipient" [class.unknown]="item.attributionKnown === false">
+            <div class="totals-recipient-who">
+              <strong>{{ recipientSummaryRecipientLabel(item) }}</strong>
+              <small>{{ recipientRole(item) }}@if (recipientPeriod(item); as period) { · {{ period }} }</small>
+            </div>
+            <span class="totals-recipient-count">{{ paymentsCount(item.paymentCount) }}</span>
+            <strong class="totals-recipient-sum">{{ formatKopecks(item.amountKopecks) }}</strong>
+          </li>
+        } @empty {
+          <li class="totals-empty">
+            {{ loadingRecipientSummary() ? 'Загружаю…' : 'За этот месяц подтверждённых переводов на карту нет.' }}
+          </li>
+        }
+      </ul>
+      @if (recipientMonthlySummary(); as summary) {
+        @if (summary.items.length > 1) {
+          <footer class="totals-total">
+            <span>Итого</span>
+            <span class="totals-recipient-count">{{ paymentsCount(summary.totalPayments) }}</span>
+            <strong class="totals-recipient-sum">{{ formatKopecks(summary.totalAmountKopecks) }}</strong>
+          </footer>
+        }
+      }
     </section>
   </div>
 

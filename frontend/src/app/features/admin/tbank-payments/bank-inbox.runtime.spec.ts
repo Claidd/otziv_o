@@ -60,6 +60,17 @@ describe('«Банк» sections and the buttons of «Решить» cards', () =
     }
   }
 
+  /** Answers the one journal read that waits with this status; the figures of the answer are given. */
+  function answerJournal(status: string, summary: Record<string, number> = {}) {
+    const request = http.expectOne(candidate =>
+      candidate.url === journalUrl && candidate.params.get('status') === status);
+    request.flush({
+      ...fixtures.responses.AdminPaymentLinksPageResponseOutput, items: [], page: 0, size: 25, totalElements: 0,
+      totalPages: 0, summary: { ...fixtures.responses.AdminPaymentLinkSummaryResponseOutput, ...summary }
+    });
+    return request.request;
+  }
+
   beforeEach(() => {
     vi.useFakeTimers();
     Object.values(toast).forEach(mock => mock.mockClear());
@@ -266,6 +277,94 @@ describe('«Банк» sections and the buttons of «Решить» cards', () =
 
     expect(component.selectedPayment()).toBeNull();
     expect(component.tab()).toBe('totals');
+  });
+
+  it('counts «Итоги» over every status: a status filter of the journal does not change the figures', () => {
+    // The page opened with «Все»: the journal answer itself carries the figures.
+    expect(component.nowStats().map(stat => stat.value)).toEqual(['2', '2', '2', '2', '2 из 2']);
+    expect(component.totalsScope()).toBe('Текущие платежи');
+    expect(component.totalsNarrowed()).toBe(false);
+
+    component.setStatusFilter('paid');
+    answerJournal('paid', { paid: 9, active: 0, rejected: 0, refunded: 0, confirmed: 9, notificationsSent: 9 });
+
+    expect(component.nowStats().map(stat => stat.value)).toEqual(['2', '2', '2', '2', '2 из 2']);
+    expect(component.totalsNarrowed()).toBe(false);
+  });
+
+  it('reads the figures apart when «Итоги» open under a status filter, and shows none of other filters', () => {
+    component.setStatusFilter('active');
+    answerJournal('active');
+    component.setDateFrom('2026-11-01');
+    answerJournal('active');
+    // The figures on hand were counted for all dates: they are not shown as the figures of November.
+    expect(component.nowStats()).toEqual([]);
+
+    component.selectTab('totals');
+
+    expect(component.totalsLoading()).toBe(true);
+    const read = answerJournal('all', { paid: 5, active: 1, manualPending: 1, rejected: 0, refunded: 0, confirmed: 4,
+      notificationsSent: 4, notificationErrors: 0 });
+    expect(read.params.get('from')).toBe('2026-11-01');
+    expect(read.params.get('page')).toBe('0');
+    expect(component.totalsLoading()).toBe(false);
+    expect(component.nowStats().map(stat => stat.value)).toEqual(['5', '1', '0', '0', '4 из 4']);
+    expect(component.totalsScope()).toBe('Текущие платежи · с 01.11.2026');
+    expect(component.totalsNarrowed()).toBe(true);
+    // The journal keeps its own filter and list.
+    expect(component.statusFilter()).toBe('active');
+  });
+
+  it('reads the figures again with the page when «Итоги» are open under a status filter', () => {
+    component.setStatusFilter('active');
+    answerJournal('active');
+    component.selectTab('totals');
+    answerJournal('all', { paid: 5 });
+    expect(component.nowStats()[0].value).toBe('5');
+
+    component.load();
+    answerJournal('all', { paid: 6 });
+    flushReads();
+
+    expect(component.nowStats()[0].value).toBe('6');
+  });
+
+  it('shows no old figures when their read fails', () => {
+    component.setStatusFilter('active');
+    answerJournal('active');
+    component.selectTab('totals');
+    http.expectOne(candidate => candidate.url === journalUrl && candidate.params.get('status') === 'all')
+      .flush('', { status: 503, statusText: 'Service Unavailable' });
+
+    expect(component.totalsLoading()).toBe(false);
+    expect(component.nowStats()).toEqual([]);
+  });
+
+  it('opens the payments of a figure in the journal with one read', () => {
+    component.selectTab('totals');
+
+    component.openJournalWithStatus('active');
+
+    expect(component.tab()).toBe('payments');
+    expect(component.statusFilter()).toBe('active');
+    const read = http.expectOne(candidate => candidate.url === journalUrl);
+    expect(read.request.params.get('status')).toBe('active');
+    read.flush({ ...fixtures.responses.AdminPaymentLinksPageResponseOutput, items: [], page: 0, size: 25,
+      totalElements: 0, totalPages: 0, summary: fixtures.responses.AdminPaymentLinkSummaryResponseOutput });
+    // Back on «Итоги» the figures still count every status.
+    expect(component.nowStats().map(stat => stat.value)).toEqual(['2', '2', '2', '2', '2 из 2']);
+  });
+
+  it('writes the month in words and the recipients of a month with their role and days', () => {
+    component.setRecipientSummaryMonth('2026-10');
+    expect(component.recipientMonthLabel()).toBe('октябрь 2026');
+    const owner = { ...fixtures.responses.ManualPaymentRecipientMonthlySummaryItemOutput, attributionKnown: true,
+      accountingDestinationKind: 'OWNER', firstConfirmedAt: '2026-10-03T10:00:00',
+      lastConfirmedAt: '2026-10-28T18:30:00' } as never;
+    expect(component.recipientRole(owner)).toBe('владелец');
+    expect(component.recipientPeriod(owner)).toBe('с 03.10 по 28.10');
+    expect(component.paymentsCount(45)).toBe('45 оплат');
+    expect(component.paymentsCount(null)).toBe('0 оплат');
   });
 
   it('gives a row its short status, way and amount, and reads an open check instead of the row status', () => {

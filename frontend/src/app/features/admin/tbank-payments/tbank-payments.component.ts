@@ -70,14 +70,18 @@ import {
   manualPaymentTaskTargetForSnapshot,
   manualPaymentTaskTargetValid
 } from '../../../shared/manual-payment-task-target';
-import {
-  manualPaymentAccountingDestinationLabel,
-  manualPaymentAccountingRecipientLabel,
-  manualPaymentAccountingSourceLabel
-} from '../../../shared/manual-payment-recipient-summary';
+import { manualPaymentAccountingRecipientLabel } from '../../../shared/manual-payment-recipient-summary';
 import { manualPaymentTaskWorklist } from '../../../shared/manual-payment-task-visibility';
 import { ManualReceiptCorrectionComponent } from './manual-receipt-correction.component';
 import { paymentReceiptLine, type PaymentReceiptLine } from './payment-receipt-line';
+import {
+  bankMonthLabel,
+  bankNowStats,
+  bankRecipientPeriod,
+  bankRecipientRole,
+  bankTotalsScope,
+  type BankNowStatFilter
+} from './bank-totals';
 import {
   paymentRowAmount,
   paymentRowFacts,
@@ -89,15 +93,8 @@ import {
 } from './payment-row';
 import { SpecialistPaymentReviewsComponent, type CoveredReviews } from './specialist-payment-reviews.component';
 import { BankAttentionComponent, type BankAttentionActionEvent } from './bank-attention.component';
-import { bankAttentionHeadline, type BankAttentionGuards } from './bank-attention-actions';
+import { bankAttentionHeadline, pluralPayments, type BankAttentionGuards } from './bank-attention-actions';
 import { BankTabsComponent, bankTabFromParam, type BankTab, type BankTabKey } from './bank-tabs.component';
-
-type PaymentMetric = {
-  label: string;
-  value: string | number;
-  icon: string;
-  tone: 'blue' | 'green' | 'yellow' | 'red' | 'gray';
-};
 
 type PaymentStatusFilter = 'all' | 'active' | 'paid' | 'refunded' | 'failed' | 'created' | 'manual';
 
@@ -159,7 +156,7 @@ export function validContractorAuditEffectiveAt(input: string): boolean {
   selector: 'app-tbank-payments',
   imports: [AdminLayoutComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, ManagerManualCardPaymentModalComponent, MobileBottomPagerComponent, SpecialistPaymentReviewsComponent, ManualReceiptCorrectionComponent, BankAttentionComponent, BankTabsComponent],
   templateUrl: './tbank-payments.component.html',
-  styleUrls: ['./tbank-payments.component.scss', './payment-journal.scss']
+  styleUrls: ['./tbank-payments.component.scss', './payment-journal.scss', './bank-totals.scss']
 })
 export class TbankPaymentsComponent implements OnDestroy {
   private static readonly DEFAULT_MANUAL_MONTHLY_LIMIT_RUBLES = 191000;
@@ -356,6 +353,7 @@ export class TbankPaymentsComponent implements OnDestroy {
   readonly loadingRecipientSummary = signal(false);
   private recipientSummaryLoadEpoch = 0;
   private recipientSummaryRead?: Subscription;
+  private totalsOverviewRead?: Subscription;
   private searchReloadTimer: number | null = null;
 
   readonly statusOptions: StatusFilterOption[] = [
@@ -563,32 +561,23 @@ export class TbankPaymentsComponent implements OnDestroy {
     return 'launch-summary staged';
   });
 
-  readonly metrics = computed<PaymentMetric[]>(() => {
-    const summary = this.paymentSummary();
-    const links = this.links();
-    const total = summary?.totalElements ?? links.length;
-    const paid = summary?.paid ?? links.filter((link) => this.isPaid(link.status)).length;
-    const refunded = summary?.refunded ?? links.filter((link) => this.isRefunded(link.status) || link.status === 'CANCELED').length;
-    const rejected = summary?.rejected ?? links.filter((link) =>
-      link.status === 'REJECTED' || link.status === 'FAILED' || link.status === 'NEEDS_RECONCILIATION'
-    ).length;
-    const manualPending = this.manualPendingCount();
-    const confirmed = summary?.confirmed ?? links.filter((link) => link.status === 'CONFIRMED').length;
-    const notificationsSent = summary?.notificationsSent ?? links.filter((link) => link.status === 'CONFIRMED' && Boolean(link.paymentSuccessNotifiedAt)).length;
-    const notificationErrors = summary?.notificationErrors ?? links.filter((link) => link.status === 'CONFIRMED' && !link.paymentSuccessNotifiedAt && Boolean(link.paymentSuccessNotificationError)).length;
-    const refundable = summary?.refundable ?? links.filter((link) => link.refundable).length;
-    return [
-      { label: 'Показано', value: `${links.length}/${total}`, icon: 'filter_list', tone: 'blue' },
-      { label: 'Оплачено', value: paid, icon: 'check_circle', tone: 'green' },
-      { label: 'Ручные ждут', value: manualPending, icon: 'phone_iphone', tone: manualPending ? 'yellow' : 'gray' },
-      { label: 'Уведомления', value: confirmed ? `${notificationsSent}/${confirmed}` : 0, icon: notificationErrors ? 'sms_failed' : 'mark_chat_read', tone: notificationErrors ? 'red' : notificationsSent ? 'green' : 'gray' },
-      { label: 'Можно вернуть', value: refundable, icon: 'undo', tone: 'yellow' },
-      { label: 'Возвращено', value: refunded, icon: 'assignment_return', tone: 'green' },
-      { label: 'Ошибки', value: rejected, icon: 'priority_high', tone: rejected ? 'red' : 'gray' },
-      { label: 'Источник счетов', value: this.tbankClientPaymentEnabled() ? 'Банк' : 'Текст', icon: 'payments', tone: this.tbankClientPaymentEnabled() ? 'green' : 'gray' },
-      { label: 'Режим', value: this.activeRuntimeMode() === 'TEST' ? 'Тестовый' : 'Боевой', icon: this.activeRuntimeMode() === 'TEST' ? 'science' : 'verified', tone: this.activeRuntimeMode() === 'TEST' ? 'yellow' : 'green' }
-    ];
+  /**
+   * «Итоги» count every status: the journal answer read with «Все» for the search, dates and source that are
+   * selected now. A status filter of «Платежи» does not change them; an answer for other filters is not shown.
+   */
+  private readonly totalsSummary = computed(() => {
+    const overview = this.overviewSummary();
+    return overview && overview.key === this.journalOverviewKey() ? overview.summary : null;
   });
+  readonly nowStats = computed(() => bankNowStats(this.totalsSummary()));
+  readonly totalsScope = computed(() =>
+    bankTotalsScope(this.paymentSource(), this.search(), this.dateFrom(), this.dateTo()));
+  /** The figures cover a part of the journal only: a search or dates are set in «Платежи». */
+  readonly totalsNarrowed = computed(() =>
+    Boolean(this.search().trim()) || Boolean(this.dateFrom()) || Boolean(this.dateTo()));
+  readonly totalsLoading = signal(false);
+  readonly recipientMonthLabel = computed(() =>
+    bankMonthLabel(this.recipientMonthlySummary()?.month ?? this.recipientSummaryMonth()));
 
   constructor() {
     this.tabParamRead = this.route?.queryParamMap.subscribe(params => {
@@ -605,6 +594,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.bootstrapRead?.unsubscribe();
     this.journalRead.cancel();
     this.recipientSummaryRead?.unsubscribe();
+    this.totalsOverviewRead?.unsubscribe();
     this.ownerApprovalLookup?.unsubscribe();
     this.tabParamRead?.unsubscribe();
     this.bootstrapLoading.set(false);
@@ -655,6 +645,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     // The card belongs to the journal: it does not follow the user to another section.
     this.closePayment(false);
     this.tab.set(tab);
+    if (tab === 'totals') this.loadTotalsOverview();
     void this.router?.navigate([], {
       relativeTo: this.route ?? undefined,
       queryParams: { tab: tab === 'inbox' ? null : tab },
@@ -917,39 +908,6 @@ export class TbankPaymentsComponent implements OnDestroy {
     this.statusFilter.set(filter);
     this.paymentPage.set(0);
     this.loadPaymentLinks();
-  }
-
-  /**
-   * A chip shows only a count that matches its list: the selected filter's own total, or the overview
-   * counts read with «Все» for the same search, dates and source. Otherwise «·» instead of a guess.
-   */
-  statusTotal(filter: PaymentStatusFilter): number | string {
-    if (filter === this.statusFilter()) {
-      return this.paymentTotalElements();
-    }
-    const overview = this.overviewSummary();
-    if (!overview || overview.key !== this.journalOverviewKey()) {
-      return '·';
-    }
-    const summary = overview.summary;
-    switch (filter) {
-      case 'all':
-        return summary.totalElements;
-      case 'paid':
-        return summary.paid;
-      case 'refunded':
-        return summary.refunded;
-      case 'active':
-        return summary.active ?? '·';
-      case 'created':
-        return summary.created ?? '·';
-      case 'manual':
-        return summary.manual ?? '·';
-      case 'failed':
-        return summary.failed ?? '·';
-      default:
-        return '·';
-    }
   }
 
   private journalOverviewKey(): string {
@@ -2099,16 +2057,27 @@ export class TbankPaymentsComponent implements OnDestroy {
     return '';
   }
 
+  /** A figure of «Итоги» opens its payments in the journal. */
+  openJournalWithStatus(filter: BankNowStatFilter): void {
+    // The section first: a filter set while «Итоги» are open would read their figures once more for nothing.
+    this.openJournalTab();
+    this.setStatusFilter(filter);
+  }
+
+  recipientRole(item: ManualPaymentRecipientMonthlySummaryItem): string {
+    return bankRecipientRole(item);
+  }
+
+  recipientPeriod(item: ManualPaymentRecipientMonthlySummaryItem): string {
+    return bankRecipientPeriod(item.firstConfirmedAt, item.lastConfirmedAt);
+  }
+
+  paymentsCount(count: number | null | undefined): string {
+    return pluralPayments(Number(count ?? 0));
+  }
+
   recipientSummaryRecipientLabel(item: ManualPaymentRecipientMonthlySummaryItem): string {
     return manualPaymentAccountingRecipientLabel(item);
-  }
-
-  recipientSummaryDestinationLabel(item: ManualPaymentRecipientMonthlySummaryItem): string {
-    return manualPaymentAccountingDestinationLabel(item);
-  }
-
-  recipientSummarySourceLabel(item: ManualPaymentRecipientMonthlySummaryItem): string {
-    return manualPaymentAccountingSourceLabel(item);
   }
 
   hasPaymentNotificationInfo(link: AdminPaymentLinkResponse): boolean {
@@ -2303,10 +2272,6 @@ export class TbankPaymentsComponent implements OnDestroy {
 
   trackLink(_index: number, link: AdminPaymentLinkResponse): number {
     return link.id;
-  }
-
-  trackMetric(_index: number, metric: PaymentMetric): string {
-    return metric.label;
   }
 
   trackStatusOption(_index: number, option: StatusFilterOption): string {
@@ -2511,6 +2476,7 @@ export class TbankPaymentsComponent implements OnDestroy {
     }
     const query = this.paymentLinkQuery();
     this.invalidatePaymentLinks();
+    if (this.tab() === 'totals') this.loadTotalsOverview();
     this.journalRead.start(this.paymentsApi.getAdminTbankPaymentLinks(query), {
       next: (links) => {
         this.applyPaymentLinksPage(links);
@@ -2523,6 +2489,35 @@ export class TbankPaymentsComponent implements OnDestroy {
         this.toastService.error('Журнал не обновлен', message);
       }
     });
+  }
+
+  /**
+   * The figures of «Итоги» for every status. While the journal status is «Все» its own answer carries them;
+   * under another status they are read apart for the same search, dates and source (the server returns no
+   * fewer than ten rows; only the summary is used).
+   */
+  private loadTotalsOverview(): void {
+    this.totalsOverviewRead?.unsubscribe();
+    this.totalsOverviewRead = undefined;
+    this.totalsLoading.set(false);
+    if (this.destroyed || this.statusFilter() === 'all') return;
+    const key = this.journalOverviewKey();
+    this.totalsLoading.set(true);
+    this.totalsOverviewRead = this.paymentsApi
+      .getAdminTbankPaymentLinks({ ...this.paymentLinkQuery(), status: 'all', page: 0, size: 10 })
+      .subscribe({
+        next: (page) => {
+          this.totalsLoading.set(false);
+          if (page.summary && key === this.journalOverviewKey()) {
+            this.overviewSummary.set({ key, summary: page.summary });
+          }
+        },
+        error: () => {
+          // Old figures would read as fresh ones: the strip says they are not read.
+          this.totalsLoading.set(false);
+          this.overviewSummary.set(null);
+        }
+      });
   }
 
   private invalidatePaymentLinks(): void {

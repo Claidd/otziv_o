@@ -102,7 +102,7 @@ test('«Банк» opens on «Решить»: one section on screen, decisions w
 
   // The other sections stay in the document but are not on screen.
   await expect(page.locator('.payments-panel')).toBeHidden();
-  await expect(page.locator('.metric-grid')).toBeHidden();
+  await expect(page.locator('.totals-stats')).toBeHidden();
   await expect(page.locator('.tbank-side')).toBeHidden();
   await expect(page.locator('app-specialist-payment-reviews .specialist-reviews')).toHaveCount(0);
 
@@ -290,7 +290,7 @@ test('a card opens the same windows as the journal and the section survives a re
   await expect(page.locator('.tbank-side')).toBeVisible();
 
   await page.getByRole('tab', { name: 'Итоги' }).click();
-  await expect(page.locator('.metric-grid')).toBeVisible();
+  await expect(page.locator('.totals-stats')).toBeVisible();
   await page.getByRole('tab', { name: /Решить/ }).click();
   await expect(page).not.toHaveURL(/tab=/);
   await expect(page.locator('.attention-item')).toHaveCount(3);
@@ -306,17 +306,115 @@ test('an open check that «Решить» could not list stays on the page', asy
   await expect(fallback.getByRole('button', { name: 'Деньги поступили', exact: true })).toHaveCount(2);
 });
 
-test('on a phone the monthly summary cards fit the screen', async ({ page, fixture }) => {
+test('«Итоги»: figures of the journal open their payments, the month reads by recipient with a total', async ({ page, fixture }, info) => {
+  const item = (patch) => ({ ...responses.ManualPaymentRecipientMonthlySummaryItemOutput, accountingRecipientLabel: null,
+    attributionKnown: true, manualPaymentTaskTargetKind: null, ...patch });
   fixture.api.set('GET /api/admin/payments/manual-recipients/monthly-summary', (route) => route.fulfill({ json: {
-    ...responses.ManualPaymentRecipientMonthlySummaryResponseOutput, month: '2026-11', totalRecipients: 1, totalPayments: 45,
-    totalAmountKopecks: 5315000, items: [{ ...responses.ManualPaymentRecipientMonthlySummaryItemOutput,
-      manualRecipientName: 'Фикстура с длинным именем получателя', paymentCount: 45, amountKopecks: 5315000 }] } }));
-  await page.setViewportSize({ width: 390, height: 844 });
+    ...responses.ManualPaymentRecipientMonthlySummaryResponseOutput, month: '2026-11', totalRecipients: 3, totalPayments: 58,
+    totalAmountKopecks: 7215000, items: [
+      item({ accountingRecipientKey: 'OWNER', manualRecipientName: 'Фикстура Владелец', accountingDestinationKind: 'OWNER',
+        accountingRecipientType: 'OWNER', paymentCount: 45, amountKopecks: 5315000, firstConfirmedAt: '2026-11-03T10:00:00',
+        lastConfirmedAt: '2026-11-28T18:30:00' }),
+      item({ accountingRecipientKey: 'PROFILE:7', manualRecipientName: 'Фикстура с очень длинным именем получателя перевода',
+        accountingDestinationKind: 'CONTRACTOR_PROFILE', accountingRecipientType: 'SPECIALIST', paymentCount: 12,
+        amountKopecks: 1800000, firstConfirmedAt: '2026-11-05T10:00:00', lastConfirmedAt: '2026-11-05T19:00:00' }),
+      item({ accountingRecipientKey: 'UNKNOWN', manualRecipientName: 'Получатель не определён', attributionKnown: false,
+        accountingDestinationKind: 'UNKNOWN', accountingRecipientType: null, paymentCount: 1, amountKopecks: 100000,
+        firstConfirmedAt: null, lastConfirmedAt: null })
+    ] } }));
+  fixture.api.set(`GET ${journalPath}`, (route) => route.fulfill({ json: { ...journal([contractorRow, bankRow]),
+    summary: { ...responses.AdminPaymentLinkSummaryResponseOutput, totalElements: 2, paid: 12, active: 7, manualPending: 3,
+      rejected: 1, refunded: 2, confirmed: 10, notificationsSent: 9, notificationErrors: 1 } } }));
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin/bank-payments?tab=totals');
 
-  const card = page.locator('.recipient-summary-table tbody tr').first();
-  await expect(card).toBeVisible();
-  const box = await card.boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width, 'the card must end inside a 390px screen').toBeLessThanOrEqual(390);
+  const panel = page.locator('#bank-panel-totals');
+  const stats = panel.locator('.totals-stats .totals-stat');
+  await expect(stats).toHaveCount(5);
+  await expect(stats.locator('strong')).toHaveText(['12', '7', '1', '2', '9 из 10']);
+  await expect(stats.locator('span')).toHaveText(['Оплачено', 'Ждут оплаты', 'Ошибки', 'Возвраты и отмены', 'Клиенту сообщено об оплате']);
+  await expect(stats.nth(1).locator('small')).toHaveText('переводом на карту: 3');
+  await expect(stats.nth(4).locator('small')).toHaveText('не дошло: 1');
+
+  await expect(panel.getByRole('heading', { name: 'Переводы на карту за ноябрь 2026' })).toBeVisible();
+  const recipients = panel.locator('.totals-recipient');
+  await expect(recipients).toHaveCount(3);
+  await expect(recipients.nth(0)).toContainText('Фикстура Владелец');
+  await expect(recipients.nth(0).locator('small')).toHaveText('владелец · с 03.11 по 28.11');
+  await expect(recipients.nth(0).locator('.totals-recipient-count')).toHaveText('45 оплат');
+  await expect(recipients.nth(0).locator('.totals-recipient-sum')).toContainText('53 150');
+  await expect(recipients.nth(1).locator('small')).toHaveText('специалист · 05.11');
+  await expect(recipients.nth(2).locator('small')).toHaveText('получатель не записан');
+  await expect(panel.locator('.totals-total')).toContainText('58 оплат');
+  await expect(panel.locator('.totals-total')).toContainText('72 150');
+  await expect(panel.locator('.totals-heading p').nth(1)).toContainText('72 150 руб. Суммы до возвратов.');
+  await expect(panel).not.toContainText('PROFILE');
+  await expect(panel.locator('table')).toHaveCount(0);
+
+  // Nothing leaves its box, the figures do not overlap, and the sums stand in one column.
+  const spills = () => panel.evaluate((root) => {
+    const inside = (element, container) => {
+      const box = element.getBoundingClientRect();
+      const frame = container.getBoundingClientRect();
+      return box.left >= frame.left - 1 && box.right <= frame.right + 1 && box.width > 0;
+    };
+    const found = [];
+    for (const block of root.querySelectorAll('.totals-block')) {
+      if (block.scrollWidth > block.clientWidth + 1) found.push('a block scrolls sideways');
+      for (const part of block.querySelectorAll('.totals-head > *, .totals-stat, .totals-stat > *, .totals-recipient > *, .totals-total > *')) {
+        if (!inside(part, block)) found.push(`part ${part.className || part.tagName}: ${part.textContent.trim().slice(0, 24)}`);
+      }
+    }
+    const boxes = Array.from(root.querySelectorAll('.totals-stat, .totals-head > *')).map((element) => element.getBoundingClientRect());
+    boxes.forEach((box, index) => boxes.slice(index + 1).forEach((other) => {
+      const overlap = box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1;
+      if (overlap) found.push('parts overlap');
+    }));
+    // A control must hold what it shows: the month picker once ran under the button beside it.
+    for (const control of root.querySelectorAll('.totals-month, .totals-stat, .totals-head .totals-button')) {
+      if (control.scrollWidth > control.clientWidth + 1) found.push(`a control spills: ${control.className}`);
+    }
+    // The figures of a strip start at one distance from the edge of their tiles.
+    const insets = Array.from(root.querySelectorAll('.totals-stat')).map((tile) =>
+      Math.round(tile.querySelector('strong').getBoundingClientRect().left - tile.getBoundingClientRect().left));
+    if (new Set(insets).size > 1) found.push(`figures start at ${insets.join(', ')}`);
+    const rights = Array.from(root.querySelectorAll('.totals-recipient-sum')).map((element) => Math.round(element.getBoundingClientRect().right));
+    if (new Set(rights).size > 1) found.push(`sums end at ${rights.join(', ')}`);
+    return found;
+  });
+  expect(await spills(), 'the totals must stay inside their boxes').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-totals-desktop.png'), fullPage: true });
+
+  // A figure is a way into the journal: «Ждут оплаты» opens the payments that wait.
+  const statuses = [];
+  page.on('request', (request) => { if (request.url().includes(journalPath)) statuses.push(new URL(request.url()).searchParams.get('status')); });
+  await stats.nth(1).click();
+  await expect(page).toHaveURL(/[?&]tab=payments/);
+  await expect(page.locator('.payments-panel')).toBeVisible();
+  await expect(page.getByLabel('Статус платежей', { exact: true }).locator('option:checked')).toHaveText('Активные');
+  await expect.poll(() => statuses.at(-1)).toBe('active');
+
+  // The status filter of the journal does not narrow the figures; a search does, and the head says so.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('tab', { name: 'Итоги' }).click();
+  await expect(stats.locator('strong')).toHaveText(['12', '7', '1', '2', '9 из 10']);
+  await expect(panel.getByRole('button', { name: 'Без фильтров' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Платежи' }).click();
+  await page.getByLabel('Поиск платежей', { exact: true }).fill('26710');
+  await page.getByRole('tab', { name: 'Итоги' }).click();
+  await expect(panel.locator('.totals-heading p').first()).toContainText('Текущие платежи · поиск «26710»');
+  await expect(stats).toHaveCount(5);
+  await expect(panel.getByRole('button', { name: 'Без фильтров' })).toBeVisible();
+  await expect(recipients.first()).toBeVisible();
+  const row = await recipients.nth(1).boundingBox();
+  expect(row.x).toBeGreaterThanOrEqual(0);
+  expect(row.x + row.width, 'a recipient row must end inside a 390px screen').toBeLessThanOrEqual(390);
+  expect(await spills(), 'the phone totals must stay inside their boxes').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the phone page must not scroll sideways').toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath('bank-totals-phone.png'), fullPage: true });
+
+  await panel.getByRole('button', { name: 'Без фильтров' }).click();
+  await expect(panel.getByRole('button', { name: 'Без фильтров' })).toHaveCount(0);
+  await expect(panel.locator('.totals-heading p').first()).toHaveText('Текущие платежи. Нажмите на число, чтобы открыть эти платежи.');
+  await expect.poll(() => statuses.at(-1)).toBe('all');
 });

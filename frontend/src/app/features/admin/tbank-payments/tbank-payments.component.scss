@@ -317,8 +317,7 @@ input[type='search']::placeholder {
 .copy-line,
 .mode-pill,
 .status-pill,
-.row-actions,
-.metric-card {
+.row-actions {
   display: flex;
   align-items: center;
 }
@@ -365,141 +364,6 @@ input[type='search']::placeholder {
   border-color: var(--otziv-action-border);
   color: var(--otziv-action);
   background: var(--otziv-field-background);
-}
-
-.compact-section {
-  margin-top: 0.85rem;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
-  gap: 0.8rem;
-}
-
-.metric-card {
-  min-width: 0;
-  min-height: 5.45rem;
-  gap: 0.78rem;
-  border: 1px solid rgba(103, 116, 131, 0.14);
-  border-left: 4px solid var(--otziv-primary);
-  border-radius: var(--otziv-small-radius);
-  padding: 0.9rem;
-  background: var(--otziv-white);
-  box-shadow: var(--otziv-shadow);
-}
-
-.metric-card > .material-icons-sharp {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: 2.45rem;
-  height: 2.45rem;
-  place-items: center;
-  border-radius: var(--otziv-small-radius);
-  color: var(--otziv-primary);
-  background: rgba(108, 155, 207, 0.13);
-  font-size: 1.28rem;
-}
-
-.metric-card > div {
-  min-width: 0;
-}
-
-.metric-card h3 {
-  color: var(--otziv-info);
-  font-size: 0.78rem;
-}
-
-.metric-card strong {
-  display: block;
-  margin-top: 0.25rem;
-  overflow-wrap: anywhere;
-  color: var(--otziv-dark);
-  font-size: 1.1rem;
-  line-height: 1.05;
-}
-
-.metric-card.green {
-  border-left-color: var(--otziv-success);
-}
-
-.metric-card.green > .material-icons-sharp {
-  color: var(--otziv-success);
-  background: rgba(27, 156, 133, 0.13);
-}
-
-.metric-card.yellow {
-  border-left-color: #d6a000;
-}
-
-.metric-card.yellow > .material-icons-sharp {
-  color: var(--bank-amber-text);
-  background: rgba(255, 198, 0, 0.16);
-}
-
-.metric-card.red {
-  border-left-color: var(--otziv-danger);
-}
-
-.metric-card.red > .material-icons-sharp {
-  color: var(--otziv-danger);
-  background: rgba(255, 0, 96, 0.12);
-}
-
-.metric-card.gray {
-  border-left-color: var(--otziv-info);
-}
-
-.metric-card.gray > .material-icons-sharp {
-  color: var(--otziv-info);
-  background: rgba(125, 141, 161, 0.12);
-}
-
-.recipient-summary-section {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.recipient-summary-title {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-}
-
-.month-field {
-  display: grid;
-  min-width: 9.8rem;
-  gap: 0.22rem;
-}
-
-.month-field span {
-  color: var(--otziv-info);
-  font-size: 0.68rem;
-  font-weight: 850;
-}
-
-.month-field input {
-  min-height: 2.25rem;
-  border: 1px solid rgba(103, 116, 131, 0.2);
-  border-radius: var(--otziv-small-radius);
-  padding: 0.45rem 0.6rem;
-  font-weight: 850;
-}
-
-.recipient-summary-table {
-  overflow-x: auto;
-}
-
-.recipient-summary-table table {
-  min-width: 48rem;
-}
-
-.recipient-summary-table td strong,
-.recipient-summary-table td span,
-.recipient-summary-table td small {
-  overflow-wrap: anywhere;
 }
 
 .payments-panel {
@@ -1875,7 +1739,7 @@ button:disabled,
     display: none;
   }
 
-  :is(.analytics-toolbar, .analytics-section, .toolbar-menu, .toolbar-actions, .toolbar-selects, .quick-links, .recipient-summary-table, .table-scroll, .tbank-side, .side-card) {
+  :is(.analytics-toolbar, .analytics-section, .toolbar-menu, .toolbar-actions, .toolbar-selects, .quick-links, .table-scroll, .tbank-side, .side-card) {
     min-width: 0;
     max-width: 100%;
   }
@@ -1962,8 +1826,7 @@ button:disabled,
 
   .toolbar-selects::-webkit-scrollbar,
   .status-control::-webkit-scrollbar,
-  .source-control::-webkit-scrollbar,
-  .metric-grid::-webkit-scrollbar {
+  .source-control::-webkit-scrollbar {
     display: none;
   }
 
@@ -2125,50 +1988,6 @@ button:disabled,
     --tbank-tile-accent: var(--otziv-info);
   }
 
-  .metric-grid {
-    display: flex;
-    gap: 0.48rem;
-    margin-inline: -0.1rem;
-    overflow-x: auto;
-    padding: 0.1rem 0.1rem 0.35rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .metric-card {
-    --tbank-metric-accent: var(--otziv-primary);
-    flex: 0 0 min(11.5rem, 72vw);
-    min-height: 4.35rem;
-    border: 1px solid color-mix(in srgb, var(--tbank-metric-accent) 30%, transparent);
-    border-radius: 0.88rem;
-    padding: 0.65rem;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--tbank-metric-accent) 8%, var(--otziv-white)), var(--otziv-white));
-    box-shadow: 0 0.5rem 1.2rem rgba(31, 44, 71, 0.055);
-    scroll-snap-align: start;
-  }
-
-  .metric-card > .material-icons-sharp {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1rem;
-  }
-
-  .metric-card.green {
-    --tbank-metric-accent: var(--otziv-success);
-  }
-
-  .metric-card.yellow {
-    --tbank-metric-accent: #b88a19;
-  }
-
-  .metric-card.red {
-    --tbank-metric-accent: var(--otziv-danger);
-  }
-
-  .metric-card.gray {
-    --tbank-metric-accent: var(--otziv-info);
-  }
-
   :host ::ng-deep app-admin-layout .admin-layout.right-panel-custom .admin-right {
     grid-column: 1 / -1;
     width: 100%;
@@ -2188,22 +2007,10 @@ button:disabled,
     padding: 0.95rem;
   }
 
-  .recipient-summary-title {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .recipient-summary-title .month-field,
-  .recipient-summary-title > button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
   .mode-pill {
     margin-left: 0;
   }
 
-  .recipient-summary-table,
   .table-scroll {
     overflow: visible;
     padding: 0.45rem;
@@ -2357,7 +2164,6 @@ button:disabled,
     overflow-wrap: anywhere;
     line-height: 1.15;
   }
-
 }
 
 @media (max-width: 420px) {
@@ -2367,7 +2173,6 @@ button:disabled,
     gap: 0.15rem;
     padding: 0 0.28rem;
   }
-
 }
 
 .contractor-audit-backdrop {
@@ -2603,13 +2408,6 @@ button:disabled,
   .contractor-audit-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-}
-
-// On a phone the summary rows are cards; the desktop table width must not stretch them past the screen.
-@media (max-width: 860px) {
-  .recipient-summary-table table {
-    min-width: 0;
   }
 }
 
