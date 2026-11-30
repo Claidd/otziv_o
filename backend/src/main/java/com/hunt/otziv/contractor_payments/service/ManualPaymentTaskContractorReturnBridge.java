@@ -211,6 +211,15 @@ public class ManualPaymentTaskContractorReturnBridge {
         return bindArchived(row, allocation);
     }
 
+    /**
+     * True when the order archive has moved this payment link out of the live tables. Locks the immutable archive
+     * row, which takes the place of the live source lock for the daily recheck of an actual-payment allocation.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockArchivedPaymentLinkSource(Long paymentLinkId) {
+        return archivedSourceRepository.lockPaymentLink(paymentLinkId);
+    }
+
     private Binding lockArchivedActualPaymentBinding(
             ContractorActualPaymentAttribution snapshot,
             ContractorPaymentAllocation allocation

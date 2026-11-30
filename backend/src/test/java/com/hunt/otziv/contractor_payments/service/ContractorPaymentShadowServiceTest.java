@@ -1373,6 +1373,79 @@ class ContractorPaymentShadowServiceTest {
         verify(taskReturnBridge).recordAuthoritativePaymentLinkReturn(link);
     }
 
+    /**
+     * The nightly order archive moves a paid order and its links out of the live tables but keeps the receipt's
+     * attribution and its ACTUAL_PAYMENT allocation. The daily recheck used to throw «Источник фактического
+     * назначения больше не существует» for such a row every hour, forever (found 01.12.2026).
+     */
+    @Test
+    void actualPaymentOfAnArchivedOrderIsOnlyStampedByTheDailyRecheck() {
+        ContractorPaymentAllocation actual = archivedOrderActualPayment(62_001L, 62_002L, 62_003L, 62_004L);
+        when(taskReturnBridge.lockArchivedPaymentLinkSource(62_003L)).thenReturn(true);
+
+        ContractorPaymentAllocation reconciled = service.reconcileAllocationId(actual.getId());
+
+        assertEquals(actual, reconciled);
+        assertEquals(LocalDateTime.of(2026, 8, 7, 12, 0), actual.getLastReconciledAt());
+        assertEquals(ContractorAllocationStatus.CONFIRMED, actual.getStatus());
+        assertEquals(75_000L, actual.getConfirmedKopecks());
+        verify(taskReturnBridge, never()).recordAuthoritativePaymentLinkReturn(any());
+    }
+
+    /** Only an archived source is final: a link that is neither live nor archived still needs reconciliation. */
+    @Test
+    void actualPaymentWhoseSourceIsNeitherLiveNorArchivedStillNeedsReconciliation() {
+        ContractorPaymentAllocation actual = archivedOrderActualPayment(62_011L, 62_012L, 62_013L, 62_014L);
+        when(taskReturnBridge.lockArchivedPaymentLinkSource(62_013L)).thenReturn(false);
+
+        ContractorReconciliationRequiredException failure = assertThrows(
+                ContractorReconciliationRequiredException.class,
+                () -> service.reconcileAllocationId(actual.getId())
+        );
+
+        assertEquals("Источник фактического назначения больше не существует", failure.getMessage());
+        assertNull(actual.getLastReconciledAt());
+    }
+
+    /** A live link whose order lock failed (for example it moved to another order) is never treated as archived. */
+    @Test
+    void actualPaymentWhoseLinkIsStillLiveIsNotTreatedAsArchived() {
+        ContractorPaymentAllocation actual = archivedOrderActualPayment(62_021L, 62_022L, 62_023L, 62_024L);
+        PaymentLink live = new PaymentLink();
+        live.setId(62_023L);
+        when(paymentLinkRepository.findById(62_023L)).thenReturn(Optional.of(live));
+
+        assertThrows(ContractorReconciliationRequiredException.class,
+                () -> service.reconcileAllocationId(actual.getId()));
+        verify(taskReturnBridge, never()).lockArchivedPaymentLinkSource(any());
+        assertNull(actual.getLastReconciledAt());
+    }
+
+    /** An ACTUAL_PAYMENT allocation whose order and source link are gone from the live tables. */
+    private ContractorPaymentAllocation archivedOrderActualPayment(
+            Long allocationId, Long attributionId, Long linkId, Long orderId
+    ) {
+        ContractorPaymentAllocation actual = new ContractorPaymentAllocation();
+        actual.setId(allocationId);
+        actual.setMode(ContractorAllocationMode.LIVE);
+        actual.setSourceType(ContractorAllocationSourceType.ACTUAL_PAYMENT);
+        actual.setSourceId(attributionId);
+        actual.setOrderId(orderId);
+        actual.setAttemptNo(1);
+        actual.setRecipientType(ContractorRecipientType.OWNER);
+        actual.setAmountKopecks(75_000L);
+        actual.setConfirmedKopecks(75_000L);
+        actual.setStatus(ContractorAllocationStatus.CONFIRMED);
+        ContractorActualPaymentAttribution row = mock(ContractorActualPaymentAttribution.class);
+        when(row.getId()).thenReturn(attributionId);
+        when(row.getSourceKind()).thenReturn(ContractorActualPaymentSourceKind.PAYMENT_LINK);
+        when(row.getSourceId()).thenReturn(linkId);
+        when(row.getOrderId()).thenReturn(orderId);
+        when(actualPaymentAttributionRepository.findById(attributionId)).thenReturn(Optional.of(row));
+        registerReconciliation(actual);
+        return actual;
+    }
+
     @Test
     void commonInvoicePaidDecreaseSynchronizesManualTaskReturn() {
         when(appSettingService.getBoolean(AppSettingService.CONTRACTOR_PAYMENTS_SHADOW_ENABLED, true))

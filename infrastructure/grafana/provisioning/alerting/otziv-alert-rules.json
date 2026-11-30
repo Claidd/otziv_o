@@ -897,6 +897,158 @@
     },
     {
       "orgId": 1,
+      "name": "archive",
+      "folder": "Otziv",
+      "interval": "5m",
+      "rules": [
+        {
+          "uid": "otziv-order-archive-stale",
+          "title": "OtzivOrderArchiveStale",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "(time() - otziv_archive_orders_last_completed_epoch) and on(job, instance) (min_over_time(otziv_archive_orders_schedule_live[36h]) == 1)",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": ""
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        129600
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "15m",
+          "annotations": {
+            "summary": "Ночной архив заказов не выполнялся больше 36 часов",
+            "description": "Ночной запуск включён больше полутора суток, но успешного архива за это время нет. Причина сбоя записана в журнале архива (строка FAILED на странице «Архив заказов») и в журнале приложения. Заказы, которые ждут решения по оплатам, архив пропускает сам, поэтому остановка означает сбой всего запуска."
+          },
+          "labels": {
+            "severity": "warning"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "otziv-order-archive-failed",
+          "title": "OtzivOrderArchiveFailed",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "(otziv_archive_orders_last_failed_epoch - otziv_archive_orders_last_completed_epoch) and on(job, instance) (otziv_archive_orders_schedule_live == 1) and on(job, instance) ((time() - otziv_archive_orders_last_failed_epoch) < 86400)",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": ""
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "3h",
+          "annotations": {
+            "summary": "Ночной архив заказов завершился сбоем",
+            "description": "Последний запуск архива заказов за сутки упал, и за три часа после этого успешного запуска не было. Причина записана в журнале архива (строка FAILED на странице «Архив заказов»). Повторные попытки идут в окне до трёх часов после 04:15; если причину не устранить, архив будет останавливаться каждую ночь."
+          },
+          "labels": {
+            "severity": "warning"
+          },
+          "isPaused": false
+        }
+      ]
+    },
+    {
+      "orgId": 1,
       "name": "logs",
       "folder": "Otziv",
       "interval": "1m",

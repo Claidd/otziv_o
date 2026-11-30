@@ -101,6 +101,12 @@ public class PaymentLinkArchiveRepository {
      * delayed cancel observation, or retryable client notification is pending.
      * The manual receipt mark (receipt_status) holds nothing since 30.11.2026: it was
      * never kept, and it had kept every card transfer and its order out of the archive.
+     * A frozen actual-recipient intent holds the row until its final attribution exists.
+     * The ledger keys that attribution by the original link and the evidence row
+     * (ContractorActualPaymentAttributionService.recordPaymentLinkFinalAttribution); a
+     * lookup by the evidence row's own id never matched and held every attributed card
+     * transfer forever (found 01.12.2026, it would have stopped the nightly archive again).
+     * OrderArchiveDryRunRepository mirrors this predicate for its candidate selection.
      */
     private static final String ARCHIVE_STATE_BLOCKER_SQL = """
             (
@@ -166,7 +172,14 @@ public class PaymentLinkArchiveRepository {
                         SELECT 1
                         FROM contractor_actual_payment_attributions actual_attribution
                         WHERE actual_attribution.source_kind = 'PAYMENT_LINK'
-                          AND actual_attribution.source_id = pl.id
+                          AND (
+                                actual_attribution.source_id = pl.id
+                             OR (
+                                    pl.contractor_evidence_original_link_id IS NOT NULL
+                                    AND actual_attribution.source_id = pl.contractor_evidence_original_link_id
+                                    AND actual_attribution.evidence_id = pl.id
+                                )
+                          )
                     )
                 )
                 OR (
@@ -667,6 +680,19 @@ public class PaymentLinkArchiveRepository {
                 """.formatted(PREPARED_ORDER_ARCHIVE_FINAL_BLOCKER_SQL);
         Long present = jdbc.queryForObject(sql, Map.of(), Long.class);
         return present != null && present > 0;
+    }
+
+    /** The links behind {@link #hasPreparedOrderArchiveBlocker()}, named in the failure of the archive run. */
+    public List<Long> findPreparedOrderArchiveBlockerIds(int limit) {
+        String sql = """
+                SELECT pl.id
+                FROM payment_links pl
+                JOIN archive_candidate_orders co ON co.order_id = pl.order_id
+                WHERE %s
+                ORDER BY pl.id
+                LIMIT :limit
+                """.formatted(PREPARED_ORDER_ARCHIVE_FINAL_BLOCKER_SQL);
+        return jdbc.queryForList(sql, Map.of("limit", Math.max(1, limit)), Long.class);
     }
 
     public int countArchivedIds(Collection<Long> ids) {

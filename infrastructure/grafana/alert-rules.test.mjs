@@ -164,6 +164,33 @@ test('rule expressions fire on synthetic failures and stay quiet otherwise (pinn
     { interval: '1m', input_series: [s('otziv_backup_restore_drill_age_days{job="app",instance="app:8080"}', '75x20 76x20')],
       alert_rule_test: [alert('OtzivRestoreDrillDue', '15m'),
         alert('OtzivRestoreDrillDue', '35m', [{ job: 'app', instance: 'app:8080' }])] },
+    // The nightly order archive stopped silently twice (08.10-04.11 and 23.11-30.11.2026). Completed at 1h: older than
+    // 36 h for 15 minutes from 37h15m. An instance whose nightly run is switched off never alerts, even with no run.
+    { interval: '5m', input_series: [
+        s('otziv_archive_orders_last_completed_epoch{job="app",instance="app:8080"}', '3600x500'),
+        s('otziv_archive_orders_schedule_live{job="app",instance="app:8080"}', '1x500'),
+        s('otziv_archive_orders_last_completed_epoch{job="app",instance="stand:8080"}', '0x500'),
+        s('otziv_archive_orders_schedule_live{job="app",instance="stand:8080"}', '0x500')],
+      alert_rule_test: [alert('OtzivOrderArchiveStale', '37h'),
+        alert('OtzivOrderArchiveStale', '37h20m', [{ job: 'app', instance: 'app:8080' }])] },
+    // A failure that two retries within three hours do not repair alerts; one that a retry repairs stays quiet.
+    { interval: '1m', input_series: [
+        s('otziv_archive_orders_last_completed_epoch{job="app",instance="app:8080"}', '3600x300'),
+        s('otziv_archive_orders_last_failed_epoch{job="app",instance="app:8080"}', '0x60 7200x240'),
+        s('otziv_archive_orders_schedule_live{job="app",instance="app:8080"}', '1x300'),
+        s('otziv_archive_orders_last_completed_epoch{job="app",instance="retry:8080"}', '3600x60 10800x240'),
+        s('otziv_archive_orders_last_failed_epoch{job="app",instance="retry:8080"}', '0x30 7200x270'),
+        s('otziv_archive_orders_schedule_live{job="app",instance="retry:8080"}', '1x300')],
+      alert_rule_test: [alert('OtzivOrderArchiveFailed', '235m'),
+        alert('OtzivOrderArchiveFailed', '245m', [{ job: 'app', instance: 'app:8080' }])] },
+    // The nightly run switched back on after a pause (at 33h20m) with an old success and an older-than-a-day failure:
+    // neither rule fires until the run has had its 36 hours, and an old failure never fires again.
+    { interval: '5m', input_series: [
+        s('otziv_archive_orders_last_completed_epoch{job="app",instance="app:8080"}', '3600x600'),
+        s('otziv_archive_orders_last_failed_epoch{job="app",instance="app:8080"}', '7200x600'),
+        s('otziv_archive_orders_schedule_live{job="app",instance="app:8080"}', '0x400 1x200')],
+      alert_rule_test: [alert('OtzivOrderArchiveStale', '34h'), alert('OtzivOrderArchiveStale', '40h'),
+        alert('OtzivOrderArchiveFailed', '40h')] },
     // A steady 3 errors per 15 minutes for a day, then 20 every 5 minutes.
     { interval: '5m', input_series: [s('logback_events_total{level="error",job="app",instance="app:8080"}', '0+1x300 320+20x5')],
       alert_rule_test: [alert('OtzivErrorLogBurst', '1500m'), alert('OtzivErrorLogBurst', '1515m', [{}])] },

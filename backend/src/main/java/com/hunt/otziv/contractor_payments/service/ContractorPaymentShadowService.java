@@ -1064,6 +1064,14 @@ public class ContractorPaymentShadowService {
             }
             PaymentSourcePrelude sourcePrelude = lockPaymentSourceOrderFirst(row.getSourceId(), row.getOrderId());
             if (sourcePrelude == null || sourcePrelude.link() == null) {
+                // The nightly order archive moves a paid order and its links out of the live tables but keeps the
+                // receipt's attribution and allocation; the receipt is final, so the daily recheck only stamps the
+                // row. Without this it failed every hour from then on (found 01.12.2026). A link that is neither
+                // live nor archived, or one that moved to another order, still needs reconciliation.
+                if (paymentLinkRepository.findById(row.getSourceId()).isEmpty()
+                        && taskReturnBridge.lockArchivedPaymentLinkSource(row.getSourceId())) {
+                    return markActualPaymentReconciled(snapshot, now);
+                }
                 throw new ContractorReconciliationRequiredException(
                         "Источник фактического назначения больше не существует"
                 );

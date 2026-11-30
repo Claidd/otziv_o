@@ -30,6 +30,8 @@ class OrderArchiveDryRunScheduledJobTest {
 
         verify(archiveService).claimScheduledArchiveRun("2026-05-11 04:15 Asia/Irkutsk");
         verify(archiveService).runScheduledConfiguredArchive();
+        // A completed run ends its retries, so a deploy right after it does not repeat it.
+        verify(archiveService).recordScheduledArchiveSuccess("2026-05-11 04:15 Asia/Irkutsk");
     }
 
     @Test
@@ -42,6 +44,52 @@ class OrderArchiveDryRunScheduledJobTest {
 
         verify(archiveService).claimScheduledArchiveRun("2026-05-11 04:15 Asia/Irkutsk");
         verify(archiveService, never()).runScheduledConfiguredArchive();
+    }
+
+    @Test
+    void repeatsAFailedRunWhenTheServiceAllowsARetry() {
+        OrderArchiveDryRunScheduledJob job = jobAt("2026-05-10T21:20:00Z");
+        Instant processStartedAt = Instant.parse("2026-05-10T20:40:00Z");
+        job.setProcessStartedAt(processStartedAt);
+        when(archiveService.settings()).thenReturn(settings("04:15"));
+        when(archiveService.claimScheduledArchiveRun("2026-05-11 04:15 Asia/Irkutsk")).thenReturn(false);
+        when(archiveService.claimScheduledArchiveRetry("2026-05-11 04:15 Asia/Irkutsk", processStartedAt)).thenReturn(true);
+        when(archiveService.runScheduledConfiguredArchive()).thenReturn("ok");
+
+        job.runScheduledDryRun();
+
+        verify(archiveService).runScheduledConfiguredArchive();
+    }
+
+    @Test
+    void aFailedRunIsRecordedForTheJournalAndTheRetry() {
+        OrderArchiveDryRunScheduledJob job = jobAt("2026-05-10T20:16:00Z");
+        when(archiveService.settings()).thenReturn(settings("04:15"));
+        when(archiveService.claimScheduledArchiveRun("2026-05-11 04:15 Asia/Irkutsk")).thenReturn(true);
+        IllegalStateException failure = new IllegalStateException("Order archive blocked: payment links [7410]");
+        when(archiveService.runScheduledConfiguredArchive()).thenThrow(failure);
+
+        job.runScheduledDryRun();
+
+        verify(archiveService).recordScheduledArchiveFailure(
+                "2026-05-11 04:15 Asia/Irkutsk", Instant.parse("2026-05-10T20:16:00Z"), failure);
+    }
+
+    @Test
+    void aFailureToRecordTheFailureDoesNotEscapeTheScheduler() {
+        OrderArchiveDryRunScheduledJob job = jobAt("2026-05-10T20:16:00Z");
+        when(archiveService.settings()).thenReturn(settings("04:15"));
+        when(archiveService.claimScheduledArchiveRun("2026-05-11 04:15 Asia/Irkutsk")).thenReturn(true);
+        IllegalStateException failure = new IllegalStateException("boom");
+        when(archiveService.runScheduledConfiguredArchive()).thenThrow(failure);
+        org.mockito.Mockito.doThrow(new IllegalStateException("database down"))
+                .when(archiveService).recordScheduledArchiveFailure(
+                        "2026-05-11 04:15 Asia/Irkutsk", Instant.parse("2026-05-10T20:16:00Z"), failure);
+
+        job.runScheduledDryRun();
+
+        verify(archiveService).recordScheduledArchiveFailure(
+                "2026-05-11 04:15 Asia/Irkutsk", Instant.parse("2026-05-10T20:16:00Z"), failure);
     }
 
     @Test

@@ -30,11 +30,14 @@ public class OrderArchiveDryRunRepository {
             "archive_batch_id"
     );
 
-    // Mirrors PaymentLinkArchiveRepository.ARCHIVE_STATE_BLOCKER_SQL. The manual receipt mark (receipt_status)
-    // is not a fence since 30.11.2026: it was never kept and had kept every order paid by card transfer live.
-    private static final String PAYMENT_LINK_ARCHIVE_BLOCKER_SQL = """
+    // An exact copy of PaymentLinkArchiveRepository.ARCHIVE_STATE_BLOCKER_SQL (OrderArchiveSelectionMirrorTest
+    // compares the two texts). PaymentLinkArchiveService enforces that predicate after the order copy, so a clause
+    // missing here rolled the whole nightly batch back instead of keeping one order live. The manual receipt mark
+    // (receipt_status) is not a fence since 30.11.2026: it was never kept and had kept every card transfer live.
+    private static final String PAYMENT_LINK_STATE_BLOCKER_SQL = """
             (
                 pl.status = 'NEEDS_RECONCILIATION'
+                OR pl.paper_bank_document_id IS NOT NULL
                 OR COALESCE(pl.status, '') NOT IN (
                     'CREATED',
                     'TEST_CONFIRMED',
@@ -90,15 +93,25 @@ public class OrderArchiveDryRunRepository {
                 )
                 OR LOWER(TRIM(COALESCE(pl.last_error, ''))) LIKE 'manual_card_payment_pending:%'
                 OR (
+                    pl.manual_actual_recipient_frozen_at IS NOT NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM contractor_actual_payment_attributions actual_attribution
+                        WHERE actual_attribution.source_kind = 'PAYMENT_LINK'
+                          AND (
+                                actual_attribution.source_id = pl.id
+                             OR (
+                                    pl.contractor_evidence_original_link_id IS NOT NULL
+                                    AND actual_attribution.source_id = pl.contractor_evidence_original_link_id
+                                    AND actual_attribution.evidence_id = pl.id
+                                )
+                          )
+                    )
+                )
+                OR (
                     pl.status = 'CONFIRMED'
                     AND pl.payment_success_notified_at IS NULL
                     AND COALESCE(pl.payment_success_notification_retry_eligible, 0) = 1
-                )
-                OR EXISTS (
-                    SELECT 1
-                    FROM payment_success_notification_retry_claims notification_claim
-                    WHERE notification_claim.payment_link_id = pl.id
-                      AND notification_claim.processing_lease_until > CURRENT_TIMESTAMP(6)
                 )
                 OR EXISTS (
                     SELECT 1
@@ -106,6 +119,152 @@ public class OrderArchiveDryRunRepository {
                     WHERE return_outbox.payment_link_id = pl.id
                       AND return_outbox.status <> 'SUCCEEDED'
                 )
+            )
+            """;
+
+    // Accounting states of one payment link that only the reconciliation poller or a person can clear: a prepared
+    // route without its durable SHADOW/LIVE decision, a latest allocation that is not archive-safe (the list equals
+    // OrderArchiveDryRunService.ARCHIVE_SAFE_ALLOCATION_STATUSES, guarded by a test) or that the poller could not
+    // reconcile (reconcile_last_error_code, cleared by its next successful pass; the run reconciles every selected
+    // allocation again and would fail the same way), and confirmed manual evidence the allocation has not recorded. The live run asserts the same states after taking its locks; while they were
+    // missing here, one such source rolled back every nightly batch (08.10-04.11 and 23.11-30.11.2026). How fresh
+    // the last reconcile is stays out of the selection: the run reconciles every selected allocation itself.
+    private static final String PAYMENT_LINK_CONTRACTOR_HOLD_SQL = """
+            (
+                (
+                    pl.shadow_route_generation IS NOT NULL
+                    AND pl.shadow_route_prepared_at IS NOT NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM contractor_payment_allocations link_route
+                        WHERE link_route.mode IN ('SHADOW', 'LIVE')
+                          AND link_route.source_type = 'PAYMENT_LINK'
+                          AND link_route.source_id = pl.id
+                          AND link_route.source_generation_snapshot = pl.shadow_route_generation
+                    )
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM contractor_payment_allocations link_allocation
+                    WHERE link_allocation.mode IN ('SHADOW', 'LIVE')
+                      AND link_allocation.source_type = 'PAYMENT_LINK'
+                      AND link_allocation.source_id = pl.id
+                      AND link_allocation.attempt_no = (
+                          SELECT MAX(link_latest.attempt_no)
+                          FROM contractor_payment_allocations link_latest
+                          WHERE link_latest.mode = link_allocation.mode
+                            AND link_latest.source_type = link_allocation.source_type
+                            AND link_latest.source_id = link_allocation.source_id
+                      )
+                      AND (
+                          link_allocation.status NOT IN (
+                              'CONFIRMED',
+                              'SIMULATED_PAID',
+                              'LATE_PAYMENT_AFTER_RELEASE',
+                              'OWNER_FALLBACK',
+                              'RELEASED_UNPAID',
+                              'EXPIRED',
+                              'CANCELED',
+                              'RETURNED',
+                              'PARTIALLY_RETURNED'
+                          )
+                          OR link_allocation.needs_return_amount = TRUE
+                          OR link_allocation.reconcile_last_error_code IS NOT NULL
+                      )
+                )
+                OR (
+                    pl.contractor_evidence_original_link_id IS NOT NULL
+                    AND pl.status = 'CONFIRMED'
+                    AND pl.payment_method = 'MANUAL_MOBILE_BANK'
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM contractor_actual_payment_attributions evidence_attribution
+                        WHERE evidence_attribution.source_kind = 'PAYMENT_LINK'
+                          AND evidence_attribution.source_id = pl.contractor_evidence_original_link_id
+                          AND evidence_attribution.evidence_id = pl.id
+                    )
+                    AND EXISTS (
+                        SELECT 1
+                        FROM contractor_payment_allocations evidence_allocation
+                        WHERE evidence_allocation.mode IN ('SHADOW', 'LIVE')
+                          AND evidence_allocation.source_type = 'PAYMENT_LINK'
+                          AND evidence_allocation.source_id = pl.contractor_evidence_original_link_id
+                          AND evidence_allocation.recipient_profile_id IS NOT NULL
+                          AND evidence_allocation.attempt_no = (
+                              SELECT MAX(evidence_latest.attempt_no)
+                              FROM contractor_payment_allocations evidence_latest
+                              WHERE evidence_latest.mode = evidence_allocation.mode
+                                AND evidence_latest.source_type = evidence_allocation.source_type
+                                AND evidence_latest.source_id = evidence_allocation.source_id
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM contractor_payment_allocation_events evidence_event
+                              WHERE evidence_event.allocation_id = evidence_allocation.id
+                                AND evidence_event.external_ref = CONCAT('MANUAL_EVIDENCE:', pl.id)
+                          )
+                    )
+                )
+            )
+            """;
+
+    // The same accounting states for a common invoice of an archive component (alias related_invoice).
+    private static final String COMMON_INVOICE_CONTRACTOR_HOLD_SQL = """
+            (
+                (
+                    related_invoice.shadow_route_generation IS NOT NULL
+                    AND related_invoice.shadow_route_prepared_at IS NOT NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM contractor_payment_allocations invoice_route
+                        WHERE invoice_route.mode IN ('SHADOW', 'LIVE')
+                          AND invoice_route.source_type = 'COMMON_INVOICE'
+                          AND invoice_route.source_id = related_invoice.invoice_id
+                          AND invoice_route.source_generation_snapshot = related_invoice.shadow_route_generation
+                    )
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM contractor_payment_allocations invoice_allocation
+                    WHERE invoice_allocation.mode IN ('SHADOW', 'LIVE')
+                      AND invoice_allocation.source_type = 'COMMON_INVOICE'
+                      AND invoice_allocation.source_id = related_invoice.invoice_id
+                      AND invoice_allocation.attempt_no = (
+                          SELECT MAX(invoice_latest.attempt_no)
+                          FROM contractor_payment_allocations invoice_latest
+                          WHERE invoice_latest.mode = invoice_allocation.mode
+                            AND invoice_latest.source_type = invoice_allocation.source_type
+                            AND invoice_latest.source_id = invoice_allocation.source_id
+                      )
+                      AND (
+                          invoice_allocation.status NOT IN (
+                              'CONFIRMED',
+                              'SIMULATED_PAID',
+                              'LATE_PAYMENT_AFTER_RELEASE',
+                              'OWNER_FALLBACK',
+                              'RELEASED_UNPAID',
+                              'EXPIRED',
+                              'CANCELED',
+                              'RETURNED',
+                              'PARTIALLY_RETURNED'
+                          )
+                          OR invoice_allocation.needs_return_amount = TRUE
+                          OR invoice_allocation.reconcile_last_error_code IS NOT NULL
+                      )
+                )
+            )
+            """;
+
+    private static final String PAYMENT_LINK_ARCHIVE_BLOCKER_SQL = """
+            (
+                """ + PAYMENT_LINK_STATE_BLOCKER_SQL + """
+                OR EXISTS (
+                    SELECT 1
+                    FROM payment_success_notification_retry_claims notification_claim
+                    WHERE notification_claim.payment_link_id = pl.id
+                      AND notification_claim.processing_lease_until > CURRENT_TIMESTAMP(6)
+                )
+                OR """ + PAYMENT_LINK_CONTRACTOR_HOLD_SQL + """
             )
             """;
 
@@ -119,7 +278,7 @@ public class OrderArchiveDryRunRepository {
                 """.formatted(orderId, orderId, orderId);
     }
 
-    private static final String ELIGIBLE_ORDER_WHERE = """
+    private static final String AGED_FINAL_ORDER_WHERE = """
             FROM orders o
             JOIN order_statuses s ON s.order_status_id = o.order_status
             WHERE s.order_status_title IN ('Архив', 'Оплачено', 'Бан')
@@ -131,6 +290,33 @@ public class OrderArchiveDryRunRepository {
                  OR (s.order_status_title = 'Бан'
                      AND COALESCE(DATE(o.order_status_changed_at), o.order_changed, o.order_pay_day, o.order_created) <= :cutoffDate)
               )
+            """;
+
+    // Orders old enough for the archive that stay live because one of their payment sources (or a common invoice
+    // they belong to) waits for an accounting decision. The nightly batch skips them and names them in its message.
+    private static final String HELD_BACK_ORDER_WHERE = AGED_FINAL_ORDER_WHERE + """
+              AND (
+                    EXISTS (
+                        SELECT 1
+                        FROM payment_links pl
+                        WHERE pl.order_id = o.order_id
+                          AND (
+                                """ + PAYMENT_LINK_STATE_BLOCKER_SQL + """
+                             OR """ + PAYMENT_LINK_CONTRACTOR_HOLD_SQL + """
+                          )
+                    )
+                 OR EXISTS (
+                        SELECT 1
+                        FROM common_invoice_orders held_item
+                        JOIN common_invoices related_invoice
+                          ON related_invoice.invoice_id = held_item.invoice_id
+                        WHERE held_item.order_id = o.order_id
+                          AND """ + COMMON_INVOICE_CONTRACTOR_HOLD_SQL + """
+                    )
+              )
+            """;
+
+    private static final String ELIGIBLE_ORDER_WHERE = AGED_FINAL_ORDER_WHERE + """
               AND NOT EXISTS (
                     SELECT 1
                     FROM bad_review_tasks brt
@@ -271,6 +457,7 @@ public class OrderArchiveDryRunRepository {
                                         'EXPIRED'
                                   )
                             )
+                         OR """ + COMMON_INVOICE_CONTRACTOR_HOLD_SQL + """
                       )
               )
               AND NOT EXISTS (
@@ -488,15 +675,7 @@ public class OrderArchiveDryRunRepository {
                 """, Map.of(), Long.class);
     }
 
-    /** Must be evaluated after candidate Orders and common invoices are
-     * locked. A prepared source is not archivable until the durable routing
-     * decision for that exact generation exists: the SHADOW one while routing
-     * was only observed, the LIVE one since live routing decides the recipient
-     * (from 24.08.2026; such sources never get a SHADOW row). */
-    public boolean hasPreparedCandidateUnmaterializedShadowRoutes() {
-        Long missing = jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1
+    private static final String PREPARED_LINK_UNMATERIALIZED_ROUTE_WHERE = """
                     FROM payment_links link
                     JOIN archive_candidate_orders candidate_order
                       ON candidate_order.order_id = link.order_id
@@ -510,8 +689,9 @@ public class OrderArchiveDryRunRepository {
                             AND allocation.source_id = link.id
                             AND allocation.source_generation_snapshot = link.shadow_route_generation
                       )
-                    UNION ALL
-                    SELECT 1
+            """;
+
+    private static final String PREPARED_INVOICE_UNMATERIALIZED_ROUTE_WHERE = """
                     FROM common_invoices invoice
                     JOIN archive_candidate_common_invoices candidate_invoice
                       ON candidate_invoice.invoice_id = invoice.invoice_id
@@ -525,15 +705,9 @@ public class OrderArchiveDryRunRepository {
                             AND allocation.source_id = invoice.invoice_id
                             AND allocation.source_generation_snapshot = invoice.shadow_route_generation
                       )
-                )
-                """, Map.of(), Long.class);
-        return missing != null && missing > 0;
-    }
+            """;
 
-    public boolean hasPreparedCandidateUnrecordedContractorManualEvidence() {
-        Long pending = jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1
+    private static final String PREPARED_UNRECORDED_MANUAL_EVIDENCE_WHERE = """
                     FROM payment_links evidence
                     JOIN archive_candidate_orders candidate
                       ON candidate.order_id = evidence.order_id
@@ -564,9 +738,83 @@ public class OrderArchiveDryRunRepository {
                           WHERE event.allocation_id = allocation.id
                             AND event.external_ref = CONCAT('MANUAL_EVIDENCE:', evidence.id)
                       )
+            """;
+
+    /** Must be evaluated after candidate Orders and common invoices are
+     * locked. A prepared source is not archivable until the durable routing
+     * decision for that exact generation exists: the SHADOW one while routing
+     * was only observed, the LIVE one since live routing decides the recipient
+     * (from 24.08.2026; such sources never get a SHADOW row). The candidate
+     * selection already leaves such sources live, so this fires only when one
+     * changed between the selection and the locks. */
+    public boolean hasPreparedCandidateUnmaterializedShadowRoutes() {
+        Long missing = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1
+                    """ + PREPARED_LINK_UNMATERIALIZED_ROUTE_WHERE + """
+                    UNION ALL
+                    SELECT 1
+                    """ + PREPARED_INVOICE_UNMATERIALIZED_ROUTE_WHERE + """
+                )
+                """, Map.of(), Long.class);
+        return missing != null && missing > 0;
+    }
+
+    /** The sources behind {@link #hasPreparedCandidateUnmaterializedShadowRoutes()}, named in the run failure. */
+    public List<String> findPreparedCandidateUnmaterializedRouteSources(int limit) {
+        return jdbc.queryForList("""
+                SELECT source
+                FROM (
+                    SELECT CONCAT('payment link ', link.id) AS source
+                    """ + PREPARED_LINK_UNMATERIALIZED_ROUTE_WHERE + """
+                    UNION ALL
+                    SELECT CONCAT('common invoice ', invoice.invoice_id) AS source
+                    """ + PREPARED_INVOICE_UNMATERIALIZED_ROUTE_WHERE + """
+                ) unmaterialized
+                ORDER BY source
+                LIMIT :limit
+                """, Map.of("limit", Math.max(1, limit)), String.class);
+    }
+
+    public boolean hasPreparedCandidateUnrecordedContractorManualEvidence() {
+        Long pending = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1
+                    """ + PREPARED_UNRECORDED_MANUAL_EVIDENCE_WHERE + """
                 )
                 """, Map.of(), Long.class);
         return pending != null && pending > 0;
+    }
+
+    /** The evidence rows behind {@link #hasPreparedCandidateUnrecordedContractorManualEvidence()}. */
+    public List<Long> findPreparedCandidateUnrecordedManualEvidenceIds(int limit) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT evidence.id
+                """ + PREPARED_UNRECORDED_MANUAL_EVIDENCE_WHERE + """
+                ORDER BY evidence.id
+                LIMIT :limit
+                """, Map.of("limit", Math.max(1, limit)), Long.class);
+    }
+
+    /** Orders old enough for the archive that their payment accounting keeps live (see HELD_BACK_ORDER_WHERE). */
+    public long countHeldBackOrders(LocalDate cutoffDate) {
+        Long held = jdbc.queryForObject(
+                "SELECT COUNT(*) " + HELD_BACK_ORDER_WHERE,
+                Map.of("cutoffDate", cutoffDate),
+                Long.class
+        );
+        return held == null ? 0L : held;
+    }
+
+    public List<Long> findHeldBackOrderIds(LocalDate cutoffDate, int limit) {
+        return jdbc.queryForList("""
+                SELECT o.order_id
+                """ + HELD_BACK_ORDER_WHERE + """
+                ORDER BY o.order_id
+                LIMIT :limit
+                """, new MapSqlParameterSource()
+                .addValue("cutoffDate", cutoffDate)
+                .addValue("limit", Math.max(1, limit)), Long.class);
     }
 
     public int countPreparedCandidateCommonInvoices() {
@@ -895,6 +1143,78 @@ public class OrderArchiveDryRunRepository {
                 """, params);
 
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Map.of(), Long.class);
+    }
+
+    /**
+     * A live run that failed rolls its STARTED row back with everything else; this row, written in a transaction of
+     * its own, is what keeps the failure visible in the archive journal and to the archive health metrics.
+     */
+    public Long insertFailedArchiveBatch(
+            LocalDateTime startedAt,
+            LocalDateTime finishedAt,
+            String archiveReason,
+            int retentionDays,
+            String message
+    ) {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("startedAt", startedAt)
+                .addValue("finishedAt", finishedAt)
+                .addValue("archiveReason", trim(archiveReason, 100))
+                .addValue("retentionDays", retentionDays)
+                .addValue("message", trim(message, 1000));
+
+        jdbc.update("""
+                INSERT INTO archive_batches (
+                    started_at,
+                    finished_at,
+                    dry_run,
+                    status,
+                    archive_reason,
+                    retention_days,
+                    orders_selected,
+                    message
+                )
+                VALUES (
+                    :startedAt,
+                    :finishedAt,
+                    0,
+                    'FAILED',
+                    :archiveReason,
+                    :retentionDays,
+                    0,
+                    :message
+                )
+                """, params);
+
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Map.of(), Long.class);
+    }
+
+    /** What the archive health metrics publish: the last completed and the last failed live run. */
+    public LiveRunHealth findLiveRunHealth() {
+        return jdbc.queryForObject("""
+                SELECT
+                    (SELECT MAX(completed.finished_at)
+                     FROM archive_batches completed
+                     WHERE completed.dry_run = 0
+                       AND completed.status = 'COMPLETED') AS last_completed_at,
+                    (SELECT MAX(failed.finished_at)
+                     FROM archive_batches failed
+                     WHERE failed.dry_run = 0
+                       AND failed.status = 'FAILED') AS last_failed_at,
+                    (SELECT latest.message
+                     FROM archive_batches latest
+                     WHERE latest.dry_run = 0
+                       AND latest.status = 'COMPLETED'
+                     ORDER BY latest.archive_batch_id DESC
+                     LIMIT 1) AS last_completed_message
+                """, Map.of(), (rs, rowNum) -> new LiveRunHealth(
+                toLocalDateTime(rs.getTimestamp("last_completed_at")),
+                toLocalDateTime(rs.getTimestamp("last_failed_at")),
+                rs.getString("last_completed_message")
+        ));
+    }
+
+    public record LiveRunHealth(LocalDateTime lastCompletedAt, LocalDateTime lastFailedAt, String lastCompletedMessage) {
     }
 
     public void copyPreparedCandidatesToArchive(Long batchId, LocalDateTime archivedAt, String archiveReason) {

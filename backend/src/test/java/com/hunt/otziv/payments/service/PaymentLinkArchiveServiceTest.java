@@ -129,14 +129,16 @@ class PaymentLinkArchiveServiceTest {
     void refusesPreparedOrderArchiveOnLatePaymentSideEffect() {
         when(repository.findLiveIdsForPreparedOrderArchiveCandidatesForUpdate()).thenReturn(List.of(10L));
         when(repository.hasPreparedOrderArchiveBlocker()).thenReturn(true);
+        when(repository.findPreparedOrderArchiveBlockerIds(20)).thenReturn(List.of(10L));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
                 () -> service().archiveForPreparedOrderArchiveCandidates(77L)
         );
 
+        // The failure names the links, so a stopped archive no longer needs ad-hoc SQL to find its cause.
         assertEquals(
-                "Order archive blocked: a payment operation or notification is still pending",
+                "Order archive blocked: a payment operation or notification is still pending; payment links [10]",
                 exception.getMessage()
         );
         InOrder order = inOrder(repository);

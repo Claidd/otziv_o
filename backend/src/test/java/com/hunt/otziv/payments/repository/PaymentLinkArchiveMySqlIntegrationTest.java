@@ -330,6 +330,71 @@ class PaymentLinkArchiveMySqlIntegrationTest {
         assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isFalse();
     }
 
+    /**
+     * A card transfer confirmed against a bank link is a separate evidence row that inherits the frozen recipient
+     * intent of the bank link; the ledger records the attribution under the original link and the evidence row
+     * (production pair 6871/6932). Looking it up by the evidence row's own id held every such transfer forever and
+     * would have stopped the nightly order archive again from about 7.12.2026.
+     */
+    @Test
+    void frozenRecipientOfAnAttributedEvidenceRowNoLongerHoldsTheArchive() {
+        insertOldLink(LINK_ID, "CANCELED");
+        insertOldLink(LINK_ID + 1, "CONFIRMED");
+        jdbc.update("""
+                UPDATE payment_links SET manual_actual_recipient_frozen_at = '2025-01-01 00:00:00.000000'
+                WHERE id IN (?, ?)
+                """, LINK_ID, LINK_ID + 1);
+        jdbc.update("""
+                UPDATE payment_links SET payment_method = 'MANUAL_MOBILE_BANK', contractor_evidence_original_link_id = ?
+                WHERE id = ?
+                """, LINK_ID, LINK_ID + 1);
+        jdbc.update("UPDATE payment_links SET payment_method = 'BANK_FORM' WHERE id = ?", LINK_ID);
+
+        // No attribution yet: both rows wait for the accounting decision.
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).isEmpty();
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isTrue();
+
+        jdbc.update("""
+                INSERT INTO contractor_actual_payment_attributions (source_kind, source_id, evidence_id)
+                VALUES ('PAYMENT_LINK', ?, ?)
+                """, LINK_ID, LINK_ID + 1);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10))
+                .containsExactlyInAnyOrder(LINK_ID, LINK_ID + 1);
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isFalse();
+    }
+
+    /** The corrected key releases nothing else: an attribution of another evidence row or another link never counts. */
+    @Test
+    void frozenRecipientWithoutItsOwnAttributionStillHoldsTheArchive() {
+        insertOldLink(LINK_ID, "CONFIRMED");
+        insertOldLink(LINK_ID + 1, "CONFIRMED");
+        jdbc.update("""
+                UPDATE payment_links SET manual_actual_recipient_frozen_at = '2025-01-01 00:00:00.000000',
+                    payment_method = 'MANUAL_MOBILE_BANK', contractor_evidence_original_link_id = ?
+                WHERE id = ?
+                """, LINK_ID + 50, LINK_ID);
+        // A paid link with a frozen intent and no attribution at all (production link 7619, SBP QR).
+        jdbc.update("""
+                UPDATE payment_links SET manual_actual_recipient_frozen_at = '2025-01-01 00:00:00.000000',
+                    payment_method = 'SBP_QR'
+                WHERE id = ?
+                """, LINK_ID + 1);
+        jdbc.update("""
+                INSERT INTO contractor_actual_payment_attributions (source_kind, source_id, evidence_id)
+                VALUES ('PAYMENT_LINK', ?, ?), ('PAYMENT_LINK', ?, ?), ('COMMON_INVOICE', ?, ?)
+                """, LINK_ID + 50, LINK_ID + 99, LINK_ID + 77, LINK_ID, LINK_ID + 1, LINK_ID + 1);
+
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).isEmpty();
+        assertThat(repository.hasLiveArchiveBlockerForOrder(ORDER_ID)).isTrue();
+
+        // The paid link is released by an attribution of the link itself.
+        jdbc.update("""
+                INSERT INTO contractor_actual_payment_attributions (source_kind, source_id, evidence_id)
+                VALUES ('PAYMENT_LINK', ?, ?)
+                """, LINK_ID + 1, LINK_ID + 1);
+        assertThat(repository.findArchiveCandidateIds(PAID_CUTOFF, FINAL_CUTOFF, 10)).containsExactly(LINK_ID + 1);
+    }
+
     @Test
     void activePaymentCheckKeepsExactSourceLiveUntilFinancialCycleCloses() {
         insertOldLink(LINK_ID, "REFUNDED");
