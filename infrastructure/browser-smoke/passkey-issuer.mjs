@@ -10,6 +10,7 @@ assert.ok(['localhost', '127.0.0.1'].includes(base.hostname) && base.protocol ==
 const issuer = base.href.replace(/\/$/, '');
 const realm = 'passkey-test-' + randomUUID();
 const username = 'passkey-test-user';
+const alternateUsername = 'different-passkey-account';
 const password = randomBytes(32).toString('base64url');
 const clientIds = ['otziv-frontend', 'otziv-mobile'];
 const oidc = issuer + '/realms/' + realm + '/protocol/openid-connect';
@@ -36,7 +37,7 @@ const callbackServer = createServer((request, response) => {
 try {
   await new Promise((resolve, reject) => callbackServer.once('error', reject).listen(0, '127.0.0.1', resolve));
   const callback = 'http://' + base.hostname + ':' + callbackServer.address().port + '/passkey-proof-callback';
-  await admin('/admin/realms', { method: 'POST', body: { realm, enabled: true, loginTheme: 'otziv' } });
+  await admin('/admin/realms', { method: 'POST', body: { realm, enabled: true, rememberMe: true, loginTheme: 'otziv' } });
   created = true;
   for (const clientId of clientIds) {
     await admin(realmPath + '/clients', { method: 'POST', body: {
@@ -63,7 +64,7 @@ try {
   // even if the template changes the query string. A returning device must use the new files.
   await device.route(/\/css\/otziv-passkey-login\.css(?:\?|$)/, route =>
     route.fulfill({ contentType: 'text/css', body: '#authenticateWebAuthnButton { background: green; }' }));
-  await device.route(/\/js\/otziv-passkey-login\.js(?:\?|$)/, route =>
+  await device.route(/\/js\/otziv-(?:passkey-login|quick-login|passkey-device)\.js(?:\?|$)/, route =>
     route.fulfill({ contentType: 'text/javascript', body: '' }));
   device.setDefaultTimeout(30_000);
   device.setDefaultNavigationTimeout(45_000);
@@ -81,6 +82,10 @@ try {
   } });
   let signedAssertions = 0;
   cdp.on('WebAuthn.credentialAsserted', () => signedAssertions++);
+  const requestedCredentials = [];
+  await page.exposeFunction('observePasskeyRequest', (ids, shownUsername) => {
+    requestedCredentials.push({ ids: ids.map(bytes => Buffer.from(bytes).toString('base64url')), shownUsername });
+  });
 
   const deviceLabel = 'Test phone';
   async function registerAfterNativeCancellation(target) {
@@ -181,16 +186,24 @@ try {
     }
   }
 
-  async function authenticate(target, method, clientId = clientIds[0], registration) {
+  async function authenticate(target, method, clientId = clientIds[0], registration, rememberUsername = false) {
     const stage = registration || method;
     console.log('Checking ' + stage + ' with ' + clientId);
     const context = target.context();
     // Both apps begin enrollment from an existing SSO session.
-    if (!registration) await context.clearCookies();
+    if (!registration) {
+      const remembered = rememberUsername
+        ? (await context.cookies(oidc + '/auth')).filter(cookie => cookie.name === 'KEYCLOAK_REMEMBER_ME') : [];
+      if (rememberUsername) assert.equal(remembered.length, 1, 'Keycloak issued a remembered-username cookie');
+      await context.clearCookies();
+      if (rememberUsername) await context.addCookies(remembered);
+    }
     const state = randomUUID();
     const verifier = randomBytes(32).toString('base64url');
     const query = new URLSearchParams({ client_id: clientId, scope: 'openid', response_type: 'code', state,
       redirect_uri: callback, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') });
+    const differentLoginHint = method === 'different-login-hint';
+    if (differentLoginHint) query.set('login_hint', alternateUsername);
     if (registration) {
       query.set('kc_action', 'webauthn-register-passwordless');
       if (registration !== 'unconfirmed') {
@@ -212,18 +225,29 @@ try {
       });
     }
     const cancelToPassword = method === 'cancel-to-password';
-    const passwordLogin = method === 'password' || cancelToPassword;
-    if (cancelToPassword) {
-      await target.addInitScript(({ state }) => {
-        if (new URLSearchParams(location.search).get('state') !== state) return;
+    const passwordLogin = method === 'password' || cancelToPassword || differentLoginHint;
+    if (method !== 'password') {
+      await target.addInitScript(({ state, issuerOrigin, method, realm }) => {
+        if (location.origin !== issuerOrigin || new URLSearchParams(location.search).get('state') !== state) return;
+        if (method === 'legacy-passkey') localStorage.setItem('otziv.passkey.device.v1.' + realm, '1');
         const get = navigator.credentials.get.bind(navigator.credentials);
         window.modalAttempts = 0;
-        navigator.credentials.get = options => {
+        navigator.credentials.get = async options => {
           if (options.mediation === 'conditional') return get(options);
           window.modalAttempts++;
-          return Promise.reject(new DOMException('User dismissed the sheet', 'NotAllowedError'));
+          const ids = (options.publicKey.allowCredentials || []).map(key => Array.from(new Uint8Array(key.id)));
+          void window.observePasskeyRequest(ids, document.getElementById('username')?.value);
+          if (method === 'different-login-hint' || method === 'cancel-to-password' ||
+              (method === 'manual-after-cancel' && window.modalAttempts === 1)) {
+            throw new DOMException('User dismissed the sheet', 'NotAllowedError');
+          }
+          const credential = await get(options);
+          // Some authenticators omit the optional user handle when a single ID is requested.
+          // Keep the actual assertion, challenge, signature and credential ID from Chromium.
+          if (method === 'auto-without-handle') Object.defineProperty(credential.response, 'userHandle', { value: null });
+          return credential;
         };
-      }, { state });
+      }, { state, issuerOrigin: base.origin, method, realm });
     }
     // The known-device assertion can finish before DOMContentLoaded.
     const countBeforeNavigation = signedAssertions;
@@ -255,6 +279,10 @@ try {
         await target.waitForFunction(() => window.modalAttempts === 1);
         await expect(target.locator('#password')).toBeEditable();
       }
+      if (differentLoginHint) {
+        await expect(target.locator('#authenticateWebAuthnButton')).toBeEnabled();
+        await expect(target.locator('#username')).toHaveValue(alternateUsername);
+      }
       if (await target.locator('#username').isVisible()) await target.locator('#username').fill(username);
       await target.locator('#password').fill(password);
       if (cancelToPassword) {
@@ -264,7 +292,8 @@ try {
         await target.locator('#kc-login').click();
       }
     } else {
-      if (method === 'manual-passkey' || method === 'keyboard-passkey') {
+      if (method === 'manual-after-cancel') await target.waitForFunction(() => window.modalAttempts === 1);
+      if (method === 'manual-after-cancel' || method === 'manual-passkey' || method === 'keyboard-passkey') {
         const button = target.locator('#authenticateWebAuthnButton');
         await expect(button).toBeVisible();
         await expect(button).toHaveAttribute('type', 'button');
@@ -288,6 +317,8 @@ try {
           });
           assert.ok(Math.abs(textCenter - center) <= 2, 'each caption is centered across the whole button');
         }
+        // The editable login hint can differ from the person picked in the system account chooser.
+        if (method === 'manual-passkey') await target.locator('#username').fill(alternateUsername);
         if (method === 'keyboard-passkey') await button.press('Enter');
         else await button.click();
       }
@@ -335,15 +366,42 @@ try {
   const keys = await passkeys();
   assert.equal(keys.length, 1);
   assert.equal(keys[0].userLabel, deviceLabel);
-  const registered = await authenticate(page, 'auto-passkey', clientIds[1]);
+  const deviceKeys = (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials;
+  const registeredId = Buffer.from(deviceKeys[0].credentialId, 'base64').toString('base64url');
+  async function checkRequests(method, expectedIds, clientId = clientIds[0], rememberUsername = false) {
+    requestedCredentials.length = 0;
+    const generation = await authenticate(page, method, clientId, undefined, rememberUsername);
+    assert.deepEqual(requestedCredentials.map(request => request.ids), expectedIds, method + ' must send the expected WebAuthn credential IDs');
+    if (rememberUsername) {
+      const expectedName = method === 'different-login-hint' ? alternateUsername : username;
+      for (const request of requestedCredentials) assert.equal(request.shownUsername, expectedName, 'the issuer prefilled the login form');
+    }
+    return generation;
+  }
+  const targeted = [registeredId];
+  const registered = await checkRequests('auto-without-handle', [targeted], clientIds[1]);
   assert.notEqual(registered, before, 'enrollment invalidates the old generation');
-  assert.equal(await authenticate(page, 'cancel-to-password'), registered, 'dismissing the system sheet permits password login');
-  // A credential created before the theme upgrade has no per-browser hint.
+  assert.equal(await checkRequests('different-login-hint', []), registered, 'a conflicting known account name keeps the password form available');
+  assert.equal(await checkRequests('cancel-to-password', [targeted]), registered, 'dismissing the system sheet permits password login');
+  assert.equal(await checkRequests('manual-after-cancel', [targeted, []]), registered, 'manual login still offers all accounts');
+  // Previously enrolled devices remember only that a key exists. Their first assertion supplies its ID.
   await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
-  assert.equal(await authenticate(page, 'manual-passkey'), registered);
-  assert.equal(await authenticate(page, 'auto-passkey'), registered, 'using an existing key enables automatic sign-in next time');
+  assert.equal(await checkRequests('legacy-passkey', [[]]), registered);
+  assert.equal(await checkRequests('auto-without-handle', [targeted]), registered);
+  // Keep the genuine username cookie from a password sign-in, removing every SSO cookie.
+  // The old device flag has no credential ID. One discovery assertion should migrate this device.
   await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
-  assert.equal(await authenticate(page, 'keyboard-passkey'), registered);
+  assert.equal(await authenticate(page, 'password'), registered);
+  assert.equal(await checkRequests('legacy-passkey', [[]], clientIds[1], true), registered);
+  assert.equal(await checkRequests('auto-without-handle', [targeted], clientIds[0], true), registered);
+  assert.equal(await checkRequests('auto-passkey', [targeted], clientIds[1], true), registered);
+  assert.equal(await checkRequests('different-login-hint', [[]], clientIds[1], true), registered);
+  await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
+  assert.equal(await checkRequests('manual-passkey', [[]]), registered);
+  assert.equal(await checkRequests('different-login-hint', [[]]), registered, 'an unverified name still offers the full account chooser');
+  assert.equal(await checkRequests('auto-passkey', [targeted]), registered, 'using an existing key enables targeted sign-in next time');
+  await cdp.send('Storage.clearDataForOrigin', {origin:base.origin, storageTypes:'local_storage'});
+  assert.equal(await checkRequests('keyboard-passkey', [[]]), registered);
   const otherDevice = await browser.newContext();
   otherDevice.setDefaultTimeout(30_000);
   otherDevice.setDefaultNavigationTimeout(45_000);
@@ -354,7 +412,7 @@ try {
   assert.equal((await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length, 1);
   const sessions = async () => (await admin(realmPath + '/users/' + encodeURIComponent(user.id) + '/sessions')).map(s=>s.id).sort();
   const previousSessions = await sessions();
-  await authenticate(page, 'revoked-passkey', clientIds[1]);
+  await checkRequests('revoked-passkey', [targeted], clientIds[1]);
   assert.deepEqual(await sessions(), previousSessions, 'a removed key must not start a session');
   assert.notEqual(await authenticate(otherPage, 'password'), registered, 'revocation advances the generation');
   for (const passkeys of [true, false, true]) {
