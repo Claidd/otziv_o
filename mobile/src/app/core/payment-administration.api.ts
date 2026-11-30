@@ -19,7 +19,8 @@ export interface CloseManualPaymentUnpaidRequest {
   note: string;
 }
 
-export type BankAttentionKind = 'OWNER_APPROVAL' | 'SPECIALIST_REVIEW' | 'LINK_RECONCILIATION' | 'CLIENT_REPORTED';
+export type BankAttentionKind =
+  | 'OWNER_APPROVAL' | 'SPECIALIST_REVIEW' | 'LINK_RECONCILIATION' | 'CLIENT_REPORTED' | 'AUTO_CONFIRMING';
 
 /** «Банк → Требует решения»: one waiting payment matter. */
 export interface BankAttentionItem {
@@ -34,10 +35,16 @@ export interface BankAttentionItem {
   reviewId: number | null;
   amountKopecks: number | null;
   since: string | null;
+  /** When a marked payment confirms itself; set for AUTO_CONFIRMING rows. */
+  deadlineAt?: string | null;
+  /** The payment row of the journal the matter is about, with what is known about its receipt. */
+  link?: AdminPaymentLinkResponse | null;
 }
 
 export interface BankAttention {
   items: BankAttentionItem[];
+  /** Marked payments that confirm themselves when the objection time ends; nobody has to act. */
+  autoConfirming?: BankAttentionItem[];
   truncated: boolean;
   checkedAt: string;
 }
@@ -163,13 +170,6 @@ export class PaymentAdministrationApi {
     );
   }
 
-  markAdminManualPaymentReceipt(linkId: number): Observable<AdminPaymentLinkResponse> {
-    return this.http.post<AdminPaymentLinkResponse>(
-      this.apiUrl(`/api/admin/payments/manual-links/${linkId}/receipt`),
-      {}
-    );
-  }
-
   confirmAdminContractorPaymentSource(
     linkId: number,
     request: ContractorPaymentSourceConfirmationRequest
@@ -187,13 +187,6 @@ export class PaymentAdministrationApi {
     return this.http.post<AdminPaymentLinkResponse>(
       this.apiUrl(`/api/admin/payments/manual-links/${linkId}/close-unpaid`),
       request
-    );
-  }
-
-  markAdminManualPaymentReceiptLegacyNotRequired(linkId: number): Observable<AdminPaymentLinkResponse> {
-    return this.http.post<AdminPaymentLinkResponse>(
-      this.apiUrl(`/api/admin/payments/manual-links/${linkId}/receipt/legacy-not-required`),
-      {}
     );
   }
 }

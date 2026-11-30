@@ -32,16 +32,6 @@ export function confirmedTotalKopecks(input: string, maximumKopecks: number): nu
   return Number.isSafeInteger(amount) && amount > 0 && amount <= maximumKopecks ? amount : null;
 }
 
-export function canMarkLegacyReceiptNotRequired(link: AdminPaymentLinkResponse, now = Date.now()): boolean {
-  const paidAt = link.paidAt ? new Date(link.paidAt).getTime() : NaN;
-  return !link.archived
-    && manualMethods.has(link.paymentMethod ?? '')
-    && link.status === 'CONFIRMED'
-    && link.receiptStatus === 'PENDING'
-    && Number.isFinite(paidAt)
-    && now - paidAt >= 30 * 24 * 60 * 60 * 1000;
-}
-
 /** «Дата и время поступления по выписке» from a datetime-local field: an existing minute, as on the site. */
 export function validReceiptEffectiveAt(input: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(input);

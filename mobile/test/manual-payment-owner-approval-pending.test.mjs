@@ -140,7 +140,7 @@ test('worker does not continue its paid refresh while owner approval is pending'
 test('T-Bank journal does not treat owner approval pending as a completed manual confirmation', () => {
   const method = requiredMethod(
     tbankSource,
-    /async confirmManual\([\s\S]*?\r?\n  \}\r?\n\r?\n  async markManualReceipt/,
+    /async confirmManual\([\s\S]*?\r?\n  \}\r?\n\r?\n  \/\*\* Same form as on the site/,
     'TbankPage.confirmManual'
   );
   assert.match(

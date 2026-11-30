@@ -47,6 +47,14 @@ export interface ManualPaymentTaskAccountingTargetOption {
 }
 export type PaymentLinkListSource = 'LIVE' | 'ARCHIVE';
 
+/** What is known about the receipt of a payment: the bank sends its own, a card transfer has the client's file. */
+export interface PaymentReceiptView {
+  kind: 'BANK_EMAIL' | 'CLIENT_FILE' | 'CLIENT_NO_FILE' | string;
+  email?: string | null;
+  fileAt?: string | null;
+  platform?: string | null;
+}
+
 export interface AdminPaymentLinkResponse {
   id: number;
   token: string;
@@ -98,6 +106,8 @@ export interface AdminPaymentLinkResponse {
   archivedAt?: string | null;
   archiveReason?: string | null;
   refundable: boolean;
+  /** What is known about the receipt; absent in answers to actions and on servers before 2026-11-30. */
+  receipt?: PaymentReceiptView | null;
 }
 
 export interface AdminPaymentLinkSummaryResponse {

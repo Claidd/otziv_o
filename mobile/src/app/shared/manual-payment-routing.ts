@@ -1,3 +1,11 @@
+/**
+ * Payment tasks («платёжные задания») are retired from the screens, as on the site (29.11.2026): the bank
+ * settings do not offer their section and the manager's page shows no task panel. The server keeps the tasks
+ * and their ledger; the owner's monthly card limit is a setting of the payment profile and stays. Set to true
+ * to bring the screens back.
+ */
+export const MANUAL_PAYMENT_TASKS_UI = false;
+
 export type PaymentRouteErrorCode =
   | 'ACTUAL_RECIPIENT_REQUIRED'
   | 'PAYMENT_ROUTE_STALE'

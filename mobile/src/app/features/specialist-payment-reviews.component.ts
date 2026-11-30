@@ -1,5 +1,6 @@
-import { Component, EventEmitter, OnDestroy, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IonModal } from '@ionic/angular';
 import { manualPaymentReviewPresentation } from '@otziv/client-common/billing-payments';
 import { firstValueFrom, Subscription } from 'rxjs';
 import {
@@ -7,14 +8,30 @@ import {
   type SpecialistPaymentReview
 } from '../core/payment-administration.api';
 import { MobileConfirmService } from '../shared/mobile-confirm.service';
+import {
+  formatBankMoment,
+  formatBankMoney,
+  reviewCanMarkAbsent,
+  reviewCanReconcile,
+  reviewCanRetry,
+  reviewCanVerify
+} from '../shared/bank-attention-actions';
 
 type ReviewAction = 'received' | 'absent';
 
 const COLLAPSED_REVIEWS = 3;
 
+/** The checks the list of «Решить» shows: `all` while it loads, `null` when it could not be read. */
+export type CoveredReviews = ReadonlySet<number> | 'all' | null;
+
+/**
+ * Manual payment checks in the app: the reconciliation window («Деньги поступили» / «Платежа нет») and the
+ * actions on a check. The cards of «Решить» open the window; this block lists only the checks that list does
+ * not show, so no open check is ever left without a place on the page.
+ */
 @Component({
   selector: 'app-specialist-payment-reviews',
-  imports: [FormsModule],
+  imports: [FormsModule, IonModal],
   templateUrl: './specialist-payment-reviews.component.html',
   styleUrl: './specialist-payment-reviews.component.scss'
 })
@@ -23,6 +40,11 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   private readonly confirm = inject(MobileConfirmService);
   private read?: Subscription;
   private destroyed = false;
+  private readonly coveredReviews = signal<CoveredReviews>(null);
+
+  @Input() set covered(value: CoveredReviews) {
+    this.coveredReviews.set(value);
+  }
 
   readonly reviews = signal<SpecialistPaymentReview[]>([]);
   @Output() readonly reviewsChanged = new EventEmitter<SpecialistPaymentReview[]>();
@@ -31,21 +53,26 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   readonly error = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
   readonly editing = signal<{ id: number; action: ReviewAction } | null>(null);
+  /** Whose payment the window is about, as the card that opened it names it. */
+  readonly editingLabel = signal('');
   readonly amount = signal('');
   readonly note = signal('');
   readonly statementChecked = signal(false);
   readonly formError = signal<string | null>(null);
   /** The block stays short on the phone so the journal below remains reachable; problems come first. */
   readonly expanded = signal(false);
-  readonly ordered = computed(() => [...this.reviews()].sort((left, right) =>
-    Number(this.needsDecision(right)) - Number(this.needsDecision(left))));
-  readonly visible = computed(() => {
-    const editingId = this.editing()?.id;
-    const all = this.ordered();
-    if (this.expanded()) return all;
-    const first = all.slice(0, COLLAPSED_REVIEWS);
-    const edited = editingId == null ? undefined : all.find(review => review.id === editingId);
-    return edited && !first.includes(edited) ? [...first, edited] : first;
+  readonly ordered = computed(() => {
+    const covered = this.coveredReviews();
+    if (covered === 'all') return [];
+    const listed = covered ? this.reviews().filter(review => !covered.has(review.id)) : this.reviews();
+    return [...listed].sort((left, right) =>
+      Number(this.needsDecision(right)) - Number(this.needsDecision(left)));
+  });
+  readonly visible = computed(() => this.expanded() ? this.ordered() : this.ordered().slice(0, COLLAPSED_REVIEWS));
+  /** The check in the window: found among all open checks, also those «Решить» lists. */
+  readonly editingReview = computed(() => {
+    const editing = this.editing();
+    return editing ? this.reviews().find(review => review.id === editing.id) ?? null : null;
   });
   readonly hiddenCount = computed(() => Math.max(0, this.ordered().length - this.visible().length));
 
@@ -87,27 +114,35 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   canRetry(review: SpecialistPaymentReview): boolean {
-    return review.retryNotificationAllowed === true;
+    return reviewCanRetry(review);
   }
 
   canVerify(review: SpecialistPaymentReview): boolean {
-    return ['WAITING', 'DISPUTED', 'NEEDS_ATTENTION'].includes(review.status);
+    return reviewCanVerify(review);
   }
 
   canMarkAbsent(review: SpecialistPaymentReview): boolean {
-    return ['PENDING_DELIVERY', 'WAITING', 'DISPUTED', 'NEEDS_ATTENTION'].includes(review.status);
+    return reviewCanMarkAbsent(review);
+  }
+
+  canReconcile(review: SpecialistPaymentReview): boolean {
+    return reviewCanReconcile(review);
   }
 
   money(kopecks: number): string {
-    return `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(kopecks / 100)} ₽`;
+    return formatBankMoney(kopecks);
   }
 
   date(value: string | null): string {
-    return value ? value.replace('T', ' ').slice(0, 16) : 'нет';
+    return value ? formatBankMoment(value) : 'нет';
   }
 
-  open(review: SpecialistPaymentReview, action: ReviewAction): void {
+  /** Opens the reconciliation window for a check; `label` names the payment as the card of «Решить» does. */
+  open(review: SpecialistPaymentReview, action: ReviewAction, label = ''): void {
+    if (this.busyId() !== null) return;
+    if (action === 'received' ? !reviewCanVerify(review) : !reviewCanMarkAbsent(review)) return;
     this.editing.set({ id: review.id, action });
+    this.editingLabel.set(label.trim());
     this.amount.set('');
     this.note.set('');
     this.statementChecked.set(false);
@@ -115,7 +150,7 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   close(): void {
-    if (this.busyId() !== null) return;
+    if (this.busyId() !== null || !this.editing()) return;
     this.editing.set(null);
     this.formError.set(null);
   }
@@ -162,7 +197,7 @@ export class SpecialistPaymentReviewsComponent implements OnDestroy {
   }
 
   async reconcile(review: SpecialistPaymentReview): Promise<void> {
-    if (this.busyId() !== null) return;
+    if (!reviewCanReconcile(review) || this.busyId() !== null) return;
     await this.run(review.id, this.api.reconcileSpecialistPaymentReview(review.id));
   }
 

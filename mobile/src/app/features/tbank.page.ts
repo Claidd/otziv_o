@@ -14,7 +14,7 @@ import {
   IonRefresherContent,
   RefresherCustomEvent
 } from '@ionic/angular';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, of } from 'rxjs';
 import {
   AdminPaymentLinkResponse,
   AdminPaymentLinkSummaryResponse,
@@ -55,12 +55,9 @@ import {
   mobileManualTaskTargetForSnapshot,
   mobileManualTaskTargetValid
 } from '../shared/manual-payment-task-target';
+import { manualPaymentAccountingRecipientLabel } from '../shared/manual-payment-recipient-summary';
 import {
-  manualPaymentAccountingDestinationLabel,
-  manualPaymentAccountingRecipientLabel,
-  manualPaymentAccountingSourceLabel
-} from '../shared/manual-payment-recipient-summary';
-import {
+  MANUAL_PAYMENT_TASKS_UI,
   mobilePaymentRouteErrorCode,
   mobilePaymentRouteErrorMessage
 } from '../shared/manual-payment-routing';
@@ -68,18 +65,38 @@ import { MobileManualCardPaymentFlowService } from '../shared/mobile-manual-card
 import { mobileManualCardPaymentIsCompleted } from '../shared/mobile-manual-card-payment';
 import { MobileManualPaymentTaskOperationKeyDraft } from '../shared/manual-payment-operation-key';
 import { manualPaymentTaskWorklist } from '../shared/manual-payment-task-visibility';
-import { SpecialistPaymentReviewsComponent } from './specialist-payment-reviews.component';
-import { BankAttentionComponent } from './bank-attention.component';
-import type { SpecialistPaymentReview } from '../core/payment-administration.api';
+import { SpecialistPaymentReviewsComponent, type CoveredReviews } from './specialist-payment-reviews.component';
+import { BankAttentionComponent, type BankAttentionActionEvent } from './bank-attention.component';
+import type { BankAttention, SpecialistPaymentReview } from '../core/payment-administration.api';
 import {
   canCloseManualPaymentAsUnpaid,
   canConfirmContractorPaymentSource,
-  canMarkLegacyReceiptNotRequired,
   confirmedTotalKopecks,
   validReceiptEffectiveAt
 } from '../shared/manual-payment-audit';
+import { bankAttentionHeadline, pluralPayments, type BankAttentionGuards } from '../shared/bank-attention-actions';
+import { paymentReceiptLine, type PaymentReceiptLine } from '../shared/payment-receipt-line';
+import {
+  paymentRowAmount,
+  paymentRowFacts,
+  paymentRowLabel,
+  paymentRowRoute,
+  paymentRowStatus,
+  paymentRowTone,
+  type PaymentRowTone
+} from '../shared/payment-row';
+import {
+  bankMonthLabel,
+  bankNowStats,
+  bankRecipientPeriod,
+  bankRecipientRole,
+  bankTotalsScope,
+  type BankNowStatFilter
+} from '../shared/bank-totals';
 
-type TbankMode = 'payments' | 'recipients' | 'launch' | 'tasks' | 'profiles' | 'managers';
+/** The four sections of the page, as on the site: «Решить», «Платежи», «Итоги», «Настройки». */
+type TbankMode = 'inbox' | 'payments' | 'totals' | 'settings';
+type TbankSettingsMode = 'launch' | 'tasks' | 'profiles' | 'managers';
 type PaymentStatusFilter = 'all' | 'active' | 'paid' | 'refunded' | 'failed' | 'created' | 'manual';
 type Tone = 'blue' | 'green' | 'yellow' | 'red' | 'teal' | 'gray';
 
@@ -189,13 +206,33 @@ function currentMonthInput(): string {
             </button>
           }
 
-          @if (mode() === 'payments') {
-            <app-bank-attention class="bank-top-block" (showInJournal)="showOrderInJournal($event)" />
-            <app-specialist-payment-reviews class="bank-top-block"
+          @if (mode() === 'settings') {
+            <app-mobile-status-slider
+              [items]="settingsItems()"
+              [activeKey]="settingsMode()"
+              ariaLabel="Настройки банка"
+              (select)="selectSettingsItem($event)"
+            />
+          }
+
+          <!-- «Решить» stays in the page while another section is open: the journal reads its open checks. -->
+          <section class="bank-inbox" [hidden]="mode() !== 'inbox'" aria-label="Решить">
+            <app-bank-attention
+              [guards]="attentionGuards"
+              [busy]="mutatingId() !== null || reviews.busyId() !== null"
+              (action)="onAttentionAction($event)"
+              (loaded)="onAttentionLoaded($event)"
+            />
+            <app-specialist-payment-reviews
+              #reviews
+              [covered]="coveredReviews()"
               (reviewsChanged)="specialistOpenReviews.set($event)"
               (paymentChanged)="onSpecialistPaymentChanged()"
             />
-            <section class="payment-list" aria-label="Журнал платежей">
+          </section>
+
+          @if (mode() === 'payments') {
+            <section class="pay-rows" aria-label="Журнал платежей">
               @if (loading()) {
                 <div class="empty-state">
                   <span class="material-icons-sharp">hourglass_top</span>
@@ -203,181 +240,21 @@ function currentMonthInput(): string {
                 </div>
               } @else {
                 @for (link of pageLinks(); track link.id) {
-                  <article class="payment-card tone-{{ rowTone(link) }}">
-                    <header>
-                      <div>
-                        <h2>{{ paymentTitle(link) }}</h2>
-                      </div>
-                      <span class="status-pill {{ statusClass(link.status) }}">{{ specialistReviewForLink(link.id) ? 'Ожидает специалиста' : statusLabel(link.status) }}</span>
-                    </header>
-
-                    @if (paymentAddress(link) || paymentCategory(link)) {
-                      <div class="payment-context-row">
-                        @if (paymentAddress(link)) {
-                          <span>
-                            <small>Адрес</small>
-                            <strong>{{ paymentAddress(link) }}</strong>
-                          </span>
-                        }
-                        @if (paymentCategory(link)) {
-                          <span>
-                            <small>Категория</small>
-                            <strong>{{ paymentCategory(link) }}</strong>
-                          </span>
-                        }
-                      </div>
-                    }
-
-                    <div class="amount-row">
-                      <span>
-                        <small>Сумма</small>
-                        <strong>{{ money(link.amount) }}</strong>
-                      </span>
-                      <span>
-                        <small>Заказ</small>
-                        <strong>#{{ link.orderId || '-' }}</strong>
-                      </span>
-                    </div>
-
-                    @if (isManualPayment(link)) {
-                      @if (isExternalManualPayment(link)) {
-                        <button
-                          type="button"
-                          class="copy-line manual"
-                          (click)="openUrl(link.manualPaymentUrl)"
-                          [disabled]="!link.manualPaymentUrl"
-                        >
-                          <span class="material-icons-sharp">open_in_new</span>
-                          {{ link.manualPaymentButtonLabel || 'Ссылка Альфа-Банк' }}
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="copy-line manual"
-                          (click)="copy(link.manualPhone, 'manual-phone-' + link.id)"
-                          [disabled]="!link.manualPhone"
-                        >
-                          <span class="material-icons-sharp">{{ copied() === 'manual-phone-' + link.id ? 'check' : 'content_copy' }}</span>
-                          {{ link.manualPhone || 'Телефон не указан' }}
-                        </button>
-                      }
-                      <div class="manual-note">
-                        <strong>{{ manualRecipientDisplay(link) }}</strong>
-                        <small>{{ manualSourceLabel(link) }} · {{ link.manualComment || 'Комментарий не задан' }}</small>
-                      </div>
-                    } @else {
-                      <button
-                        type="button"
-                        class="copy-line"
-                        (click)="copy(link.tbankPaymentId, 'payment-' + link.id)"
-                        [disabled]="!link.tbankPaymentId"
-                      >
-                        <span class="material-icons-sharp">{{ copied() === 'payment-' + link.id ? 'check' : 'content_copy' }}</span>
-                        {{ link.tbankPaymentId || 'PaymentId не получен' }}
-                      </button>
-                    }
-
-                    <div class="meta-grid">
-                      <span>
-                        <small>{{ isManualPayment(link) ? 'Метод' : 'OrderId' }}</small>
-                        <strong>{{ isManualPayment(link) ? paymentMethodLabel(link) : (link.tbankOrderId || '-') }}</strong>
-                      </span>
-                      <span>
-                        <small>Профиль</small>
-                        <strong>{{ link.paymentProfileName || link.tbankTerminalKey || 'Основной' }}</strong>
-                      </span>
-                      <span>
-                        <small>Создан</small>
-                        <strong>{{ shortDate(link.createdAt) }}</strong>
-                      </span>
-                      <span>
-                        <small>Истекает</small>
-                        <strong>{{ shortDate(link.expiresAt) }}</strong>
-                      </span>
-                      @if (isManualPayment(link)) {
-                        @if ((link.confirmedAmountKopecks ?? 0) > 0) {
-                          <span>
-                            <small>Подтверждено по выписке</small>
-                            <strong>{{ formatKopecks(link.confirmedAmountKopecks) }}</strong>
-                          </span>
-                        }
-                        <span>
-                          <small>Чек</small>
-                          <strong>{{ receiptStatusLabel(link) }}</strong>
-                        </span>
-                        <span>
-                          <small>Сверка</small>
-                          <strong>{{ shortDate(link.manualConfirmedAt || link.manualReportedAt) }}</strong>
-                        </span>
-                      }
-                    </div>
-
-                    @if (link.payerEmail) {
-                      <button type="button" class="copy-line email" (click)="copy(link.payerEmail, 'email-' + link.id)">
-                        <span class="material-icons-sharp">{{ copied() === 'email-' + link.id ? 'check' : 'mail' }}</span>
-                        {{ link.payerEmail }}
-                      </button>
-                    }
-
-                    @if (link.lastError) {
-                      <p class="error-text">
-                        <span class="material-icons-sharp">priority_high</span>
-                        {{ link.lastError }}
-                      </p>
-                    }
-
-                    <footer>
-                      <button type="button" (click)="openUrl(link.publicUrl)" [disabled]="!link.publicUrl">
-                        <span class="material-icons-sharp">open_in_new</span>
-                        ссылка
-                      </button>
-                      @if (canConfirmManual(link)) {
-                        <button type="button" class="confirm" (click)="confirmManual(link)" [disabled]="mutatingId() === link.id">
-                          <span class="material-icons-sharp">done_all</span>
-                          {{ mutatingId() === link.id ? '...' : 'подтвердить' }}
-                        </button>
-                      }
-                      @if (canConfirmContractorSource(link)) {
-                        <button type="button" class="confirm" (click)="openContractorAudit(link)" [disabled]="mutatingId() === link.id">
-                          <span class="material-icons-sharp">fact_check</span>
-                          сверить поступление
-                        </button>
-                      }
-                      @if (canCloseManualAsUnpaid(link)) {
-                        <button type="button" class="refund" (click)="openUnpaidAudit(link)" [disabled]="mutatingId() === link.id">
-                          <span class="material-icons-sharp">money_off</span>
-                          платежа нет
-                        </button>
-                      }
-                      @if (canMarkManualReceipt(link)) {
-                        <button type="button" class="receipt" (click)="markManualReceipt(link)" [disabled]="mutatingId() === link.id">
-                          <span class="material-icons-sharp">receipt</span>
-                          чек
-                        </button>
-                      }
-                      @if (canMarkLegacyReceipt(link)) {
-                        <button type="button" class="receipt" (click)="markLegacyReceipt(link)" [disabled]="mutatingId() === link.id">
-                          <span class="material-icons-sharp">history</span>
-                          без чека
-                        </button>
-                      }
-                      @if (!isManualPayment(link)) {
-                        <button type="button" (click)="openUrl(link.paymentUrl)" [disabled]="!link.paymentUrl">
-                          <span class="material-icons-sharp">credit_card</span>
-                          банк
-                        </button>
-                        <button
-                          type="button"
-                          class="refund"
-                          (click)="cancel(link)"
-                          [disabled]="!link.refundable || mutatingId() === link.id"
-                        >
-                          <span class="material-icons-sharp">undo</span>
-                          {{ mutatingId() === link.id ? '...' : 'возврат' }}
-                        </button>
-                      }
-                    </footer>
-                  </article>
+                  <button
+                    type="button"
+                    class="pay-row tone-{{ payRowTone(link) }}"
+                    [attr.aria-label]="payRowLabel(link)"
+                    (click)="openPayment(link)"
+                  >
+                    <span class="pay-row-top">
+                      <strong class="pay-row-title">{{ paymentTitle(link) }}</strong>
+                      <span class="pay-row-amount">{{ payRowAmount(link) }}</span>
+                    </span>
+                    <span class="pay-row-bottom">
+                      <span class="pay-row-status tone-{{ payRowTone(link) }}">{{ payRowStatus(link) }}</span>
+                      <span class="pay-row-facts">{{ payRowFacts(link) }}</span>
+                    </span>
+                  </button>
                 } @empty {
                   <div class="empty-state">
                     <span class="material-icons-sharp">search_off</span>
@@ -410,95 +287,104 @@ function currentMonthInput(): string {
                 <span class="material-icons-sharp">swap_vert</span>
               </button>
             </app-mobile-bottom-pager>
-          } @else if (mode() === 'recipients') {
-            <section class="recipient-list" aria-label="Подтверждённые оплаты по получателям до возвратов">
-              <article class="manager-save-card recipient-summary-card">
-                <div>
-                  <p>{{ recipientMonthlySummary()?.month || recipientSummaryMonth() }}</p>
-                  <h2>{{ formatKopecks(recipientMonthlySummary()?.totalAmountKopecks) }}</h2>
-                  <small>
-                    {{ recipientMonthlySummary()?.totalRecipients || 0 }} получателей ·
-                    {{ recipientMonthlySummary()?.totalPayments || 0 }} платежей · до возвратов
-                  </small>
-                </div>
-                <button type="button" (click)="loadRecipientMonthlySummary()" [disabled]="loadingRecipientSummary()">
-                  <span class="material-icons-sharp">refresh</span>
-                  {{ loadingRecipientSummary() ? '...' : 'Обновить' }}
-                </button>
-              </article>
-
-              <article class="profile-card month-picker-card">
-                <label class="profile-field">
-                  <span>Месяц</span>
-                  <input
-                    type="month"
-                    [ngModel]="recipientSummaryMonth()"
-                    (ngModelChange)="setRecipientSummaryMonth($event)"
-                    aria-label="Месяц сводки по получателям"
-                  >
-                </label>
-              </article>
-
-              @if (recipientSummaryError(); as summaryError) {
-                <div class="empty-state error" role="alert">
-                  <span class="material-icons-sharp">warning</span>
-                  <strong>{{ summaryError }}</strong>
-                  <small>Платежи и задания продолжают работать. Нажмите «Обновить», чтобы повторить только сводку.</small>
-                </div>
-              }
-
-              @if (loadingRecipientSummary()) {
-                <div class="empty-state">
-                  <span class="material-icons-sharp">hourglass_top</span>
-                  <strong>Загружаем сводку</strong>
-                </div>
-              } @else {
-                @for (item of recipientSummaryItems(); track item.accountingRecipientKey || item.manualRecipientName) {
-                  <article class="payment-card recipient-card tone-green">
-                    <header>
-                      <div>
-                        <h2>{{ recipientSummaryRecipientLabel(item) }}</h2>
-                        <small>{{ recipientSummarySourceLabel(item) }}</small>
-                      </div>
-                      <span class="status-pill paid">{{ item.paymentCount }}</span>
-                    </header>
-
-                    <div class="copy-line manual">
-                      <span class="material-icons-sharp">account_tree</span>
-                      {{ recipientSummaryDestinationLabel(item) }}
-                    </div>
-
-                    <div class="amount-row">
-                      <span>
-                        <small>Подтверждено до возвратов</small>
-                        <strong>{{ formatKopecks(item.amountKopecks) }}</strong>
-                      </span>
-                      <span>
-                        <small>Платежи</small>
-                        <strong>{{ item.paymentCount }}</strong>
-                      </span>
-                    </div>
-
-                    <div class="meta-grid">
-                      <span>
-                        <small>Первая сверка</small>
-                        <strong>{{ shortDate(item.firstConfirmedAt) }}</strong>
-                      </span>
-                      <span>
-                        <small>Последняя сверка</small>
-                        <strong>{{ shortDate(item.lastConfirmedAt) }}</strong>
-                      </span>
-                    </div>
-                  </article>
-                } @empty {
-                  <div class="empty-state">
-                    <span class="material-icons-sharp">payments</span>
-                    <strong>За этот месяц подтвержденных ручных оплат нет</strong>
+          } @else if (mode() === 'totals') {
+            <section class="totals-list" aria-label="Итоги">
+              <article class="totals-block">
+                <header class="totals-head">
+                  <div class="totals-heading">
+                    <h2>Сейчас в платежах</h2>
+                    <p>{{ totalsScope() }}. Нажмите на число, чтобы открыть эти платежи.</p>
                   </div>
+                  @if (totalsNarrowed()) {
+                    <button type="button" class="totals-button" (click)="resetFilters()">Без фильтров</button>
+                  }
+                </header>
+                <div class="totals-stats">
+                  @for (stat of nowStats(); track stat.key) {
+                    <button
+                      type="button"
+                      class="totals-stat tone-{{ stat.tone }}"
+                      [attr.aria-label]="stat.label + ': ' + stat.value + '. Открыть в платежах'"
+                      (click)="openJournalWithStatus(stat.filter)"
+                    >
+                      <strong>{{ stat.value }}</strong>
+                      <span>{{ stat.label }}</span>
+                      @if (stat.note) {
+                        <small>{{ stat.note }}</small>
+                      }
+                    </button>
+                  } @empty {
+                    <p class="totals-empty">
+                      {{ journalLoading() || totalsLoading() ? 'Считаю…' : 'Цифры не прочитаны: потяните страницу вниз, чтобы обновить.' }}
+                    </p>
+                  }
+                </div>
+              </article>
+
+              <article class="totals-block">
+                <header class="totals-head">
+                  <div class="totals-heading">
+                    <h2>Переводы на карту за {{ recipientMonthLabel() }}</h2>
+                    @if (recipientMonthlySummary(); as summary) {
+                      <p>
+                        Получателей: {{ summary.totalRecipients }} · {{ paymentsCount(summary.totalPayments) }} ·
+                        {{ formatKopecks(summary.totalAmountKopecks) }} Суммы до возвратов.
+                      </p>
+                    } @else {
+                      <p>Кому зачтены подтверждённые переводы. Суммы до возвратов.</p>
+                    }
+                  </div>
+                </header>
+                <div class="totals-month-row">
+                  <label class="totals-month">
+                    <span>Месяц</span>
+                    <input
+                      type="month"
+                      [ngModel]="recipientSummaryMonth()"
+                      (ngModelChange)="setRecipientSummaryMonth($event)"
+                      aria-label="Месяц сводки по получателям"
+                    >
+                  </label>
+                  <button type="button" class="totals-button" (click)="loadRecipientMonthlySummary()" [disabled]="loadingRecipientSummary()">
+                    <span class="material-icons-sharp">refresh</span>
+                    {{ loadingRecipientSummary() ? 'Обновляю' : 'Обновить' }}
+                  </button>
+                </div>
+
+                @if (recipientSummaryError(); as summaryError) {
+                  <p class="totals-error" role="alert">
+                    {{ summaryError }} Платежи продолжают работать; повторите обновление сводки позже.
+                  </p>
                 }
-              }
+
+                <ul class="totals-recipients">
+                  @for (item of recipientSummaryItems(); track item.accountingRecipientKey || item.manualRecipientName) {
+                    <li class="totals-recipient" [class.unknown]="item.attributionKnown === false">
+                      <div class="totals-recipient-who">
+                        <strong>{{ recipientSummaryRecipientLabel(item) }}</strong>
+                        <small>{{ recipientRole(item) }}@if (recipientPeriod(item); as period) { · {{ period }} }</small>
+                      </div>
+                      <span class="totals-recipient-count">{{ paymentsCount(item.paymentCount) }}</span>
+                      <strong class="totals-recipient-sum">{{ formatKopecks(item.amountKopecks) }}</strong>
+                    </li>
+                  } @empty {
+                    <li class="totals-empty">
+                      {{ loadingRecipientSummary() ? 'Загружаю…' : 'За этот месяц подтверждённых переводов на карту нет.' }}
+                    </li>
+                  }
+                </ul>
+                @if (recipientMonthlySummary(); as summary) {
+                  @if (summary.items.length > 1) {
+                    <footer class="totals-total">
+                      <span>Итого</span>
+                      <span class="totals-recipient-count">{{ paymentsCount(summary.totalPayments) }}</span>
+                      <strong class="totals-recipient-sum">{{ formatKopecks(summary.totalAmountKopecks) }}</strong>
+                    </footer>
+                  }
+                }
+              </article>
             </section>
-          } @else if (mode() === 'launch') {
+          } @else if (mode() === 'settings' && settingsMode() === 'launch') {
             <section class="launch-list" aria-label="Пульт запуска банка">
               @if (runtimeSettings(); as settings) {
                 <article class="launch-card launch-summary-card">
@@ -622,7 +508,7 @@ function currentMonthInput(): string {
                 </div>
               }
             </section>
-          } @else if (mode() === 'tasks') {
+          } @else if (mode() === 'settings' && settingsMode() === 'tasks') {
             <section class="task-list" aria-label="Ручные платежные задания">
               <article class="manager-save-card">
                 <div>
@@ -918,7 +804,7 @@ function currentMonthInput(): string {
                 </div>
               }
             </section>
-          } @else if (mode() === 'profiles') {
+          } @else if (mode() === 'settings' && settingsMode() === 'profiles') {
             <section class="profile-list" aria-label="Платежные профили">
               @if (status(); as bank) {
                 <article class="bank-card">
@@ -1094,7 +980,7 @@ function currentMonthInput(): string {
                 <div class="empty-state">Профили не найдены.</div>
               }
             </section>
-          } @else {
+          } @else if (mode() === 'settings' && settingsMode() === 'managers') {
             <section class="manager-profile-list" aria-label="Платежные профили менеджеров">
               <article class="manager-save-card">
                 <div>
@@ -1130,6 +1016,181 @@ function currentMonthInput(): string {
             </section>
           }
         </main>
+
+        <ion-modal class="sheet-modal tbank-payment-sheet" [isOpen]="selectedPayment() !== null" (didDismiss)="closePayment()">
+          <ng-template>
+            @if (selectedPayment(); as link) {
+              <div class="sheet-body tbank-payment-sheet-body">
+                <header class="sheet-head">
+                  <div>
+                    <p class="sheet-note">Заказ №{{ link.orderId || '—' }} · счёт №{{ link.id }}</p>
+                    <h2>{{ paymentTitle(link) }}</h2>
+                  </div>
+                  <button class="icon-button" type="button" (click)="closePayment()" aria-label="Закрыть карточку платежа">
+                    <span class="material-icons-sharp">close</span>
+                  </button>
+                </header>
+
+                <section class="sheet-form-content tbank-payment-sheet-content">
+                  <article class="payment-card tone-{{ rowTone(link) }}">
+                    <div class="pay-card-sum">
+                      <strong>{{ payRowAmount(link) }}</strong>
+                      <span class="pay-row-status tone-{{ payRowTone(link) }}">{{ payRowStatus(link) }}</span>
+                    </div>
+                    <p class="pay-card-route">{{ payRowRoute(link) }}</p>
+
+                    @if (paymentAddress(link) || paymentCategory(link)) {
+                      <div class="payment-context-row">
+                        @if (paymentAddress(link)) {
+                          <span>
+                            <small>Адрес</small>
+                            <strong>{{ paymentAddress(link) }}</strong>
+                          </span>
+                        }
+                        @if (paymentCategory(link)) {
+                          <span>
+                            <small>Категория</small>
+                            <strong>{{ paymentCategory(link) }}</strong>
+                          </span>
+                        }
+                      </div>
+                    }
+
+                    @if (isManualPayment(link)) {
+                      @if (isExternalManualPayment(link)) {
+                        <button
+                          type="button"
+                          class="copy-line manual"
+                          (click)="openUrl(link.manualPaymentUrl)"
+                          [disabled]="!link.manualPaymentUrl"
+                        >
+                          <span class="material-icons-sharp">open_in_new</span>
+                          {{ link.manualPaymentButtonLabel || 'Ссылка Альфа-Банк' }}
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="copy-line manual"
+                          (click)="copy(link.manualPhone, 'manual-phone-' + link.id)"
+                          [disabled]="!link.manualPhone"
+                        >
+                          <span class="material-icons-sharp">{{ copied() === 'manual-phone-' + link.id ? 'check' : 'content_copy' }}</span>
+                          {{ link.manualPhone || 'Телефон не указан' }}
+                        </button>
+                      }
+                      <div class="manual-note">
+                        <strong>{{ manualRecipientDisplay(link) }}</strong>
+                        <small>{{ manualSourceLabel(link) }} · {{ link.manualComment || 'Комментарий не задан' }}</small>
+                      </div>
+                    } @else {
+                      <button
+                        type="button"
+                        class="copy-line"
+                        (click)="copy(link.tbankPaymentId, 'payment-' + link.id)"
+                        [disabled]="!link.tbankPaymentId"
+                      >
+                        <span class="material-icons-sharp">{{ copied() === 'payment-' + link.id ? 'check' : 'content_copy' }}</span>
+                        {{ link.tbankPaymentId || 'PaymentId не получен' }}
+                      </button>
+                    }
+
+                    <div class="meta-grid">
+                      <span>
+                        <small>{{ isManualPayment(link) ? 'Метод' : 'OrderId' }}</small>
+                        <strong>{{ isManualPayment(link) ? paymentMethodLabel(link) : (link.tbankOrderId || '-') }}</strong>
+                      </span>
+                      <span>
+                        <small>Профиль</small>
+                        <strong>{{ link.paymentProfileName || link.tbankTerminalKey || 'Основной' }}</strong>
+                      </span>
+                      <span>
+                        <small>Создан</small>
+                        <strong>{{ shortDate(link.createdAt) }}</strong>
+                      </span>
+                      <span>
+                        <small>Истекает</small>
+                        <strong>{{ shortDate(link.expiresAt) }}</strong>
+                      </span>
+                      @if (isManualPayment(link)) {
+                        @if ((link.confirmedAmountKopecks ?? 0) > 0) {
+                          <span>
+                            <small>Подтверждено по выписке</small>
+                            <strong>{{ formatKopecks(link.confirmedAmountKopecks) }}</strong>
+                          </span>
+                        }
+                        <span>
+                          <small>Сверка</small>
+                          <strong>{{ shortDate(link.manualConfirmedAt || link.manualReportedAt) }}</strong>
+                        </span>
+                      }
+                    </div>
+
+                    @if (receiptLine(link); as receipt) {
+                      <p class="receipt-line" [class.receipt-quiet]="receipt.tone === 'quiet'">
+                        <span class="material-icons-sharp" aria-hidden="true">{{ receipt.icon }}</span>
+                        <span>{{ receipt.text }}</span>
+                      </p>
+                    }
+
+                    @if (link.payerEmail) {
+                      <button type="button" class="copy-line email" (click)="copy(link.payerEmail, 'email-' + link.id)">
+                        <span class="material-icons-sharp">{{ copied() === 'email-' + link.id ? 'check' : 'mail' }}</span>
+                        {{ link.payerEmail }}
+                      </button>
+                    }
+
+                    @if (link.lastError) {
+                      <p class="error-text">
+                        <span class="material-icons-sharp">priority_high</span>
+                        {{ link.lastError }}
+                      </p>
+                    }
+
+                    <footer>
+                      <button type="button" (click)="openUrl(link.publicUrl)" [disabled]="!link.publicUrl">
+                        <span class="material-icons-sharp">open_in_new</span>
+                        ссылка
+                      </button>
+                      @if (canConfirmManual(link)) {
+                        <button type="button" class="confirm" (click)="confirmManual(link)" [disabled]="mutatingId() === link.id">
+                          <span class="material-icons-sharp">done_all</span>
+                          {{ mutatingId() === link.id ? '...' : 'подтвердить' }}
+                        </button>
+                      }
+                      @if (canConfirmContractorSource(link)) {
+                        <button type="button" class="confirm" (click)="openContractorAudit(link)" [disabled]="mutatingId() === link.id">
+                          <span class="material-icons-sharp">fact_check</span>
+                          сверить поступление
+                        </button>
+                      }
+                      @if (canCloseManualAsUnpaid(link)) {
+                        <button type="button" class="refund" (click)="openUnpaidAudit(link)" [disabled]="mutatingId() === link.id">
+                          <span class="material-icons-sharp">money_off</span>
+                          платежа нет
+                        </button>
+                      }
+                      @if (!isManualPayment(link)) {
+                        <button type="button" (click)="openUrl(link.paymentUrl)" [disabled]="!link.paymentUrl">
+                          <span class="material-icons-sharp">credit_card</span>
+                          банк
+                        </button>
+                        <button
+                          type="button"
+                          class="refund"
+                          (click)="cancel(link)"
+                          [disabled]="!link.refundable || mutatingId() === link.id"
+                        >
+                          <span class="material-icons-sharp">undo</span>
+                          {{ mutatingId() === link.id ? '...' : 'возврат' }}
+                        </button>
+                      }
+                    </footer>
+                  </article>
+                </section>
+              </div>
+            }
+          </ng-template>
+        </ion-modal>
 
         <ion-modal class="sheet-modal tbank-date-sheet" [isOpen]="dateSheetOpen()" (didDismiss)="closeDateSheet()">
           <ng-template>
@@ -2309,6 +2370,375 @@ function currentMonthInput(): string {
       background: rgba(218, 168, 36, 0.18);
     }
 
+    /* ---- «Решить» -------------------------------------------------------------------------------------- */
+
+    .bank-inbox {
+      display: flex;
+      flex: 1 1 0;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.58rem;
+      overflow-y: auto;
+      padding: 0.02rem 0.02rem 0.25rem;
+      scrollbar-width: none;
+    }
+
+    .bank-inbox[hidden] { display: none; }
+    .bank-inbox::-webkit-scrollbar { display: none; }
+    .bank-inbox > * { flex: 0 0 auto; }
+
+    /* ---- The journal: short rows; a row opens the sheet of the payment ---------------------------------- */
+
+    .pay-rows {
+      display: flex;
+      flex: 1 1 0;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.45rem;
+      overflow-y: auto;
+      padding: 0.02rem 0.02rem 0.25rem;
+      scrollbar-width: none;
+    }
+
+    .pay-rows::-webkit-scrollbar { display: none; }
+    .pay-rows > .empty-state { flex: 0 0 auto; }
+
+    .pay-row {
+      --pay-accent: rgba(135, 151, 178, 0.45);
+      display: grid;
+      flex: 0 0 auto;
+      gap: 0.28rem;
+      width: 100%;
+      min-width: 0;
+      min-height: 3.6rem;
+      border: 1px solid rgba(135, 151, 178, 0.22);
+      border-left: 4px solid var(--pay-accent);
+      border-radius: 0.9rem;
+      padding: 0.55rem 0.7rem;
+      color: var(--otziv-dark);
+      background: linear-gradient(145deg, var(--otziv-white), rgba(248, 251, 255, 0.96));
+      box-shadow: 0 0.4rem 1rem rgba(31, 44, 71, 0.05);
+      font: inherit;
+      text-align: left;
+    }
+
+    .pay-row.tone-paid { --pay-accent: #49a88c; }
+    .pay-row.tone-wait { --pay-accent: #d9a826; }
+    .pay-row.tone-returned { --pay-accent: #749acf; }
+    .pay-row.tone-problem { --pay-accent: var(--otziv-danger); }
+
+    .pay-row-top,
+    .pay-row-bottom {
+      display: flex;
+      min-width: 0;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .pay-row-bottom { align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 0.25rem 0.45rem; }
+
+    .pay-row-title {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pay-row-amount {
+      flex: none;
+      font-size: 0.9rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pay-row-status {
+      flex: none;
+      border-radius: 999px;
+      padding: 0.12rem 0.5rem;
+      color: #87651d;
+      background: rgba(218, 168, 36, 0.16);
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .pay-row-status.tone-paid { color: #267d68; background: rgba(68, 158, 133, 0.14); }
+    .pay-row-status.tone-returned { color: #315f97; background: rgba(116, 154, 207, 0.16); }
+    .pay-row-status.tone-problem { color: var(--otziv-danger); background: rgba(239, 52, 95, 0.12); }
+    .pay-row-status.tone-quiet { color: var(--otziv-info); background: rgba(135, 151, 178, 0.14); }
+
+    .pay-row-facts {
+      min-width: 0;
+      /* Beside a short status, under a long one: never a narrow column of three lines. */
+      flex: 1 1 12rem;
+      color: var(--otziv-info);
+      font-size: 0.72rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .tbank-payment-sheet { --height: min(88vh, 46rem); }
+    .tbank-payment-sheet-body { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+    .tbank-payment-sheet-content { align-content: start; overflow-y: auto; }
+
+    /* The card was drawn for a narrow carousel tile; in the sheet it reads at the size of a window. */
+    .tbank-payment-sheet-content .payment-card {
+      height: auto;
+      overflow: visible;
+      gap: 0.6rem;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .tbank-payment-sheet-content .payment-card small { font-size: 0.7rem; font-weight: 700; white-space: normal; }
+    .tbank-payment-sheet-content .payment-card strong { overflow-wrap: anywhere; }
+    .tbank-payment-sheet-content .payment-card footer { margin-top: 0.2rem; gap: 0.45rem; }
+
+    .tbank-payment-sheet-content .payment-card footer button {
+      min-height: 2.75rem;
+      flex: 1 1 8rem;
+      border-radius: 0.8rem;
+      padding: 0 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .tbank-payment-sheet-content .payment-card footer .material-icons-sharp { font-size: 1.05rem; }
+    .tbank-payment-sheet-content .copy-line { min-height: 2.6rem; border-radius: 0.8rem; font-size: 0.82rem; }
+
+    .pay-card-sum {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem 0.6rem;
+    }
+
+    .pay-card-sum strong { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .pay-card-sum .pay-row-status { font-size: 0.74rem; }
+    .pay-card-route { margin: 0; font-size: 0.84rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+
+    .receipt-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.35rem;
+      margin: 0;
+      color: #267d68;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .receipt-line .material-icons-sharp { flex: none; font-size: 1.05rem; }
+    .receipt-line.receipt-quiet { color: var(--otziv-info); }
+
+    /* ---- «Итоги» ----------------------------------------------------------------------------------------- */
+
+    .totals-list {
+      display: flex;
+      flex: 1 1 0;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.58rem;
+      overflow-y: auto;
+      padding: 0.02rem 0.02rem 0.25rem;
+      scrollbar-width: none;
+    }
+
+    .totals-list::-webkit-scrollbar { display: none; }
+
+    .totals-block {
+      display: grid;
+      flex: 0 0 auto;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid rgba(135, 151, 178, 0.2);
+      border-radius: 1rem;
+      color: var(--otziv-dark);
+      background: linear-gradient(145deg, var(--otziv-white), rgba(248, 251, 255, 0.96));
+      box-shadow: 0 0.7rem 1.7rem rgba(31, 44, 71, 0.065);
+    }
+
+    .totals-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+      padding: 0.75rem 0.75rem 0.55rem;
+    }
+
+    .totals-heading { flex: 1 1 12rem; min-width: 0; }
+    .totals-heading h2 { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+    .totals-heading p { margin: 0.12rem 0 0; color: var(--otziv-info); font-size: 0.76rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+    .totals-button {
+      display: inline-flex;
+      min-height: 2.75rem;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      border: 1px solid rgba(135, 151, 178, 0.3);
+      border-radius: 0.8rem;
+      padding: 0 0.8rem;
+      color: #315f97;
+      background: var(--otziv-white);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .totals-button:disabled { color: var(--otziv-info); }
+    .totals-button .material-icons-sharp { font-size: 1.05rem; }
+
+    .totals-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+      min-width: 0;
+      padding: 0 0.75rem 0.75rem;
+    }
+
+    .totals-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+    .totals-stat {
+      --totals-accent: rgba(135, 151, 178, 0.45);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      justify-items: start;
+      gap: 0.1rem;
+      min-width: 0;
+      min-height: 4.2rem;
+      border: 1px solid rgba(135, 151, 178, 0.22);
+      border-left: 4px solid var(--totals-accent);
+      border-radius: 0.85rem;
+      padding: 0.5rem 0.65rem;
+      color: var(--otziv-dark);
+      background: var(--otziv-white);
+      font: inherit;
+      text-align: left;
+    }
+
+    .totals-stat strong { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .totals-stat span { color: var(--otziv-info); font-size: 0.76rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .totals-stat small { color: var(--otziv-info); font-size: 0.7rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .totals-stat.tone-good { --totals-accent: #49a88c; }
+    .totals-stat.tone-good strong { color: #267d68; }
+    .totals-stat.tone-wait { --totals-accent: #d9a826; }
+    .totals-stat.tone-wait strong { color: #87651d; }
+    .totals-stat.tone-bad { --totals-accent: var(--otziv-danger); }
+    .totals-stat.tone-bad strong,
+    .totals-stat.tone-bad small { color: var(--otziv-danger); }
+
+    .totals-month-row { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0 0.75rem 0.65rem; }
+
+    .totals-month {
+      display: flex;
+      flex: 1 1 12rem;
+      min-width: min(100%, 12rem);
+      min-height: 2.75rem;
+      align-items: center;
+      gap: 0.45rem;
+      border: 1px solid rgba(135, 151, 178, 0.3);
+      border-radius: 0.8rem;
+      padding: 0 0.7rem;
+      background: var(--otziv-white);
+    }
+
+    .totals-month span { flex: none; color: var(--otziv-info); font-size: 0.72rem; font-weight: 800; }
+
+    .totals-month input {
+      width: 100%;
+      min-width: 0;
+      min-height: 2.4rem;
+      border: 0;
+      padding: 0;
+      color: var(--otziv-dark);
+      background: transparent;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .totals-month-row .totals-button { flex: 1 1 7rem; }
+
+    .totals-recipients { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; }
+
+    .totals-recipient,
+    .totals-total {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.2rem 0.7rem;
+      min-width: 0;
+      padding: 0.55rem 0.75rem;
+      border-top: 1px solid rgba(135, 151, 178, 0.18);
+    }
+
+    .totals-recipient-who { display: grid; grid-column: 1 / -1; gap: 0.08rem; min-width: 0; }
+    .totals-recipient-who strong { font-size: 0.88rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+    .totals-recipient-who small { color: var(--otziv-info); font-size: 0.72rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .totals-recipient.unknown .totals-recipient-who strong { color: #87651d; }
+    .totals-recipient-count { color: var(--otziv-info); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+    .totals-recipient-sum { font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .totals-total { background: rgba(135, 151, 178, 0.08); font-size: 0.84rem; font-weight: 800; }
+    .totals-total > span:first-child { grid-column: 1 / -1; }
+    .totals-total .totals-recipient-count { color: var(--otziv-dark); }
+
+    .totals-empty { margin: 0; padding: 0.75rem; color: var(--otziv-info); font-size: 0.8rem; line-height: 1.4; }
+    .totals-stats > .totals-empty { grid-column: 1 / -1; padding: 0.1rem 0; }
+
+    .totals-error {
+      margin: 0 0.75rem 0.65rem;
+      border: 1px solid rgba(239, 52, 95, 0.24);
+      border-radius: 0.8rem;
+      padding: 0.55rem 0.65rem;
+      color: var(--otziv-danger);
+      background: rgba(239, 52, 95, 0.08);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .pay-row:focus-visible,
+    .totals-stat:focus-visible,
+    .totals-button:focus-visible { outline: 2px solid var(--otziv-primary); outline-offset: 2px; }
+
+    :host-context(body.otziv-dark-theme) .pay-row,
+    :host-context(body.otziv-dark-theme) .totals-block,
+    :host-context(body.otziv-dark-theme) .totals-stat,
+    :host-context(body.otziv-dark-theme) .totals-button,
+    :host-context(body.otziv-dark-theme) .totals-month {
+      color: var(--otziv-dark);
+      border-color: rgba(183, 198, 221, 0.2);
+      background: var(--otziv-white);
+      box-shadow: none;
+    }
+
+    :host-context(body.otziv-dark-theme) .pay-row { border-left-color: var(--pay-accent); }
+    :host-context(body.otziv-dark-theme) .totals-stat { border-left-color: var(--totals-accent); }
+    :host-context(body.otziv-dark-theme) .totals-button { color: #a2c5f2; }
+    :host-context(body.otziv-dark-theme) .totals-total { background: rgba(183, 198, 221, 0.08); }
+    :host-context(body.otziv-dark-theme) .pay-row-status,
+    :host-context(body.otziv-dark-theme) .totals-stat.tone-wait strong,
+    :host-context(body.otziv-dark-theme) .totals-recipient.unknown .totals-recipient-who strong { color: #e4c981; }
+    :host-context(body.otziv-dark-theme) .pay-row-status.tone-paid,
+    :host-context(body.otziv-dark-theme) .totals-stat.tone-good strong,
+    :host-context(body.otziv-dark-theme) .receipt-line { color: #8fe0c2; }
+    :host-context(body.otziv-dark-theme) .pay-row-status.tone-returned { color: #a2c5f2; }
+    :host-context(body.otziv-dark-theme) .pay-row-status.tone-problem { color: #ff9db4; }
+    :host-context(body.otziv-dark-theme) .pay-row-status.tone-quiet,
+    :host-context(body.otziv-dark-theme) .receipt-line.receipt-quiet { color: var(--otziv-info); }
+
     @media (max-width: 360px) {
       .tbank-page {
         padding-inline: 0.48rem;
@@ -2342,8 +2772,39 @@ export class TbankPage implements OnInit, OnDestroy {
     { key: 'manual', label: 'Ручные', icon: 'phone_iphone', tone: 'yellow' }
   ];
 
-  readonly mode = signal<TbankMode>('payments');
+  /** Payment tasks are retired from the screens; see MANUAL_PAYMENT_TASKS_UI. */
+  readonly manualTasksUi = MANUAL_PAYMENT_TASKS_UI;
+  readonly mode = signal<TbankMode>('inbox');
+  readonly settingsMode = signal<TbankSettingsMode>('launch');
+  /** The list of «Решить» as last read: undefined while it loads, null when it could not be read. */
+  readonly attention = signal<BankAttention | null | undefined>(undefined);
+  readonly attentionCount = computed(() => this.attention()?.items?.length ?? 0);
+  /**
+   * Manual payment checks the list of «Решить» shows. While it loads nothing is listed twice; when it could
+   * not be read every open check stays visible in the block below it.
+   */
+  readonly coveredReviews = computed<CoveredReviews>(() => {
+    const attention = this.attention();
+    if (attention === undefined) return 'all';
+    if (attention === null) return null;
+    const covered = new Set<number>();
+    for (const item of [...(attention.items ?? []), ...(attention.autoConfirming ?? [])]) {
+      if (item.reviewId != null) covered.add(item.reviewId);
+    }
+    return covered;
+  });
+  /** The journal's own guards, handed to the cards of «Решить»: a card never offers what the journal refuses. */
+  readonly attentionGuards: BankAttentionGuards = {
+    // The owner's request is answered in Telegram; the app has no window for it, the card leads to the journal.
+    canInspectOwnerApproval: () => false,
+    canConfirmContractorSource: link => this.canConfirmContractorSource(link),
+    canConfirmManual: link => this.canConfirmManual(link),
+    canCloseManualAsUnpaid: link => this.canCloseManualAsUnpaid(link),
+    review: reviewId => this.specialistOpenReviews().find(review => review.id === reviewId)
+  };
   readonly links = signal<AdminPaymentLinkResponse[]>([]);
+  /** The payment whose sheet is open. Kept as a row of its own, so the sheet survives the journal reload. */
+  readonly selectedPayment = signal<AdminPaymentLinkResponse | null>(null);
   readonly specialistOpenReviews = signal<SpecialistPaymentReview[]>([]);
   readonly status = signal<TbankPaymentStatus | null>(null);
   readonly profiles = signal<PaymentProfileResponse[]>([]);
@@ -2433,6 +2894,13 @@ export class TbankPage implements OnInit, OnDestroy {
   private manualTaskEditEpoch = 0;
   readonly modeItems = computed<MobileStatusItem[]>(() => [
     {
+      key: 'inbox',
+      title: 'решить',
+      value: this.attention() === undefined ? '·' : this.attentionCount(),
+      icon: 'task_alt',
+      tone: this.attentionCount() ? 'red' : 'green'
+    },
+    {
       key: 'payments',
       title: 'платежи',
       value: `${this.links().length}/${this.paymentTotalElements() || this.links().length}`,
@@ -2440,41 +2908,57 @@ export class TbankPage implements OnInit, OnDestroy {
       tone: 'blue'
     },
     {
-      key: 'recipients',
-      title: 'получатели',
-      value: this.recipientMonthlySummary()?.totalRecipients ?? 0,
-      icon: 'account_balance_wallet',
+      key: 'totals',
+      title: 'итоги',
+      value: this.totalsSummary()?.paid ?? '·',
+      icon: 'insights',
       tone: 'teal'
     },
     {
-      key: 'launch',
-      title: 'запуск',
+      key: 'settings',
+      title: 'настройки',
       value: this.activeRuntimeMode() === 'TEST' ? 'тест' : 'боевой',
-      icon: 'rocket_launch',
+      icon: 'tune',
       tone: this.activeRuntimeMode() === 'TEST' ? 'yellow' : 'green'
-    },
-    {
-      key: 'tasks',
-      title: 'задания',
-      value: this.activeManualTaskCount(),
-      icon: 'playlist_add_check',
-      tone: 'yellow'
-    },
-    {
-      key: 'profiles',
-      title: 'профили',
-      value: this.profiles().length,
-      icon: 'storefront',
-      tone: 'green'
-    },
-    {
-      key: 'managers',
-      title: 'менеджеры',
-      value: this.managerProfiles().length,
-      icon: 'manage_accounts',
-      tone: 'yellow'
     }
   ]);
+  readonly settingsItems = computed<MobileStatusItem[]>(() => {
+    const items: MobileStatusItem[] = [
+      {
+        key: 'launch',
+        title: 'запуск',
+        value: this.activeRuntimeMode() === 'TEST' ? 'тест' : 'боевой',
+        icon: 'rocket_launch',
+        tone: this.activeRuntimeMode() === 'TEST' ? 'yellow' : 'green'
+      },
+      { key: 'profiles', title: 'профили', value: this.profiles().length, icon: 'storefront', tone: 'green' },
+      { key: 'managers', title: 'менеджеры', value: this.managerProfiles().length, icon: 'manage_accounts', tone: 'yellow' }
+    ];
+    if (this.manualTasksUi) {
+      items.splice(1, 0, {
+        key: 'tasks', title: 'задания', value: this.activeManualTaskCount(), icon: 'playlist_add_check', tone: 'yellow'
+      });
+    }
+    return items;
+  });
+  /**
+   * «Итоги» count every status: the journal answer read with «Все» for the search, dates and source that are
+   * selected now. A status filter of «Платежи» does not change them; an answer for other filters is not shown.
+   */
+  private readonly totalsSummary = computed(() => {
+    const overview = this.overviewSummary();
+    return overview && overview.key === this.journalOverviewKey() ? overview.summary : null;
+  });
+  readonly nowStats = computed(() => bankNowStats(this.totalsSummary()));
+  readonly totalsScope = computed(() =>
+    bankTotalsScope(this.paymentSource(), this.search(), this.dateFrom(), this.dateTo()));
+  /** The figures cover a part of the journal only: a search or dates are set in «Платежи». */
+  readonly totalsNarrowed = computed(() =>
+    Boolean(this.search().trim()) || Boolean(this.dateFrom()) || Boolean(this.dateTo()));
+  readonly totalsLoading = signal(false);
+  private totalsOverviewEpoch = 0;
+  readonly recipientMonthLabel = computed(() =>
+    bankMonthLabel(this.recipientMonthlySummary()?.month ?? this.recipientSummaryMonth()));
   readonly paymentStatusItems = computed<MobileStatusItem[]>(() =>
     this.statusOptions.map((option) => ({
       key: option.key,
@@ -2691,7 +3175,8 @@ export class TbankPage implements OnInit, OnDestroy {
       const state = await this.pageReads.read(ticket, forkJoin({
         status: this.orderPaymentApi.getTbankStatus(),
         profiles: this.paymentConfigurationApi.getAdminTbankPaymentProfiles(),
-        manualTasks: this.manualPaymentTasksApi.getAdminManualPaymentTasks(),
+        // Payment tasks are retired from the screens (MANUAL_PAYMENT_TASKS_UI): their list is not read.
+        manualTasks: this.manualTasksUi ? this.manualPaymentTasksApi.getAdminManualPaymentTasks() : of([]),
         runtimeSettings: this.paymentConfigurationApi.getAdminTbankRuntimeSettings()
       }));
       if (!state || !this.pageReads.accepts(ticket)) return;
@@ -2709,16 +3194,77 @@ export class TbankPage implements OnInit, OnDestroy {
   }
 
   onSpecialistPaymentChanged(): void {
+    this.bankAttention?.load();
     void this.loadPaymentLinks();
     void this.loadRecipientMonthlySummary();
   }
 
+  onAttentionLoaded(attention: BankAttention | null): void {
+    this.attention.set(attention);
+  }
+
+  /** A button of a «Решить» card: opens the very window (or runs the very action) the journal row has. */
+  onAttentionAction(event: BankAttentionActionEvent): void {
+    const { item, key } = event;
+    const link = item.link ?? null;
+    switch (key) {
+      case 'journal':
+        if (item.orderId) this.showOrderInJournal(item.orderId);
+        return;
+      case 'contractorAudit':
+        if (link) this.openContractorAudit(link);
+        return;
+      case 'confirmManual':
+        if (link) void this.confirmManual(link);
+        return;
+      case 'closeUnpaid':
+        if (link) this.openUnpaidAudit(link);
+        return;
+      case 'ownerApproval':
+        // No window for the owner's request in the app; the guard never offers this button.
+        return;
+      default: {
+        const review = item.reviewId == null ? undefined : this.attentionGuards.review(item.reviewId);
+        const reviews = this.specialistReviews;
+        if (!review || !reviews) return;
+        if (key === 'reviewReceived') reviews.open(review, 'received', bankAttentionHeadline(item));
+        else if (key === 'reviewAbsent') reviews.open(review, 'absent', bankAttentionHeadline(item));
+        else if (key === 'reviewReconcile') void reviews.reconcile(review);
+        else if (key === 'reviewRetry') void reviews.retry(review);
+      }
+    }
+  }
+
   setMode(mode: TbankMode): void {
+    if (mode === this.mode()) return;
+    // The sheet belongs to the journal: it does not follow the user to another section.
+    this.selectedPayment.set(null);
     this.mode.set(mode);
+    if (mode === 'totals') void this.loadTotalsOverview();
   }
 
   selectModeItem(mode: string): void {
     this.setMode(mode as TbankMode);
+  }
+
+  selectSettingsItem(mode: string): void {
+    this.settingsMode.set(mode as TbankSettingsMode);
+  }
+
+  /** A row of the journal opens the sheet of its payment. */
+  openPayment(link: AdminPaymentLinkResponse): void {
+    this.selectedPayment.set(link);
+  }
+
+  closePayment(): void {
+    this.selectedPayment.set(null);
+  }
+
+  /** A figure of «Итоги» opens its payments in the journal. */
+  openJournalWithStatus(filter: BankNowStatFilter): void {
+    // The section first: a filter set while «Итоги» are open would read their figures once more for nothing.
+    this.setMode('payments');
+    this.setStatusFilter(filter);
   }
 
   setRecipientSummaryMonth(value: string): void {
@@ -2742,6 +3288,7 @@ export class TbankPage implements OnInit, OnDestroy {
     this.statusFilter.set('all');
     this.dateFrom.set('');
     this.dateTo.set('');
+    this.setMode('payments');
     this.setSearch(String(orderId));
   }
 
@@ -3178,7 +3725,7 @@ export class TbankPage implements OnInit, OnDestroy {
     this.error.set(null);
     try {
       const updated = await firstValueFrom(this.paymentAdministrationApi.cancelAdminTbankPaymentLink(link.id));
-      this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
+      this.replaceLink(updated);
       void this.loadPaymentLinks();
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Не удалось выполнить возврат.'));
@@ -3204,7 +3751,7 @@ export class TbankPage implements OnInit, OnDestroy {
     this.error.set(null);
     try {
       const updated = await firstValueFrom(this.paymentAdministrationApi.confirmAdminManualPaymentLink(link.id));
-      this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
+      this.replaceLink(updated);
       void this.loadPaymentLinks();
       await this.loadProfilesOnly();
       await this.loadRecipientMonthlySummary();
@@ -3234,25 +3781,6 @@ export class TbankPage implements OnInit, OnDestroy {
           ? mobilePaymentRouteErrorMessage(error, 'Не удалось подтвердить ручную оплату.')
           : this.errorMessage(error, 'Не удалось подтвердить ручную оплату.'));
       }
-    } finally {
-      this.mutatingId.set(null);
-    }
-  }
-
-  async markManualReceipt(link: AdminPaymentLinkResponse): Promise<void> {
-    if (!this.canMarkManualReceipt(link) || this.mutatingId()) {
-      return;
-    }
-
-    this.mutatingId.set(link.id);
-    this.error.set(null);
-    try {
-      const updated = await firstValueFrom(this.paymentAdministrationApi.markAdminManualPaymentReceipt(link.id));
-      this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
-      void this.loadPaymentLinks();
-      await this.loadProfilesOnly();
-    } catch (error) {
-      this.error.set(this.errorMessage(error, 'Не удалось отметить чек.'));
     } finally {
       this.mutatingId.set(null);
     }
@@ -3338,7 +3866,7 @@ export class TbankPage implements OnInit, OnDestroy {
           paymentAbsent: true,
           note: reason
         }));
-      this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
+      this.replaceLink(updated);
       this.mutatingId.set(null);
       this.closePaymentAudit();
       void this.loadPaymentLinks();
@@ -3348,27 +3876,6 @@ export class TbankPage implements OnInit, OnDestroy {
       this.paymentAuditError.set(this.errorMessage(error, action === 'contractor'
         ? 'Не удалось сохранить сверку по выбранному счёту.'
         : 'Не удалось закрыть ручную инструкцию.'));
-    } finally {
-      this.mutatingId.set(null);
-    }
-  }
-
-  async markLegacyReceipt(link: AdminPaymentLinkResponse): Promise<void> {
-    if (!this.canMarkLegacyReceipt(link) || this.mutatingId()) return;
-    const confirmed = await this.confirm.confirm({
-      title: 'Старая оплата без чека',
-      message: 'Закрыть старую оплату без отметки чека? Денежные суммы при этом не изменятся.',
-      confirmText: 'Закрыть'
-    });
-    if (!confirmed) return;
-    this.mutatingId.set(link.id);
-    this.error.set(null);
-    try {
-      const updated = await firstValueFrom(this.paymentAdministrationApi.markAdminManualPaymentReceiptLegacyNotRequired(link.id));
-      this.links.update((links) => links.map((item) => item.id === updated.id ? updated : item));
-      void this.loadPaymentLinks();
-    } catch (error) {
-      this.error.set(this.errorMessage(error, 'Не удалось закрыть старую оплату без чека.'));
     } finally {
       this.mutatingId.set(null);
     }
@@ -3585,14 +4092,6 @@ export class TbankPage implements OnInit, OnDestroy {
     return manualPaymentAccountingRecipientLabel(item);
   }
 
-  recipientSummaryDestinationLabel(item: ManualPaymentRecipientMonthlySummaryItem): string {
-    return manualPaymentAccountingDestinationLabel(item);
-  }
-
-  recipientSummarySourceLabel(item: ManualPaymentRecipientMonthlySummaryItem): string {
-    return manualPaymentAccountingSourceLabel(item);
-  }
-
   manualTaskTargetLine(task: ManualPaymentTaskResponse): string {
     if (this.isExternalManualTask(task)) {
       return `${task.manualPaymentUrl?.trim() || 'ссылка не настроена'} · ${task.managerTitle || task.username}`;
@@ -3624,15 +4123,6 @@ export class TbankPage implements OnInit, OnDestroy {
       default:
         return status || 'Неизвестно';
     }
-  }
-
-  receiptStatusLabel(link: AdminPaymentLinkResponse): string {
-    if (!this.isManualPayment(link)) {
-      return '';
-    }
-    if (link.receiptStatus === 'MARKED') return 'Чек отмечен';
-    if (link.receiptStatus === 'LEGACY_NOT_REQUIRED') return 'Без чека (старая оплата)';
-    return 'Чек ожидает';
   }
 
   isManualPayment(link: AdminPaymentLinkResponse): boolean {
@@ -3668,16 +4158,45 @@ export class TbankPage implements OnInit, OnDestroy {
     return this.specialistOpenReviews().find(review => review.paymentLinkId === linkId);
   }
 
-  canMarkManualReceipt(link: AdminPaymentLinkResponse): boolean {
-    return !link.archived
-      && this.isManualPayment(link)
-      && link.status === 'CONFIRMED'
-      && link.receiptStatus !== 'MARKED'
-      && link.receiptStatus !== 'LEGACY_NOT_REQUIRED';
+  payRowTone(link: AdminPaymentLinkResponse): PaymentRowTone {
+    return paymentRowTone(link, this.specialistReviewForLink(link.id)?.status);
   }
 
-  canMarkLegacyReceipt(link: AdminPaymentLinkResponse): boolean {
-    return canMarkLegacyReceiptNotRequired(link);
+  payRowStatus(link: AdminPaymentLinkResponse): string {
+    return paymentRowStatus(link, this.specialistReviewForLink(link.id)?.status);
+  }
+
+  payRowAmount(link: AdminPaymentLinkResponse): string {
+    return paymentRowAmount(link);
+  }
+
+  payRowRoute(link: AdminPaymentLinkResponse): string {
+    return paymentRowRoute(link);
+  }
+
+  payRowFacts(link: AdminPaymentLinkResponse): string {
+    return paymentRowFacts(link);
+  }
+
+  payRowLabel(link: AdminPaymentLinkResponse): string {
+    return paymentRowLabel(link, this.paymentTitle(link), this.specialistReviewForLink(link.id)?.status);
+  }
+
+  /** What is known about the receipt of the payment; nothing is marked by hand. */
+  receiptLine(link: AdminPaymentLinkResponse): PaymentReceiptLine | null {
+    return paymentReceiptLine(link.receipt);
+  }
+
+  recipientRole(item: ManualPaymentRecipientMonthlySummaryItem): string {
+    return bankRecipientRole(item);
+  }
+
+  recipientPeriod(item: ManualPaymentRecipientMonthlySummaryItem): string {
+    return bankRecipientPeriod(item.firstConfirmedAt, item.lastConfirmedAt);
+  }
+
+  paymentsCount(count: number | null | undefined): string {
+    return pluralPayments(Number(count ?? 0));
   }
 
   statusLabel(status: string): string {
@@ -3767,6 +4286,7 @@ export class TbankPage implements OnInit, OnDestroy {
     const ticket = this.pageReads.beginRead('journal');
     if (!ticket) return;
     const query = this.paymentLinkQuery();
+    if (this.mode() === 'totals') void this.loadTotalsOverview();
     this.journalLoading.set(true);
     this.journalError.set(null);
     this.links.set([]);
@@ -3826,8 +4346,52 @@ export class TbankPage implements OnInit, OnDestroy {
     this.adminTaskOperationKey.rotate();
   }
 
+  /**
+   * The figures of «Итоги» for every status. While the journal status is «Все» its own answer carries them;
+   * under another status they are read apart for the same search, dates and source (the server returns no
+   * fewer than ten rows; only the summary is used).
+   */
+  private async loadTotalsOverview(): Promise<void> {
+    const epoch = ++this.totalsOverviewEpoch;
+    this.totalsLoading.set(false);
+    if (!this.pageVisible || this.destroyed || this.statusFilter() === 'all') return;
+    const key = this.journalOverviewKey();
+    this.totalsLoading.set(true);
+    try {
+      const page = await firstValueFrom(this.paymentAdministrationApi.getAdminTbankPaymentLinks(
+        { ...this.paymentLinkQuery(), status: 'all', page: 0, size: 10 }));
+      if (epoch !== this.totalsOverviewEpoch) return;
+      if (page?.summary && key === this.journalOverviewKey()) {
+        this.overviewSummary.set({ key, summary: page.summary });
+      }
+    } catch {
+      // Old figures would read as fresh ones: the strip says they are not read.
+      if (epoch === this.totalsOverviewEpoch) this.overviewSummary.set(null);
+    } finally {
+      if (epoch === this.totalsOverviewEpoch) this.totalsLoading.set(false);
+    }
+  }
+
+  /** The answer to an action: the row, the open sheet and the list of «Решить» follow it. */
+  private replaceLink(updated: AdminPaymentLinkResponse): void {
+    // An answer to an action carries no chat look-up: keep what the journal already knew about the receipt.
+    this.links.update((links) => links.map((item) => item.id === updated.id
+      ? { ...updated, receipt: updated.receipt ?? item.receipt }
+      : item));
+    const open = this.selectedPayment();
+    if (open?.id === updated.id) {
+      this.selectedPayment.set({ ...updated, receipt: updated.receipt ?? open.receipt });
+    }
+    this.bankAttention?.load();
+  }
+
   private applyPaymentLinksPage(page: AdminPaymentLinksPageResponse): void {
     this.links.set(page.items ?? []);
+    const open = this.selectedPayment();
+    if (open) {
+      // The sheet shows the fresh row; a payment that left the page (another filter, another page) closes it.
+      this.selectedPayment.set((page.items ?? []).find((item) => item.id === open.id) ?? null);
+    }
     this.pageIndex.set(page.page ?? this.pageIndex());
     this.paymentTotalElements.set(page.totalElements ?? 0);
     this.paymentTotalPages.set(page.totalPages ?? 0);

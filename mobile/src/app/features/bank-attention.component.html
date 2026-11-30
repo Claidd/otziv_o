@@ -1,46 +1,120 @@
-<section class="bank-attention" [class.has-items]="items().length > 0" aria-label="Требует решения">
-  <button type="button" class="attention-summary" (click)="toggle()" [attr.aria-expanded]="expanded()" [disabled]="!items().length">
-    <span class="material-icons-sharp" aria-hidden="true">{{ items().length ? 'priority_high' : 'task_alt' }}</span>
-    <span class="attention-summary-text">
-      <strong>Требует решения · {{ items().length }}</strong>
-      @if (error(); as message) {
-        <small>{{ message }}</small>
-      } @else if (loading() && !items().length) {
-        <small>Проверяем…</small>
-      } @else if (oldest(); as first) {
-        <small>Старейшее: {{ first.title }} · {{ waiting(first) }}</small>
-      } @else {
-        <small>Сейчас ничего не ждёт решения</small>
-      }
-    </span>
-    @if (items().length) {
-      <span class="material-icons-sharp" aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</span>
-    }
-  </button>
+<section class="bank-attention" aria-label="Требует решения">
+  <header class="attention-header">
+    <span class="attention-header-icon material-icons-sharp" aria-hidden="true">{{ items().length ? 'priority_high' : 'task_alt' }}</span>
+    <div>
+      <h2>Требует решения <span class="attention-count" [class.empty]="!items().length">{{ items().length }}</span></h2>
+      <p>Самые старые — первыми. Действие открывается прямо из карточки.</p>
+    </div>
+  </header>
 
-  @if (expanded() && items().length) {
+  @if (groups().length > 2) {
+    <div class="attention-groups" role="group" aria-label="Вид дела">
+      @for (group of groups(); track group.key) {
+        <button
+          type="button"
+          class="attention-group"
+          [class.active]="filter() === group.key"
+          [attr.aria-pressed]="filter() === group.key"
+          (click)="setFilter(group.key)"
+        >{{ group.label }} <b>{{ group.count }}</b></button>
+      }
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="attention-error" role="alert">{{ message }}</p>
+  }
+  @if (loading() && !items().length && !autoConfirming().length) {
+    <p class="attention-empty">Проверяем, что ждёт решения…</p>
+  } @else if (!items().length && !error()) {
+    <p class="attention-empty attention-done">Сейчас ничего не ждёт решения.</p>
+  } @else {
     <ul class="attention-list">
-      @for (item of items(); track trackItem(item)) {
+      @for (item of visible(); track trackItem(item)) {
         <li class="attention-item" [class.attention-old]="overdue(item)">
           <div class="attention-head">
-            <strong>{{ item.title }}</strong>
+            <strong>{{ headline(item) }}</strong>
             <span class="attention-wait">{{ waiting(item) }}</span>
           </div>
           <p class="attention-meta">
-            @if (item.orderId) { Заказ №{{ item.orderId }} }
-            @if (item.companyTitle) { · {{ item.companyTitle }} }
-            · {{ money(item.amountKopecks) }}
+            {{ item.title }}@if (item.orderId) { · заказ №{{ item.orderId }} }@if (item.orderStatus) { · «{{ item.orderStatus }}» }
           </p>
-          <p class="attention-detail">{{ item.detail }}</p>
-          <p class="attention-date">С {{ date(item.since) }}@if (item.orderStatus) { · «{{ item.orderStatus }}» }</p>
-          @if (item.orderId) {
-            <button type="button" class="attention-open" (click)="open(item)">Показать в журнале</button>
+          @if (route(item); as line) {
+            <p class="attention-route">
+              <span class="material-icons-sharp" aria-hidden="true">east</span>{{ line }}
+            </p>
           }
+          @if (receipt(item); as receiptLine) {
+            <p class="attention-receipt" [class.receipt-quiet]="receiptLine.tone === 'quiet'">
+              <span class="material-icons-sharp" aria-hidden="true">{{ receiptLine.icon }}</span>{{ receiptLine.text }}
+            </p>
+          }
+          @if (item.detail) {
+            <p class="attention-detail">{{ item.detail }}</p>
+          }
+          <div class="attention-actions">
+            @for (action of actionsFor(item); track action.key) {
+              <button
+                type="button"
+                [class]="'attention-action tone-' + action.tone"
+                [disabled]="busy"
+                (click)="act(item, action.key)"
+              >{{ action.label }}</button>
+            }
+          </div>
         </li>
       }
     </ul>
-    @if (truncated()) {
-      <p class="attention-note">Показаны первые 100 записей каждого вида.</p>
+    @if (hidden() > 0) {
+      <button type="button" class="attention-action tone-plain attention-more" (click)="toggle()" [attr.aria-expanded]="expanded()">
+        {{ expanded() ? 'Свернуть' : 'Показать все (' + filtered().length + ')' }}
+      </button>
     }
+    @if (truncated()) {
+      <p class="attention-empty">Показаны первые 100 записей каждого вида; остальные — в разделе «Платежи».</p>
+    }
+  }
+
+  @if (autoConfirming().length) {
+    <section class="attention-auto" [class.open]="autoOpen()">
+      <button type="button" class="auto-summary" (click)="toggleAuto()" [attr.aria-expanded]="autoOpen()">
+        <span class="material-icons-sharp" aria-hidden="true">schedule</span>
+        <span class="auto-summary-text">
+          <strong>Подтвердятся сами: {{ autoCountLabel() }}</strong>
+          <small>
+            Делать ничего не нужно@if (nearestAuto(); as when) { · ближайшая {{ when }} }@if (autoNotes()) { · с замечанием: {{ autoNotes() }} }
+          </small>
+        </span>
+        <span class="material-icons-sharp" aria-hidden="true">{{ autoOpen() ? 'expand_less' : 'expand_more' }}</span>
+      </button>
+      @if (autoOpen()) {
+        <ul class="auto-list">
+          @for (item of autoConfirming(); track trackItem(item)) {
+            <li class="auto-item" [class.auto-note]="!!item.detail">
+              <div class="attention-head">
+                <strong>{{ headline(item) }}</strong>
+                <span class="auto-when">{{ autoWhen(item) }}</span>
+              </div>
+              <p class="attention-meta">
+                @if (item.orderId) { Заказ №{{ item.orderId }} }@if (route(item); as line) { · {{ line }} } · отмечена {{ formatDate(item.since) }}
+              </p>
+              @if (item.detail) {
+                <p class="attention-detail">{{ item.title }}. {{ item.detail }}</p>
+              }
+              <div class="attention-actions">
+                @for (action of actionsFor(item); track action.key) {
+                  <button
+                    type="button"
+                    [class]="'attention-action compact tone-' + action.tone"
+                    [disabled]="busy"
+                    (click)="act(item, action.key)"
+                  >{{ action.label }}</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
   }
 </section>
