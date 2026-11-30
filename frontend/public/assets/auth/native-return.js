@@ -34,7 +34,17 @@
     resume.hidden = false;
     // Chrome may require a fresh tap after the system credential dialog.
     // Keep the same link available if automatic app launch is suppressed.
-    window.location.assign(callback.href);
+    const openApp = () => {
+      if (!resume.hidden && resume.href === callback.href) window.location.assign(callback.href);
+    };
+    // Let the return document finish loading before starting another
+    // navigation. Otherwise a blocked external handler can leave Chrome waiting
+    // for this document with no completed page to return to.
+    if (document.readyState === 'complete') {
+      setTimeout(openApp, 0);
+    } else {
+      window.addEventListener('load', () => setTimeout(openApp, 0), { once: true });
+    }
   }
   window.addEventListener('hashchange', presentReturn);
   presentReturn();
