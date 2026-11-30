@@ -25,6 +25,7 @@
     "PaymentRouteRecipientsResponse": ["ownerCard"],
     "CommonInvoiceRouteRecipientsResponse": ["ownerCard"],
     "SpecialistManualPaymentReviewResponse": ["creditedAt", "confirmationBasis"],
+    "AdminPaymentLinkResponse": ["receipt"],
     "AdminPaymentLinkSummaryResponse": ["active", "created", "manual", "failed"],
     "CommonInvoiceDetailsResponse": ["delivery", "repricingReview"],
     "CommonManualPaymentOptionsResponse": ["ownerReport"],

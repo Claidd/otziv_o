@@ -10504,8 +10504,12 @@ class PaymentLinkServiceTest {
                 orderRepository, paymentProfileService, taskReceiptIntegrationService, orderPaymentIntegrityService,
                 managerAccessService, contractorPaymentLiveRoutingService, actualPaymentAttributionService,
                 paymentInvoiceRetryScheduler);
+        // The recorded chat is not part of these scenarios: every card transfer has an unknown file history.
+        var paymentReceipts = new com.hunt.otziv.payments.service.PaymentReceiptPresenter(periods -> periods.stream()
+                .map(period -> com.hunt.otziv.client_chat_control.api.ClientChatFileHistory.Check.unknown())
+                .toList(), presenter);
         var paymentAdminBoard = new com.hunt.otziv.payments.service.PaymentLinkAdminBoardWorkflow(
-                preparation, presenter, paymentLinkRepository, paymentLinkArchiveService,
+                preparation, presenter, paymentReceipts, paymentLinkRepository, paymentLinkArchiveService,
                 contractorPaymentTargetAccessPolicy);
         return new PaymentLinkService(
                 amounts, settlement, manualConfirmation, preparation, initialization, manualCardPayments,

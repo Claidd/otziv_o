@@ -73,6 +73,9 @@ com.hunt.otziv.client_chat_control.api.ClientChatReplyEvidence
 # Reminder restart contract: authorized frozen chat, strict read-only provider history; no send/card mutation.
 com.hunt.otziv.client_chat_control.api.ReminderContactHistory
 com.hunt.otziv.client_chat_control.api.ReviewArchiveHistory
+# Bank page receipt facts: read-only look-up of files a client sent to the recorded chat; own read-only
+# transaction, no chat mutation, never a proof of payment.
+com.hunt.otziv.client_chat_control.api.ClientChatFileHistory
 # ADR-021: finalized scalar worker goal results, scoped to assigned worker IDs.
 com.hunt.otziv.worker_performance.api.FinalWorkerDayResults
 

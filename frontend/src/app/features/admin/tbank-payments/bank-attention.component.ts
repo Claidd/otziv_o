@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, Output, computed, inject, si
 import { Subscription } from 'rxjs';
 import { PaymentsApi, type BankAttention, type BankAttentionItem } from '../../../core/payments.api';
 import { apiErrorDetail } from '../../../shared/api-error-message';
+import { paymentReceiptLine, type PaymentReceiptLine } from './payment-receipt-line';
 import {
   bankAttentionActions,
   bankAttentionGroupOf,
@@ -131,6 +132,11 @@ export class BankAttentionComponent implements OnDestroy {
 
   route(item: BankAttentionItem): string {
     return bankAttentionRoute(item);
+  }
+
+  /** What is known about the receipt of the payment the matter is about. */
+  receipt(item: BankAttentionItem): PaymentReceiptLine | null {
+    return paymentReceiptLine(item.link?.receipt);
   }
 
   waiting(item: BankAttentionItem): string {

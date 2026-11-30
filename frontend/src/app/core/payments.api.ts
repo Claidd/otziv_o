@@ -97,6 +97,20 @@ export interface AdminPaymentLinkResponse {
   archivedAt?: string | null;
   archiveReason?: string | null;
   refundable: boolean;
+  /** What is known about the receipt; absent for an archived row and when nothing is known. */
+  receipt?: PaymentReceiptView | null;
+}
+
+/**
+ * Receipt facts of a payment, never a proof of it. BANK_EMAIL: the bank sends the fiscal receipt to `email`.
+ * CLIENT_FILE / CLIENT_NO_FILE: whether the recorded chat has a picture or document the client sent after the
+ * requisites of a card transfer were issued.
+ */
+export interface PaymentReceiptView {
+  kind: 'BANK_EMAIL' | 'CLIENT_FILE' | 'CLIENT_NO_FILE' | string;
+  email?: string | null;
+  fileAt?: string | null;
+  platform?: string | null;
 }
 
 export interface CloseManualPaymentUnpaidRequest {
@@ -700,20 +714,6 @@ export class PaymentsApi {
     return this.http.post<AdminPaymentLinkResponse>(
       `${appEnvironment.apiBaseUrl}/api/admin/payments/manual-links/${linkId}/close-unpaid`,
       request
-    );
-  }
-
-  markAdminManualPaymentReceipt(linkId: number): Observable<AdminPaymentLinkResponse> {
-    return this.http.post<AdminPaymentLinkResponse>(
-      `${appEnvironment.apiBaseUrl}/api/admin/payments/manual-links/${linkId}/receipt`,
-      {}
-    );
-  }
-
-  markAdminManualPaymentReceiptLegacyNotRequired(linkId: number): Observable<AdminPaymentLinkResponse> {
-    return this.http.post<AdminPaymentLinkResponse>(
-      `${appEnvironment.apiBaseUrl}/api/admin/payments/manual-links/${linkId}/receipt/legacy-not-required`,
-      {}
     );
   }
 

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.hunt.otziv.p_products.api.PaymentAttentionOrderReader;
 import com.hunt.otziv.payments.dto.AdminPaymentLinkResponse;
 import com.hunt.otziv.payments.dto.BankAttentionItemResponse;
+import com.hunt.otziv.payments.dto.PaymentReceiptView;
 import com.hunt.otziv.payments.model.OwnerManualCardPaymentApproval;
 import com.hunt.otziv.payments.model.OwnerManualCardPaymentApprovalStatus;
 import com.hunt.otziv.payments.model.PaymentLink;
@@ -34,7 +35,9 @@ class BankAttentionServiceTest {
     private final PaymentLinkRepository links = mock(PaymentLinkRepository.class);
     private final PaymentAttentionOrderReader orders = mock(PaymentAttentionOrderReader.class);
     private final PaymentLinkPresenter presenter = mock(PaymentLinkPresenter.class);
-    private final BankAttentionService service = new BankAttentionService(approvals, reviews, links, orders, presenter);
+    private final PaymentReceiptPresenter receiptPresenter = mock(PaymentReceiptPresenter.class);
+    private final BankAttentionService service =
+            new BankAttentionService(approvals, reviews, links, orders, presenter, receiptPresenter);
 
     @Test
     void everyWaitingMatterIsListedOnceOldestFirstWithItsOrder() {
@@ -125,6 +128,51 @@ class BankAttentionServiceTest {
         ArgumentCaptor<Collection<Long>> ids = ArgumentCaptor.forClass(Collection.class);
         verify(links).findAttentionLinksByIdIn(ids.capture());
         assertThat(ids.getValue()).containsExactlyInAnyOrder(8800L, 8644L);
+    }
+
+    @Test
+    void aRowCarriesWhatIsKnownAboutItsReceiptAndTheChatIsReadOnceForTheWholeList() {
+        LocalDateTime now = LocalDateTime.now();
+        SpecialistManualPaymentReview review = review(119L, 27145L, 8644L, now.minusDays(3));
+        PaymentLink reviewLink = link(8644L, PaymentLinkStatus.CONFIRMED);
+        PaymentLink reported = link(8700L, PaymentLinkStatus.MANUAL_REPORTED);
+        reported.setManualReportedAt(now.minusDays(1).minusHours(2));
+        stoppedReviews(review);
+        when(links.findClientReportedBefore(any(), any())).thenReturn(List.of(reported));
+        when(links.findAttentionLinksByIdIn(anyCollection())).thenReturn(List.of(reviewLink));
+        AdminPaymentLinkResponse reviewRow = row(reviewLink);
+        AdminPaymentLinkResponse reportedRow = row(reported);
+        PaymentReceiptView file = PaymentReceiptView.clientFile(now.minusHours(5), "WHATSAPP");
+        AdminPaymentLinkResponse reportedRowWithReceipt = mock(AdminPaymentLinkResponse.class);
+        when(reportedRow.withReceipt(file)).thenReturn(reportedRowWithReceipt);
+        when(receiptPresenter.receipts(anyCollection())).thenReturn(java.util.Map.of(8700L, file));
+
+        var items = service.attention().items();
+
+        assertThat(items).extracting(BankAttentionItemResponse::link)
+                .containsExactly(reviewRow, reportedRowWithReceipt);
+        verify(reviewRow, never()).withReceipt(any());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<PaymentLink>> asked = ArgumentCaptor.forClass(Collection.class);
+        verify(receiptPresenter).receipts(asked.capture());
+        assertThat(asked.getValue()).containsExactlyInAnyOrder(reviewLink, reported);
+    }
+
+    @Test
+    void unreadableReceiptFactsDoNotHideTheListOrItsRows() {
+        PaymentLink reported = link(8700L, PaymentLinkStatus.MANUAL_REPORTED);
+        reported.setManualReportedAt(LocalDateTime.now().minusDays(2));
+        when(links.findClientReportedBefore(any(), any())).thenReturn(List.of(reported));
+        AdminPaymentLinkResponse reportedRow = row(reported);
+        when(receiptPresenter.receipts(anyCollection())).thenThrow(new IllegalStateException("chat is unavailable"));
+
+        var items = service.attention().items();
+
+        assertThat(items).singleElement().satisfies(item -> assertThat(item.link()).isSameAs(reportedRow));
+
+        org.mockito.Mockito.doReturn(null).when(receiptPresenter).receipts(anyCollection());
+        assertThat(service.attention().items()).singleElement()
+                .satisfies(item -> assertThat(item.link()).isSameAs(reportedRow));
     }
 
     @Test

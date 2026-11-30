@@ -14,15 +14,20 @@ const row = (patch) => ({ ...responses.AdminPaymentLinkResponseOutput, archived:
   paymentUrl: null, manualPaymentUrl: null, tbankPaymentId: null, initiatedAt: null, paidAt: null, manualConfirmedAt: null, ...patch });
 const contractorRow = row({ id: 8327, orderId: 27474, companyTitle: 'Фикстура Ремонт', status: 'MANUAL_REPORTED', amount: 1200,
   amountKopecks: 120000, paymentMethod: 'MANUAL_MOBILE_BANK', manualPaymentType: 'MOBILE_BANK',
-  manualSource: 'CONTRACTOR_PAYMENT_PROFILE', manualRecipientName: 'Фикстура А.', manualPhone: '+79990000701' });
+  manualSource: 'CONTRACTOR_PAYMENT_PROFILE', manualRecipientName: 'Фикстура А.', manualPhone: '+79990000701',
+  receiptStatus: 'PENDING', receipt: { kind: 'CLIENT_FILE', email: null, fileAt: hours(-25), platform: 'WHATSAPP' } });
 const disputedRow = row({ id: 8644, orderId: 21129, companyTitle: 'Фикстура Тенты', status: 'CONFIRMED', amount: 2000,
   amountKopecks: 200000, paymentMethod: 'MANUAL_MOBILE_BANK', manualPaymentType: 'MOBILE_BANK',
-  manualSource: 'PAYMENT_PROFILE', manualRecipientName: 'Фикстура В.' });
+  manualSource: 'PAYMENT_PROFILE', manualRecipientName: 'Фикстура В.', paidAt: hours(-30), receiptStatus: 'PENDING',
+  receipt: { kind: 'CLIENT_NO_FILE', email: null, fileAt: null, platform: null } });
 const ownerRow = row({ id: 8800, orderId: 26710, companyTitle: 'Фикстура Квадраты', status: 'CREATED', amount: 1800,
-  amountKopecks: 180000, paymentMethod: 'BANK_FORM' });
+  amountKopecks: 180000, paymentMethod: 'BANK_FORM', receiptStatus: null, receipt: null });
 const waitingRow = row({ id: 9381, orderId: 27987, companyTitle: 'Фикстура Счастье', status: 'CONFIRMED', amount: 1000,
   amountKopecks: 100000, paymentMethod: 'MANUAL_MOBILE_BANK', manualPaymentType: 'MOBILE_BANK',
-  manualSource: 'PAYMENT_PROFILE', manualRecipientName: 'Фикстура Н.' });
+  manualSource: 'PAYMENT_PROFILE', manualRecipientName: 'Фикстура Н.', paidAt: hours(-20), receiptStatus: 'PENDING', receipt: null });
+const bankRow = row({ id: 9402, orderId: 28011, companyTitle: 'Фикстура Окна', status: 'CONFIRMED', amount: 3500,
+  amountKopecks: 350000, paymentMethod: 'SBP_QR', payerEmail: 'fixture-client@example.test', paidAt: hours(-3),
+  receiptStatus: null, receipt: { kind: 'BANK_EMAIL', email: 'fixture-client@example.test', fileAt: null, platform: null } });
 
 const entry = (patch) => ({ ...responses.BankAttentionItemResponseOutput, orderStatus: 'Выставлен счёт', approvalId: null,
   reviewId: null, deadlineAt: null, ...patch });
@@ -54,7 +59,8 @@ const attention = {
 function journal(items) {
   return { ...responses.AdminPaymentLinksPageResponseOutput, page: 0, size: 25, totalPages: 1, totalElements: items.length,
     source: 'LIVE', items, summary: { ...responses.AdminPaymentLinkSummaryResponseOutput, totalElements: items.length,
-      manualPending: 0, receiptPending: 0, receiptOverdue: 0 } };
+      // An unmarked receipt count from the server must not bring the old «Ручные чеки на контроле» block back.
+      manualPending: 0, receiptPending: 12, receiptOverdue: 9 } };
 }
 
 test.beforeEach(({ fixture }) => {
@@ -68,7 +74,7 @@ test.beforeEach(({ fixture }) => {
     ...responses.TbankRuntimeSettingsResponseOutput, runtimeMode: 'TEST', paymentPageMode: 'BANK_ONLY' } }));
   fixture.api.set('GET /api/admin/payments/manual-recipients/monthly-summary', (route) => route.fulfill({ json: {
     ...responses.ManualPaymentRecipientMonthlySummaryResponseOutput, month: '2026-11', items: [] } }));
-  fixture.api.set(`GET ${journalPath}`, (route) => route.fulfill({ json: journal([contractorRow, disputedRow, ownerRow, waitingRow]) }));
+  fixture.api.set(`GET ${journalPath}`, (route) => route.fulfill({ json: journal([contractorRow, disputedRow, ownerRow, waitingRow, bankRow]) }));
   fixture.api.set('GET /api/admin/payments/attention', (route) => route.fulfill({ json: attention }));
   fixture.api.set('GET /api/admin/payments/specialist-reviews', (route) => route.fulfill({ json: [
     review(119, disputedRow, 'DISPUTED'), review(300, waitingRow, 'WAITING')] }));
@@ -89,6 +95,10 @@ test('«Банк» opens on «Решить»: one section on screen, decisions w
   await expect(cards.nth(1).getByRole('button')).toHaveText(['Деньги поступили', 'Платежа нет', 'В журнале']);
   await expect(cards.nth(2).getByRole('button')).toHaveText(['Сверить поступление', 'В журнале']);
   await expect(page.locator('.bank-attention')).not.toContainText('получатель №');
+  // What is known about the receipt stands in the card: the file the client sent, or that the chat has none.
+  await expect(cards.nth(0).locator('.attention-receipt')).toHaveCount(0);
+  await expect(cards.nth(1).locator('.attention-receipt')).toHaveText(/Файлов от клиента в чате нет/);
+  await expect(cards.nth(2).locator('.attention-receipt')).toHaveText(/Клиент прислал файл в чат: \d\d\.\d\d \d\d:\d\d · WhatsApp/);
 
   // The other sections stay in the document but are not on screen.
   await expect(page.locator('.payments-panel')).toBeHidden();
@@ -108,6 +118,47 @@ test('«Банк» opens on «Решить»: one section on screen, decisions w
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'the phone layout must not scroll sideways').toBeLessThanOrEqual(0);
   await page.screenshot({ path: info.outputPath('bank-inbox-phone.png'), fullPage: true });
+});
+
+test('the journal tells what is known about each receipt and has no manual receipt mark', async ({ page }, info) => {
+  await page.goto('/admin/bank-payments?tab=payments');
+  const panel = page.locator('#bank-panel-payments');
+  const journal = panel.locator('.payments-panel');
+  await expect(journal).toBeVisible();
+  await expect(journal.locator('tbody tr')).toHaveCount(5);
+
+  const lineOf = (company) => journal.locator('tbody tr', { hasText: company }).locator('.receipt-line');
+  await expect(lineOf('Фикстура Окна')).toHaveText(/Чек клиенту отправляет банк: fixture-client@example\.test/);
+  await expect(lineOf('Фикстура Ремонт')).toHaveText(/Клиент прислал файл в чат: \d\d\.\d\d \d\d:\d\d · WhatsApp/);
+  await expect(lineOf('Фикстура Тенты')).toHaveText(/Файлов от клиента в чате нет/);
+  await expect(lineOf('Фикстура Тенты')).toHaveClass(/receipt-quiet/);
+  // Nothing is known: no line at all, not «Чек ожидает».
+  await expect(lineOf('Фикстура Счастье')).toHaveCount(0);
+  await expect(lineOf('Фикстура Квадраты')).toHaveCount(0);
+
+  await expect(panel).not.toContainText(/Чек ожидает|Чек отмечен|Ручные чеки на контроле|ожидает отметки/);
+  await expect(panel.getByRole('button', { name: /^(Чек|Без чека)$/ })).toHaveCount(0);
+  // On a wide screen nothing may leave its column: a long status wraps, an action button fits, the filter chips
+  // do not run into each other.
+  const spills = await panel.evaluate((root) => {
+    const wider = (element) => element.scrollWidth > element.clientWidth + 1;
+    const cells = Array.from(root.querySelectorAll('.payments-panel tbody td')).filter(wider).map((cell) => `cell ${cell.dataset.label}`);
+    const chips = Array.from(root.querySelectorAll('.status-control button, .source-control button')).filter(wider)
+      .map((chip) => `chip ${chip.textContent.trim()}`);
+    const actions = Array.from(root.querySelectorAll('.payments-panel .row-actions > *')).filter((action) => {
+      const box = action.getBoundingClientRect();
+      const cell = action.closest('td').getBoundingClientRect();
+      return box.left < cell.left - 1 || box.right > cell.right + 1;
+    }).map((action) => `action ${action.textContent.trim()}`);
+    return [...cells, ...chips, ...actions];
+  });
+  expect(spills, 'journal cells, filter chips and row actions must stay inside their boxes').toEqual([]);
+  await page.screenshot({ path: info.outputPath('bank-journal-receipts-desktop.png'), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(lineOf('Фикстура Окна')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'the phone layout must not scroll sideways').toBeLessThanOrEqual(0);
 });
 
 test('a card opens the same windows as the journal and the section survives a reload', async ({ page }, info) => {

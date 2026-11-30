@@ -5,6 +5,7 @@ import com.hunt.otziv.p_products.api.PaymentAttentionOrderReader.OrderLabel;
 import com.hunt.otziv.payments.dto.AdminPaymentLinkResponse;
 import com.hunt.otziv.payments.dto.BankAttentionItemResponse;
 import com.hunt.otziv.payments.dto.BankAttentionResponse;
+import com.hunt.otziv.payments.dto.PaymentReceiptView;
 import com.hunt.otziv.payments.model.OwnerManualCardPaymentApproval;
 import com.hunt.otziv.payments.model.OwnerManualCardPaymentApprovalStatus;
 import com.hunt.otziv.payments.model.PaymentLink;
@@ -58,6 +59,7 @@ public class BankAttentionService {
     private final PaymentLinkRepository links;
     private final PaymentAttentionOrderReader orders;
     private final PaymentLinkPresenter presenter;
+    private final PaymentReceiptPresenter receiptPresenter;
 
     @Transactional(readOnly = true)
     public BankAttentionResponse attention() {
@@ -89,7 +91,7 @@ public class BankAttentionService {
         pendingApprovals.forEach(approval -> referencedLinkIds.add(approval.getPaymentLinkId()));
         stoppedReviews.forEach(review -> referencedLinkIds.add(review.getPaymentLinkId()));
         waitingReviews.forEach(review -> referencedLinkIds.add(review.getPaymentLinkId()));
-        Map<Long, PaymentLink> liveLinks = liveLinks(referencedLinkIds, reconciliation, reported);
+        Map<Long, AdminPaymentLinkResponse> rows = journalRows(liveLinks(referencedLinkIds, reconciliation, reported));
 
         List<BankAttentionItemResponse> items = new ArrayList<>();
         for (OwnerManualCardPaymentApproval approval : pendingApprovals) {
@@ -99,7 +101,7 @@ public class BankAttentionService {
                     paid ? "Заказ уже оплачен: запрос закроется автоматически при следующей сверке."
                             : "Менеджер сообщил о переводе владельцу. Подтвердите поступление в Telegram или отклоните запрос.",
                     order, approval.getOrderId(), approval.getPaymentLinkId(), approval.getId(), null,
-                    approval.getAmountKopecks(), approval.getRequestedAt(), null, liveLinks));
+                    approval.getAmountKopecks(), approval.getRequestedAt(), null, rows));
         }
         for (SpecialistManualPaymentReview review : stoppedReviews) {
             boolean disputed = review.getStatus() == SpecialistManualPaymentReviewStatus.DISPUTED;
@@ -109,7 +111,7 @@ public class BankAttentionService {
                             ? "Сверьте выписку получателя и решите, было ли поступление."
                             : "Автоматическое зачисление остановлено; нужна сверка."),
                     label(byId, review.getOrderId()), review.getOrderId(), review.getPaymentLinkId(), null, review.getId(),
-                    review.getAmountKopecks(), review.getRequestedAt(), review.getDeadlineAt(), liveLinks));
+                    review.getAmountKopecks(), review.getRequestedAt(), review.getDeadlineAt(), rows));
         }
         for (PaymentLink link : reconciliation) {
             items.add(item("LINK_RECONCILIATION",
@@ -117,13 +119,13 @@ public class BankAttentionService {
                     blankToDefault(link.getLastError(), "Проверьте операцию в банке и журнале платежей."),
                     label(byId, link.getOrderId()), link.getOrderId(), link.getId(), null, null,
                     link.getAmountKopecks(), link.getUpdatedAt() != null ? link.getUpdatedAt() : link.getCreatedAt(),
-                    null, liveLinks));
+                    null, rows));
         }
         for (PaymentLink link : reported) {
             items.add(item("CLIENT_REPORTED", "Клиент сообщил об оплате",
                     "Сверьте поступление с выпиской получателя и отметьте оплату или отсутствие перевода.",
                     label(byId, link.getOrderId()), link.getOrderId(), link.getId(), null, null,
-                    link.getAmountKopecks(), link.getManualReportedAt(), null, liveLinks));
+                    link.getAmountKopecks(), link.getManualReportedAt(), null, rows));
         }
         items.sort(Comparator.comparing(BankAttentionItemResponse::since, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(BankAttentionItemResponse::kind)
@@ -140,7 +142,7 @@ public class BankAttentionService {
                             ? ""
                             : "Сервер пока не подтвердил зачисление. Обновите список позже."),
                     label(byId, review.getOrderId()), review.getOrderId(), review.getPaymentLinkId(), null, review.getId(),
-                    review.getAmountKopecks(), review.getRequestedAt(), review.getDeadlineAt(), liveLinks));
+                    review.getAmountKopecks(), review.getRequestedAt(), review.getDeadlineAt(), rows));
         }
         autoConfirming.sort(Comparator
                 .comparing(BankAttentionItemResponse::deadlineAt, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -168,27 +170,42 @@ public class BankAttentionService {
 
     private BankAttentionItemResponse item(String kind, String title, String detail, OrderLabel order,
             Long orderId, Long paymentLinkId, Long approvalId, Long reviewId, long amountKopecks, LocalDateTime since,
-            LocalDateTime deadlineAt, Map<Long, PaymentLink> liveLinks) {
+            LocalDateTime deadlineAt, Map<Long, AdminPaymentLinkResponse> rows) {
         return new BankAttentionItemResponse(kind, title, detail, orderId,
                 order == null ? null : order.companyTitle(), order == null ? null : order.statusTitle(),
                 paymentLinkId, approvalId, reviewId, amountKopecks, since, deadlineAt,
-                journalRow(paymentLinkId == null ? null : liveLinks.get(paymentLinkId)));
+                paymentLinkId == null ? null : rows.get(paymentLinkId));
     }
 
     /**
-     * One row that cannot be presented must not hide the whole list: the entry stays, without its action
-     * buttons, and still leads to the journal.
+     * The journal row of every live link, with what is known about its receipt. One row that cannot be presented
+     * must not hide the whole list: the entry stays, without its action buttons, and still leads to the journal.
+     * Receipt facts are an addition: when they cannot be read the rows are shown without them.
      */
-    private AdminPaymentLinkResponse journalRow(PaymentLink link) {
-        if (link == null) {
-            return null;
-        }
+    private Map<Long, AdminPaymentLinkResponse> journalRows(Map<Long, PaymentLink> liveLinks) {
+        Map<Long, PaymentReceiptView> receipts = receipts(liveLinks);
+        Map<Long, AdminPaymentLinkResponse> rows = new HashMap<>();
+        liveLinks.forEach((id, link) -> {
+            try {
+                AdminPaymentLinkResponse row = presenter.toAdminResponse(link);
+                PaymentReceiptView receipt = receipts.get(id);
+                rows.put(id, receipt == null || row == null ? row : row.withReceipt(receipt));
+            } catch (RuntimeException failure) {
+                log.warn("Bank attention entry shown without its journal row: paymentLinkId={}, errorType={}",
+                        id, failure.getClass().getSimpleName());
+            }
+        });
+        return rows;
+    }
+
+    private Map<Long, PaymentReceiptView> receipts(Map<Long, PaymentLink> liveLinks) {
         try {
-            return presenter.toAdminResponse(link);
+            Map<Long, PaymentReceiptView> receipts = receiptPresenter.receipts(liveLinks.values());
+            return receipts == null ? Map.of() : receipts;
         } catch (RuntimeException failure) {
-            log.warn("Bank attention entry shown without its journal row: paymentLinkId={}, errorType={}",
-                    link.getId(), failure.getClass().getSimpleName());
-            return null;
+            log.warn("Bank attention list shown without receipt facts: errorType={}",
+                    failure.getClass().getSimpleName());
+            return Map.of();
         }
     }
 

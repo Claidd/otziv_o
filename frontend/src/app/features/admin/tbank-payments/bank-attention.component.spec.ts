@@ -88,6 +88,34 @@ describe('«Решить» list on the bank page', () => {
     expect(loaded[0]!.items).toHaveLength(1);
   });
 
+  it('tells in the card what is known about the receipt: the file the client sent, or that the chat has none', () => {
+    respond({ items: [
+      item({ orderId: 1, link: link({ receipt: { kind: 'CLIENT_FILE', fileAt: '2026-11-28T12:40:00', platform: 'WHATSAPP' } }) }),
+      item({ orderId: 2, link: link({ receipt: { kind: 'CLIENT_NO_FILE' } }) }),
+      item({ orderId: 3, kind: 'LINK_RECONCILIATION', link: link({ receipt: { kind: 'BANK_EMAIL', email: 'client@example.ru' } }) })
+    ] });
+
+    const lines = Array.from(host.querySelectorAll<HTMLElement>('.attention-item')).map(card => card.querySelector<HTMLElement>('.attention-receipt'));
+    expect(lines[0]!.textContent).toContain('Клиент прислал файл в чат: 28.11 12:40 · WhatsApp');
+    expect(lines[0]!.classList.contains('receipt-quiet')).toBe(false);
+    expect(lines[0]!.title).toContain('проверьте, чек ли это');
+    expect(lines[1]!.textContent).toContain('Файлов от клиента в чате нет');
+    expect(lines[1]!.classList.contains('receipt-quiet')).toBe(true);
+    expect(lines[2]!.textContent).toContain('Чек клиенту отправляет банк: client@example.ru');
+  });
+
+  it('adds no receipt line when nothing is known, the payment row is gone, or the row confirms itself', () => {
+    respond({
+      items: [item({ orderId: 1 }), item({ orderId: 2, link: null }), item({ orderId: 3, link: link({ receipt: { kind: 'SOMETHING_NEW' } }) })],
+      autoConfirming: [item({ kind: 'AUTO_CONFIRMING', reviewId: 300, deadlineAt: inHours(22),
+        link: link({ id: 9381, receipt: { kind: 'CLIENT_FILE', fileAt: '2026-11-28T12:40:00', platform: 'MAX' } }) })]
+    });
+
+    expect(host.querySelectorAll('.attention-item')).toHaveLength(3);
+    expect(host.querySelector('.attention-receipt')).toBeNull();
+    expect(host.textContent).not.toMatch(/Чек ожидает|Чек отмечен/);
+  });
+
   it('reports the pressed button with its entry and the element to return focus to', () => {
     respond({ items: [item()] });
     const close = Array.from(host.querySelectorAll<HTMLButtonElement>('.attention-action'))

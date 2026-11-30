@@ -5,6 +5,7 @@ import com.hunt.otziv.payments.dto.AdminPaymentLinkResponse;
 import com.hunt.otziv.payments.dto.AdminPaymentLinksPageResponse;
 import com.hunt.otziv.payments.dto.AdminPaymentLinkSummaryResponse;
 import com.hunt.otziv.payments.dto.PaymentLinkAdminSummary;
+import com.hunt.otziv.payments.dto.PaymentReceiptView;
 import com.hunt.otziv.payments.model.PaymentLink;
 import com.hunt.otziv.payments.model.PaymentLinkStatus;
 import com.hunt.otziv.payments.model.PaymentMethod;
@@ -12,7 +13,9 @@ import com.hunt.otziv.payments.model.PaymentReceiptStatus;
 import com.hunt.otziv.payments.repository.PaymentLinkRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,8 @@ public class PaymentLinkAdminBoardWorkflow {
     private final PaymentLinkPreparationWorkflow preparationWorkflow;
 
     private final PaymentLinkPresenter paymentPresenter;
+
+    private final PaymentReceiptPresenter receiptPresenter;
 
     /** «Ошибки»: rejected, failed or unreconciled payments. An expired link is not an error and stays under «Все». */
     static final Set<PaymentLinkStatus> FAILED_STATUSES = Set.of(PaymentLinkStatus.REJECTED, PaymentLinkStatus.FAILED, PaymentLinkStatus.NEEDS_RECONCILIATION);
@@ -82,7 +87,7 @@ public class PaymentLinkAdminBoardWorkflow {
         }
         Page<PaymentLink> links = paymentLinkRepository.findAdminPage(resolvedFilter, searchText, searchId, fromAt, toAt, REUSABLE_STATUSES, PAID_STATUSES, REFUNDED_STATUSES, FAILED_STATUSES, MANUAL_METHODS, excludePrivilegedTargets, PageRequest.of(resolvedPage, resolvedSize, Sort.by(direction, "createdAt", "id")));
         PaymentLinkAdminSummary summary = paymentLinkRepository.summarizeAdminPage(resolvedFilter, searchText, searchId, fromAt, toAt, REUSABLE_STATUSES, PAID_STATUSES, REFUNDED_STATUSES, FAILED_STATUSES, MANUAL_METHODS, MANUAL_PENDING_STATUSES, REFUNDABLE_STATUSES, REJECTED_STATUSES, PaymentReceiptStatus.PENDING, LocalDateTime.now().minusHours(24), excludePrivilegedTargets);
-        return new AdminPaymentLinksPageResponse(links.stream().map(this::toAdminResponse).toList(), links.getNumber(), links.getSize(), links.getTotalElements(), links.getTotalPages(), resolvedSource, toSummaryResponse(summary));
+        return new AdminPaymentLinksPageResponse(withReceipts(links.getContent()), links.getNumber(), links.getSize(), links.getTotalElements(), links.getTotalPages(), resolvedSource, toSummaryResponse(summary));
     }
 
     private String normalizeStatusFilter(String statusFilter) {
@@ -117,6 +122,18 @@ public class PaymentLinkAdminBoardWorkflow {
 
     private AdminPaymentLinkResponse toAdminResponse(PaymentLink link) {
         return paymentPresenter.toAdminResponse(link);
+    }
+
+    /** Journal rows with what is known about each receipt; the chat is read once for the whole page. */
+    private List<AdminPaymentLinkResponse> withReceipts(List<PaymentLink> page) {
+        Map<Long, PaymentReceiptView> receipts = receiptPresenter.receipts(page);
+        return page.stream()
+                .map(link -> {
+                    AdminPaymentLinkResponse row = toAdminResponse(link);
+                    PaymentReceiptView receipt = receipts.get(link.getId());
+                    return receipt == null ? row : row.withReceipt(receipt);
+                })
+                .toList();
     }
 
     private String normalize(String value) {

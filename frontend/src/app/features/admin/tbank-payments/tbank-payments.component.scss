@@ -1613,6 +1613,25 @@ button.copy-line.copy-line.copy-line {
   color: var(--bank-blue-text);
 }
 
+/* What is known about the receipt: who sends it, or the file the client sent to the chat. */
+.receipt-line {
+  display: block;
+  color: var(--bank-green-text);
+  line-height: 1.3;
+}
+
+/* The icon flows with the text, so the line reads the same in the narrow status column and on a phone card. */
+.receipt-line .material-icons-sharp {
+  margin-right: 0.2rem;
+  font-size: 0.95rem;
+  line-height: 1;
+  vertical-align: -0.18em;
+}
+
+.receipt-line.receipt-quiet {
+  color: var(--otziv-info);
+}
+
 .method-line {
   color: var(--bank-green-text);
 }
@@ -1661,7 +1680,6 @@ button.copy-line.copy-line.copy-line {
 .unpaid-action .material-icons-sharp,
 .owner-approval-action .material-icons-sharp,
 .confirm-action .material-icons-sharp,
-.receipt-action .material-icons-sharp,
 .archive-label .material-icons-sharp,
 .quiet-action .material-icons-sharp,
 .primary-action .material-icons-sharp {
@@ -1671,8 +1689,7 @@ button.copy-line.copy-line.copy-line {
 .refund-action.refund-action,
 .unpaid-action.unpaid-action,
 .owner-approval-action.owner-approval-action,
-.confirm-action.confirm-action,
-.receipt-action.receipt-action {
+.confirm-action.confirm-action {
   min-width: 0;
   max-width: 100%;
   min-height: 2.08rem;
@@ -1700,11 +1717,6 @@ button.copy-line.copy-line.copy-line {
   color: var(--bank-green-text);
 }
 
-.receipt-action.receipt-action {
-  border-color: rgba(108, 155, 207, 0.42);
-  color: var(--bank-blue-text);
-}
-
 .archive-label {
   display: inline-flex;
   min-height: 2.08rem;
@@ -1724,7 +1736,6 @@ button.copy-line.copy-line.copy-line {
 .unpaid-action:not(:disabled):hover,
 .owner-approval-action:not(:disabled):hover,
 .confirm-action:not(:disabled):hover,
-.receipt-action:not(:disabled):hover,
 .quiet-action:hover,
 .icon-action:hover {
   border-color: var(--otziv-primary);
@@ -1736,8 +1747,7 @@ button:disabled,
 .refund-action:disabled,
 .unpaid-action:disabled,
 .owner-approval-action:disabled,
-.confirm-action:disabled,
-.receipt-action:disabled {
+.confirm-action:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -2616,5 +2626,186 @@ button:disabled,
 
   .bank-refresh-text {
     display: none;
+  }
+}
+
+// Wide-screen journal. Nothing may leave its column: a status wraps inside the status column, an action button
+// fits the action column, the filter chips get a row of their own. The selectors name their container and repeat
+// the class on purpose: the shared `.admin-layout button` baseline (0,3,1) otherwise wins with its wide padding,
+// which is what pushed the buttons and the chips out of their boxes.
+@media (min-width: 861px) {
+  .payments-panel th:nth-child(1) {
+    width: 21%;
+  }
+
+  .payments-panel th:nth-child(2) {
+    width: 20%;
+  }
+
+  .payments-panel th:nth-child(3) {
+    width: 11%;
+  }
+
+  .payments-panel th:nth-child(4) {
+    width: 18%;
+  }
+
+  .payments-panel th:nth-child(5) {
+    width: 14%;
+  }
+
+  .payments-panel th:nth-child(6) {
+    width: 16%;
+  }
+
+  .payments-panel .status-cell {
+    display: table-cell;
+  }
+
+  .payments-panel .status-cell > * + * {
+    margin-top: 0.3rem;
+  }
+
+  .payments-panel .status-cell .status-pill {
+    max-width: 100%;
+    min-height: 0;
+    padding: 0.22rem 0.5rem;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // The icon of the receipt line flows with its text instead of standing on a line of its own.
+  .payments-panel .receipt-line > span {
+    display: inline;
+  }
+
+  .payments-panel .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+
+  .payments-panel .row-actions .refund-action.refund-action,
+  .payments-panel .row-actions .unpaid-action.unpaid-action,
+  .payments-panel .row-actions .owner-approval-action.owner-approval-action,
+  .payments-panel .row-actions .confirm-action.confirm-action {
+    width: 100%;
+    min-height: 2rem;
+    gap: 0.3rem;
+    padding: 0.3rem 0.45rem;
+    background: var(--otziv-white);
+    box-shadow: none;
+    font-size: 0.72rem;
+    font-weight: 900;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .payments-panel .row-actions .refund-action.refund-action {
+    border-color: rgba(255, 198, 0, 0.62);
+    color: var(--bank-amber-text);
+  }
+
+  .payments-panel .row-actions .unpaid-action.unpaid-action {
+    border-color: rgba(196, 66, 80, 0.42);
+    color: var(--otziv-danger);
+  }
+
+  .payments-panel .row-actions .owner-approval-action.owner-approval-action {
+    border-color: rgba(122, 89, 0, 0.35);
+    color: var(--bank-amber-text);
+  }
+
+  .payments-panel .row-actions .confirm-action.confirm-action {
+    border-color: rgba(27, 156, 133, 0.4);
+    color: var(--bank-green-text);
+  }
+
+  .payments-panel .row-actions .refund-action.refund-action:not(:disabled):hover,
+  .payments-panel .row-actions .unpaid-action.unpaid-action:not(:disabled):hover,
+  .payments-panel .row-actions .owner-approval-action.owner-approval-action:not(:disabled):hover,
+  .payments-panel .row-actions .confirm-action.confirm-action:not(:disabled):hover {
+    border-color: var(--otziv-primary);
+    color: var(--bank-blue-text);
+    background: var(--otziv-white);
+  }
+
+  .payments-panel .row-actions .icon-action.icon-action {
+    align-self: center;
+    padding: 0;
+  }
+
+  .payments-panel .row-actions .material-icons-sharp {
+    flex: 0 0 auto;
+  }
+
+  // Source toggle and search share the first row; the seven status chips take the whole second one.
+  .toolbar-actions {
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  }
+
+  .toolbar-actions .status-control {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .toolbar-actions .status-control.status-control button,
+  .toolbar-actions .source-control.source-control button {
+    min-height: 2.25rem;
+    gap: 0.28rem;
+    border: 0;
+    border-right: 1px solid rgba(103, 116, 131, 0.18);
+    border-radius: 0;
+    padding: 0 0.4rem;
+    color: var(--otziv-info);
+    background: transparent;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .toolbar-actions .status-control.status-control button:last-child,
+  .toolbar-actions .source-control.source-control button:last-child {
+    border-right: 0;
+  }
+
+  .toolbar-actions .status-control.status-control button.active,
+  .toolbar-actions .source-control.source-control button.active,
+  .toolbar-actions .status-control.status-control button.active:hover,
+  .toolbar-actions .source-control.source-control button.active:hover {
+    color: var(--otziv-white);
+    background: var(--otziv-action-fill);
+  }
+
+  .toolbar-actions .status-control.status-control button:not(.active):not(:disabled):hover,
+  .toolbar-actions .source-control.source-control button:not(.active):not(:disabled):hover {
+    color: var(--otziv-action);
+    background: var(--otziv-muted-surface);
+  }
+
+  .toolbar-actions .status-control button > *,
+  .toolbar-actions .source-control button > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toolbar-actions .status-control button > .material-icons-sharp,
+  .toolbar-actions .source-control button > .material-icons-sharp {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}
+
+// Between the phone layout and the wide one the toolbar is already a single column.
+@media (min-width: 861px) and (max-width: 1320px) {
+  .toolbar-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar-actions .status-control {
+    grid-row: auto;
   }
 }

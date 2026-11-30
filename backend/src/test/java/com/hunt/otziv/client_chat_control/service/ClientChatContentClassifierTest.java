@@ -30,6 +30,37 @@ class ClientChatContentClassifierTest {
     }
 
     @Test
+    void aPictureOrDocumentIsSomethingToOpenWithOrWithoutCaption() {
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: image]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: photo] Оплатила")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: file]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: document] receipt_2.pdf")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: album]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("  [вложение:IMAGE]  ")).isTrue();
+        // The gateway did not name the kind: older Telegram photos were stored this way.
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Нетекстовое сообщение]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[image]")).isTrue();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("Чек по операции.pdf")).isTrue();
+    }
+
+    @Test
+    void aVoiceNoteVideoStickerDeletedMessageOrTextIsNotAPictureOrDocument() {
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: ptt]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: voice]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: audio]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: video]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: sticker]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: revoked]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: contact]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("[Вложение: reaction]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("Чек пришлю вечером")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("Спасибо [Вложение: image]")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument("")).isFalse();
+        assertThat(ClientChatContentClassifier.pictureOrDocument(null)).isFalse();
+    }
+
+    @Test
     void reactionAndPlainTextAreNotAttachments() {
         assertThat(ClientChatContentClassifier.attachmentOnly("[Вложение: reaction]")).isFalse();
         assertThat(ClientChatContentClassifier.hasAttachmentMarker("[Вложение: reaction]")).isFalse();

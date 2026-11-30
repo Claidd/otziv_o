@@ -52,7 +52,13 @@
       "archived" : false,
       "archivedAt" : "2026-09-07T08:00:00",
       "archiveReason" : "contract-example",
-      "refundable" : false
+      "refundable" : false,
+      "receipt" : {
+        "kind" : "contract-example",
+        "email" : "contract-example",
+        "fileAt" : "2026-09-07T08:00:00",
+        "platform" : "contract-example"
+      }
     },
     "AdminPaymentLinkSummaryResponseOutput" : {
       "totalElements" : 2,
@@ -125,7 +131,13 @@
         "archived" : false,
         "archivedAt" : "2026-09-07T08:00:00",
         "archiveReason" : "contract-example",
-        "refundable" : false
+        "refundable" : false,
+        "receipt" : {
+          "kind" : "contract-example",
+          "email" : "contract-example",
+          "fileAt" : "2026-09-07T08:00:00",
+          "platform" : "contract-example"
+        }
       } ],
       "page" : 2,
       "size" : 2,
@@ -375,7 +387,13 @@
         "archived" : false,
         "archivedAt" : "2026-09-07T08:00:00",
         "archiveReason" : "contract-example",
-        "refundable" : false
+        "refundable" : false,
+        "receipt" : {
+          "kind" : "contract-example",
+          "email" : "contract-example",
+          "fileAt" : "2026-09-07T08:00:00",
+          "platform" : "contract-example"
+        }
       }
     },
     "BankAttentionResponseOutput" : {
@@ -443,7 +461,13 @@
           "archived" : false,
           "archivedAt" : "2026-09-07T08:00:00",
           "archiveReason" : "contract-example",
-          "refundable" : false
+          "refundable" : false,
+          "receipt" : {
+            "kind" : "contract-example",
+            "email" : "contract-example",
+            "fileAt" : "2026-09-07T08:00:00",
+            "platform" : "contract-example"
+          }
         }
       } ],
       "truncated" : false,
@@ -512,7 +536,13 @@
           "archived" : false,
           "archivedAt" : "2026-09-07T08:00:00",
           "archiveReason" : "contract-example",
-          "refundable" : false
+          "refundable" : false,
+          "receipt" : {
+            "kind" : "contract-example",
+            "email" : "contract-example",
+            "fileAt" : "2026-09-07T08:00:00",
+            "platform" : "contract-example"
+          }
         }
       } ]
     },
@@ -4274,6 +4304,12 @@
       "manualMonthlyConfirmedKopecks" : 2,
       "manualMonthlyPendingAmountKopecks" : 2,
       "manualMonthlyPendingCount" : 2
+    },
+    "PaymentReceiptViewOutput" : {
+      "kind" : "contract-example",
+      "email" : "contract-example",
+      "fileAt" : "2026-09-07T08:00:00",
+      "platform" : "contract-example"
     },
     "PaymentReturnManualResolutionOutcomeOutput" : "APPLIED_MANUALLY",
     "PaymentReturnManualResolutionResponseOutput" : {

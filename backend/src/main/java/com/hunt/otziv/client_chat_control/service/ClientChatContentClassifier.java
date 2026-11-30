@@ -53,4 +53,31 @@ public final class ClientChatContentClassifier {
     public static boolean reactionOnly(String value) {
         return ClientChatReplyEvidence.reactionOnly(value);
     }
+
+    // Kinds a transfer receipt arrives as. A voice note, a video, a sticker, a contact or a deleted message is not one.
+    private static final java.util.Set<String> DOCUMENT_TYPES =
+            java.util.Set.of("image", "photo", "file", "document", "album", "pdf");
+    // What the tracker stores for a message without text whose kind the gateway did not name.
+    private static final String UNNAMED_NON_TEXT = "[нетекстовое сообщение]";
+
+    /**
+     * A picture or a document the client sent, with or without a caption: something a person has to open to see
+     * whether it is a transfer receipt. An attachment of an unnamed kind counts, because older Telegram messages
+     * were stored without it.
+     */
+    public static boolean pictureOrDocument(String value) {
+        String text = value == null ? "" : value.trim();
+        if (text.isEmpty()) {
+            return false;
+        }
+        Matcher marker = ATTACHMENT_MARKER.matcher(text);
+        if (marker.find()) {
+            String type = marker.group(1) == null ? "" : marker.group(1).trim().toLowerCase(java.util.Locale.ROOT);
+            return type.isEmpty() || DOCUMENT_TYPES.contains(type);
+        }
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        return lower.equals(UNNAMED_NON_TEXT)
+                || lower.equals("[image]") || lower.equals("[file]")
+                || FILE_NAME.matcher(text).matches();
+    }
 }

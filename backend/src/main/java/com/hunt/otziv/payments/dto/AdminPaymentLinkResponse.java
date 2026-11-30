@@ -56,6 +56,68 @@ public record AdminPaymentLinkResponse(
         boolean archived,
         LocalDateTime archivedAt,
         String archiveReason,
-        boolean refundable
+        boolean refundable,
+        PaymentReceiptView receipt
 ) {
+
+    /** A row without receipt facts: archived rows and callers that never read the chat. */
+    public AdminPaymentLinkResponse(
+            Long id,
+            String token,
+            String publicUrl,
+            Long orderId,
+            String companyTitle,
+            String filialTitle,
+            String description,
+            BigDecimal amount,
+            long amountKopecks,
+            Long reservedAmountKopecks,
+            Long confirmedAmountKopecks,
+            String status,
+            String paymentMethod,
+            String paymentProfileCode,
+            String paymentProfileName,
+            String manualSource,
+            Long manualTaskId,
+            String manualTaskTitle,
+            String tbankTerminalKey,
+            String tbankPaymentId,
+            String tbankOrderId,
+            String payerEmail,
+            String paymentUrl,
+            String manualPaymentType,
+            String manualPhone,
+            String manualRecipientName,
+            String specialistName,
+            String manualBankName,
+            String manualPaymentUrl,
+            String manualPaymentButtonLabel,
+            String manualComment,
+            LocalDateTime manualReportedAt,
+            String manualConfirmedBy,
+            LocalDateTime manualConfirmedAt,
+            String receiptStatus,
+            LocalDateTime paymentSuccessNotifiedAt,
+            String paymentSuccessNotificationError,
+            String clientChatPlatform,
+            boolean clientChatReady,
+            String clientChatWarning,
+            String lastError,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt,
+            LocalDateTime expiresAt,
+            LocalDateTime initiatedAt,
+            LocalDateTime paidAt,
+            LocalDateTime sbpQrCreatedAt,
+            boolean archived,
+            LocalDateTime archivedAt,
+            String archiveReason,
+            boolean refundable
+    ) {
+        this(id, token, publicUrl, orderId, companyTitle, filialTitle, description, amount, amountKopecks, reservedAmountKopecks, confirmedAmountKopecks, status, paymentMethod, paymentProfileCode, paymentProfileName, manualSource, manualTaskId, manualTaskTitle, tbankTerminalKey, tbankPaymentId, tbankOrderId, payerEmail, paymentUrl, manualPaymentType, manualPhone, manualRecipientName, specialistName, manualBankName, manualPaymentUrl, manualPaymentButtonLabel, manualComment, manualReportedAt, manualConfirmedBy, manualConfirmedAt, receiptStatus, paymentSuccessNotifiedAt, paymentSuccessNotificationError, clientChatPlatform, clientChatReady, clientChatWarning, lastError, createdAt, updatedAt, expiresAt, initiatedAt, paidAt, sbpQrCreatedAt, archived, archivedAt, archiveReason, refundable, null);
+    }
+
+    public AdminPaymentLinkResponse withReceipt(PaymentReceiptView value) {
+        return new AdminPaymentLinkResponse(id, token, publicUrl, orderId, companyTitle, filialTitle, description, amount, amountKopecks, reservedAmountKopecks, confirmedAmountKopecks, status, paymentMethod, paymentProfileCode, paymentProfileName, manualSource, manualTaskId, manualTaskTitle, tbankTerminalKey, tbankPaymentId, tbankOrderId, payerEmail, paymentUrl, manualPaymentType, manualPhone, manualRecipientName, specialistName, manualBankName, manualPaymentUrl, manualPaymentButtonLabel, manualComment, manualReportedAt, manualConfirmedBy, manualConfirmedAt, receiptStatus, paymentSuccessNotifiedAt, paymentSuccessNotificationError, clientChatPlatform, clientChatReady, clientChatWarning, lastError, createdAt, updatedAt, expiresAt, initiatedAt, paidAt, sbpQrCreatedAt, archived, archivedAt, archiveReason, refundable, value);
+    }
 }

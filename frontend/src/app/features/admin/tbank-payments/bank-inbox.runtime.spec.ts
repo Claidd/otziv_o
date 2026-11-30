@@ -2,10 +2,11 @@ import fixtures from '../../../../../../contracts/fixtures/client-api-current.js
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type {
-  AdminPaymentLinkResponse,
-  BankAttentionItem,
-  SpecialistPaymentReview
+import {
+  PaymentsApi,
+  type AdminPaymentLinkResponse,
+  type BankAttentionItem,
+  type SpecialistPaymentReview
 } from '../../../core/payments.api';
 import { ToastService } from '../../../shared/toast.service';
 import { BankTabsComponent, bankTabFromParam, type BankTab } from './bank-tabs.component';
@@ -189,6 +190,46 @@ describe('«Банк» sections and the buttons of «Решить» cards', () =
 
     expect(confirm).toHaveBeenCalledTimes(1);
     http.expectNone(request => request.method !== 'GET');
+  });
+
+  // An action answers with the row alone; where the journal is not read again the row must keep its receipt fact.
+  const replaceRow = (row: AdminPaymentLinkResponse) =>
+    (component as unknown as { replaceLink(updated: AdminPaymentLinkResponse): void }).replaceLink(row);
+
+  it('keeps what the journal knew about the receipt when an action answers without it', () => {
+    const file = { kind: 'CLIENT_FILE', fileAt: '2026-11-29T21:40:00', platform: 'WHATSAPP' };
+    component.links.set([{ ...profileLink, receipt: file }, { ...contractorLink, receipt: { kind: 'CLIENT_NO_FILE' } }]);
+    expect(component.receiptLine(component.links()[0])?.text).toBe('Клиент прислал файл в чат: 29.11 21:40 · WhatsApp');
+
+    replaceRow({ ...profileLink, status: 'CONFIRMED', receipt: null });
+
+    expect(component.links()[0].status).toBe('CONFIRMED');
+    expect(component.links()[0].receipt).toEqual(file);
+    expect(component.links()[1].receipt).toEqual({ kind: 'CLIENT_NO_FILE' });
+  });
+
+  it('takes the receipt fact of a fresh answer over the remembered one and shows none for an unknown row', () => {
+    const fresh = { kind: 'CLIENT_FILE', fileAt: '2026-11-30T09:15:00', platform: 'TELEGRAM' };
+    component.links.set([{ ...profileLink, receipt: { kind: 'CLIENT_NO_FILE' } }]);
+
+    replaceRow({ ...profileLink, status: 'CONFIRMED', receipt: fresh });
+
+    expect(component.links()[0].receipt).toEqual(fresh);
+    expect(component.receiptLine({ ...profileLink, receipt: null })).toBeNull();
+    expect(component.receiptLine({ ...profileLink, receipt: undefined })).toBeNull();
+    expect(component.receiptLine({ ...profileLink, receipt: { kind: 'SOMETHING_NEW' } })).toBeNull();
+  });
+
+  it('has no way left to mark a receipt by hand', () => {
+    const page = component as unknown as Record<string, unknown>;
+    const api = TestBed.inject(PaymentsApi) as unknown as Record<string, unknown>;
+
+    for (const gone of ['markManualReceipt', 'markLegacyReceiptNotRequired', 'canMarkManualReceipt',
+      'canMarkLegacyReceiptNotRequired', 'receiptStatusLabel', 'receiptPendingCount', 'receiptOverdueCount']) {
+      expect(page[gone]).toBeUndefined();
+    }
+    expect(api['markAdminManualPaymentReceipt']).toBeUndefined();
+    expect(api['markAdminManualPaymentReceiptLegacyNotRequired']).toBeUndefined();
   });
 
   it('opens the owner request of the card and checks it belongs to the same order and payment', () => {

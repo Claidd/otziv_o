@@ -14292,6 +14292,13 @@
               "type" : "null"
             } ]
           },
+          "receipt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PaymentReceiptViewOutput"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "receiptStatus" : {
             "anyOf" : [ {
               "type" : "string"
@@ -14369,7 +14376,7 @@
             } ]
           }
         },
-        "required" : [ "amount", "amountKopecks", "archiveReason", "archived", "archivedAt", "clientChatPlatform", "clientChatReady", "clientChatWarning", "companyTitle", "confirmedAmountKopecks", "createdAt", "description", "expiresAt", "filialTitle", "id", "initiatedAt", "lastError", "manualBankName", "manualComment", "manualConfirmedAt", "manualConfirmedBy", "manualPaymentButtonLabel", "manualPaymentType", "manualPaymentUrl", "manualPhone", "manualRecipientName", "manualReportedAt", "manualSource", "manualTaskId", "manualTaskTitle", "orderId", "paidAt", "payerEmail", "paymentMethod", "paymentProfileCode", "paymentProfileName", "paymentSuccessNotificationError", "paymentSuccessNotifiedAt", "paymentUrl", "publicUrl", "receiptStatus", "refundable", "reservedAmountKopecks", "sbpQrCreatedAt", "specialistName", "status", "tbankOrderId", "tbankPaymentId", "tbankTerminalKey", "token", "updatedAt" ],
+        "required" : [ "amount", "amountKopecks", "archiveReason", "archived", "archivedAt", "clientChatPlatform", "clientChatReady", "clientChatWarning", "companyTitle", "confirmedAmountKopecks", "createdAt", "description", "expiresAt", "filialTitle", "id", "initiatedAt", "lastError", "manualBankName", "manualComment", "manualConfirmedAt", "manualConfirmedBy", "manualPaymentButtonLabel", "manualPaymentType", "manualPaymentUrl", "manualPhone", "manualRecipientName", "manualReportedAt", "manualSource", "manualTaskId", "manualTaskTitle", "orderId", "paidAt", "payerEmail", "paymentMethod", "paymentProfileCode", "paymentProfileName", "paymentSuccessNotificationError", "paymentSuccessNotifiedAt", "paymentUrl", "publicUrl", "receipt", "receiptStatus", "refundable", "reservedAmountKopecks", "sbpQrCreatedAt", "specialistName", "status", "tbankOrderId", "tbankPaymentId", "tbankTerminalKey", "token", "updatedAt" ],
         "additionalProperties" : true
       },
       "AdminPaymentLinkSummaryResponseOutput" : {
@@ -26509,6 +26516,43 @@
         "required" : [ "code", "defaultProfile", "enabled", "hasPassword", "id", "manualComment", "manualMonthlyConfirmedKopecks", "manualMonthlyHardLimitKopecks", "manualMonthlyPendingAmountKopecks", "manualMonthlyPendingCount", "manualMonthlySoftLimitKopecks", "manualMonthlyUsedKopecks", "manualPaymentButtonLabel", "manualPaymentType", "manualPaymentUrl", "manualPaymentUrlConfigured", "manualPhone", "manualRecipientName", "name", "operational", "passwordEnvKey", "paymentPolicy", "provider", "terminalKey", "testMode" ],
         "additionalProperties" : true
       },
+      "PaymentReceiptViewOutput" : {
+        "x-java-type" : "com.hunt.otziv.payments.dto.PaymentReceiptView",
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "fileAt" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "x-date-time-kind" : "local"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kind" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "platform" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "email", "fileAt", "kind", "platform" ],
+        "additionalProperties" : true
+      },
       "PaymentReturnManualResolutionOutcomeInput" : {
         "x-java-type" : "com.hunt.otziv.payments.dto.PaymentReturnManualResolutionOutcome",
         "type" : "string",
@@ -30062,7 +30106,7 @@
     "sha256" : "acd9cfda2bdd13bfcfb235c99012ea71733dad24b10786ed84aa9dcdb865941e"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/AdminPaymentLinkResponse.java",
-    "sha256" : "f99660dfd09964b54128bd9749990daf4d56208402545b5c293653225bd0f7d7"
+    "sha256" : "32e1132da24c8f5c7ddeafd7563aa2c9c38774d222dedeb7ed11e4db0ff1fffc"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/AdminPaymentLinkSummaryResponse.java",
     "sha256" : "10dd37d2aa9b1ff25cdb305341e6ac4f67185662a1cf50f648d80a3122c9590a"
@@ -30126,6 +30170,9 @@
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/PaymentProfileResponse.java",
     "sha256" : "06082e9aae3f995d92ff7932f5af621de961e6fb2d8fdb6c1d4cf6828aee77ec"
+  }, {
+    "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/PaymentReceiptView.java",
+    "sha256" : "faefd5450555d712f979fb073a2847679304e2bf2afa74b543b5027552ea8b1a"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/dto/PaymentReturnManualResolutionOutcome.java",
     "sha256" : "3821da07e0b2e307a1d63493da9718339c6f57e2bf67f5aedfe6936d57d4d633"
@@ -30299,7 +30346,7 @@
     "sha256" : "2df85404d4ed11d696f31578e63c233185f81391eaec3e21b4d40c570f510435"
   }, {
     "path" : "contracts/client-api.config.json",
-    "sha256" : "5714e6607740f9f18b94bdffda74fd225e9ad038e62369f884f221854513643c"
+    "sha256" : "f29acbe234c45c332593ea35f2df2b69f833e45516845f05098f9b7220940d34"
   } ],
   "x-source-fingerprint-normalization" : "UTF-8 text with CRLF normalized to LF",
   "x-schema-java-types" : {
@@ -30497,6 +30544,7 @@
     "PaymentLinkArchiveRunResponseOutput" : "com.hunt.otziv.payments.dto.PaymentLinkArchiveRunResponse",
     "PaymentProfilePolicyRequestInput" : "com.hunt.otziv.payments.dto.PaymentProfilePolicyRequest",
     "PaymentProfileResponseOutput" : "com.hunt.otziv.payments.dto.PaymentProfileResponse",
+    "PaymentReceiptViewOutput" : "com.hunt.otziv.payments.dto.PaymentReceiptView",
     "PaymentReturnManualResolutionOutcomeInput" : "com.hunt.otziv.payments.dto.PaymentReturnManualResolutionOutcome",
     "PaymentReturnManualResolutionOutcomeOutput" : "com.hunt.otziv.payments.dto.PaymentReturnManualResolutionOutcome",
     "PaymentReturnManualResolutionRequestInput" : "com.hunt.otziv.payments.dto.PaymentReturnManualResolutionRequest",

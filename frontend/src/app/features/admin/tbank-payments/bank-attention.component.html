@@ -44,6 +44,11 @@
               <span class="material-icons-sharp" aria-hidden="true">east</span>{{ line }}
             </p>
           }
+          @if (receipt(item); as receiptLine) {
+            <p class="attention-receipt" [class.receipt-quiet]="receiptLine.tone === 'quiet'" [title]="receiptLine.hint">
+              <span class="material-icons-sharp" aria-hidden="true">{{ receiptLine.icon }}</span>{{ receiptLine.text }}
+            </p>
+          }
           <p class="attention-detail">{{ item.detail }}</p>
           <div class="attention-actions">
             @for (action of actionsFor(item); track action.key) {
