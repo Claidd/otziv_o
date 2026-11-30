@@ -353,6 +353,25 @@ class PaymentLinkArchiveRepositoryContractTest {
         assertFalse(sql.contains("COALESCE(pl.receipt_status"));
         assertFalse(sql.contains("receipt_status, 'DONE'"));
         assertTrue(sql.contains("payment_success_notification_retry_eligible"));
+        // A frozen recipient intent is released by its attribution, keyed as the ledger writes it: by the link
+        // itself, or for a manual evidence row by the original link and the evidence row (found 01.12.2026).
+        assertTrue(sql.contains("pl.manual_actual_recipient_frozen_at IS NOT NULL"));
+        assertTrue(sql.contains("actual_attribution.source_id = pl.id"));
+        assertTrue(sql.contains("actual_attribution.source_id = pl.contractor_evidence_original_link_id"));
+        assertTrue(sql.contains("actual_attribution.evidence_id = pl.id"));
+    }
+
+    @Test
+    void preparedOrderBlockerIdsUseTheSamePreparedFinalFence() {
+        when(jdbc.queryForList(anyString(), anyMap(), eq(Long.class))).thenReturn(List.of(7L));
+
+        assertEquals(List.of(7L), repository.findPreparedOrderArchiveBlockerIds(20));
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).queryForList(sql.capture(), anyMap(), eq(Long.class));
+        assertPreparedArchiveFinalFence(sql.getValue());
+        assertTrue(sql.getValue().contains("JOIN archive_candidate_orders co ON co.order_id = pl.order_id"));
+        assertTrue(sql.getValue().contains("LIMIT :limit"));
     }
 
     private static void assertSqlTokensSeparated(String sql) {

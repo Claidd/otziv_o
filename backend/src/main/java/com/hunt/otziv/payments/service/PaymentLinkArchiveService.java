@@ -28,6 +28,7 @@ public class PaymentLinkArchiveService {
     private static final int DEFAULT_FINAL_RETENTION_DAYS = 60;
     private static final int DEFAULT_BATCH_SIZE = 500;
     private static final int MAX_BATCH_SIZE = 5000;
+    private static final int BLOCKER_IDS_IN_MESSAGE = 20;
 
     private final PaymentLinkArchiveRepository repository;
     private final AppSettingService appSettingService;
@@ -205,7 +206,8 @@ public class PaymentLinkArchiveService {
         repository.deleteExpiredIneligibleNotificationClaimsForLockedPaymentLinks(ids);
         if (repository.hasPreparedOrderArchiveBlocker()) {
             throw new IllegalStateException(
-                    "Order archive blocked: a payment operation or notification is still pending"
+                    "Order archive blocked: a payment operation or notification is still pending; payment links "
+                            + repository.findPreparedOrderArchiveBlockerIds(BLOCKER_IDS_IN_MESSAGE)
             );
         }
 

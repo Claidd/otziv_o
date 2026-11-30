@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * The daily server report for the owner and administrators: disk, host housekeeping, Docker, MySQL binary logs,
- * containers, backups and the restore drill. Host facts come from the status file the disk maintenance timer writes
+ * containers, backups, the restore drill and the nightly order archive. Host facts come from the status file the disk maintenance timer writes
  * (read-only mount); a missing or stale file reads «нет данных», never zero. Backup facts come from the gauges the
  * backup module publishes for its alerts, so this module does not depend on the backup internals.
  */
@@ -45,6 +45,13 @@ public class OperationsDailyReportService {
     static final String VERIFIED_METRIC = "otziv.backup.last.verified.epoch";
     static final String EMAIL_METRIC = "otziv.backup.last.email.status";
     static final String DRILL_METRIC = "otziv.backup.restore.drill.age.days";
+    // Published by archive OrderArchiveHealthMetrics; read by name so this module does not depend on the archive.
+    static final String ARCHIVE_LAST_COMPLETED_METRIC = "otziv.archive.orders.last.completed.epoch";
+    static final String ARCHIVE_LAST_FAILED_METRIC = "otziv.archive.orders.last.failed.epoch";
+    static final String ARCHIVE_SCHEDULE_LIVE_METRIC = "otziv.archive.orders.schedule.live";
+    static final String ARCHIVE_HELD_BACK_METRIC = "otziv.archive.orders.held.back";
+    /** The same limit as the OtzivOrderArchiveStale alert. */
+    static final Duration ARCHIVE_MAX_AGE = Duration.ofHours(36);
 
     private final DiskSpaceUsageProvider usageProvider;
     private final DiskSpaceAlertService delivery;
@@ -102,6 +109,7 @@ public class OperationsDailyReportService {
         }
 
         backupLines(now, lines, warnings);
+        archiveLines(now, lines, warnings);
 
         lines.add("");
         lines.add(warnings.isEmpty() ? "Итог: всё в порядке." : "Внимание: " + String.join("; ", warnings) + ".");
@@ -262,6 +270,63 @@ public class OperationsDailyReportService {
                 warnings.add("учебное восстановление было " + days + " дн. назад");
             }
         }
+    }
+
+    /**
+     * The nightly order archive, from the gauges of archive OrderArchiveHealthMetrics. It stopped silently twice
+     * (08.10-04.11 and 23.11-30.11.2026) because nothing reported a failed run.
+     */
+    private void archiveLines(Instant now, List<String> lines, List<String> warnings) {
+        MeterRegistry registry = meters.getIfAvailable();
+        if (registry == null || registry.find(ARCHIVE_LAST_COMPLETED_METRIC).gauge() == null) {
+            lines.add("Архив заказов: нет данных.");
+            return;
+        }
+        double live = gaugeValue(registry, ARCHIVE_SCHEDULE_LIVE_METRIC);
+        double completed = gaugeValue(registry, ARCHIVE_LAST_COMPLETED_METRIC);
+        if (Double.isNaN(live) || Double.isNaN(completed)) {
+            // The gauges exist but cannot read the archive journal: watching the archive is off, say so.
+            lines.add("Архив заказов: сведения не читаются.");
+            warnings.add("сведения об архиве заказов не читаются");
+            return;
+        }
+        if (live < 1.0) {
+            lines.add("Архив заказов: ночной архив выключен.");
+            return;
+        }
+        double failed = gaugeValue(registry, ARCHIVE_LAST_FAILED_METRIC);
+        StringBuilder line = new StringBuilder("Архив заказов: ");
+        if (!(completed > 0)) {
+            line.append("успешных запусков нет");
+            warnings.add("архив заказов ни разу не выполнился");
+        } else {
+            Instant completedAt = Instant.ofEpochSecond(Math.round(completed));
+            Duration age = Duration.between(completedAt, now);
+            line.append("последний успешный запуск ").append(DAY_TIME.format(completedAt.atZone(ZONE)))
+                    .append(" (").append(Math.max(0, age.toHours())).append(" ч назад)");
+            if (age.compareTo(ARCHIVE_MAX_AGE) > 0) {
+                warnings.add("архив заказов не выполнялся " + age.toHours() + " ч");
+            }
+        }
+        if (failed > 0 && failed > completed) {
+            line.append("; после него сбой ")
+                    .append(DAY_TIME.format(Instant.ofEpochSecond(Math.round(failed)).atZone(ZONE)))
+                    .append(", причина в журнале архива");
+            warnings.add("последний запуск архива заказов завершился сбоем");
+        }
+        // Counts aged orders whose own payment link or common invoice keeps them live; orders kept live only
+        // through a held sibling of their common invoice are not counted.
+        double heldBack = gaugeValue(registry, ARCHIVE_HELD_BACK_METRIC);
+        if (heldBack > 0) {
+            line.append("; не уходят в архив из-за состояния оплат: ").append(Math.round(heldBack))
+                    .append(" заказ(ов), номера в журнале архива");
+        }
+        lines.add(line.append('.').toString());
+    }
+
+    private static double gaugeValue(MeterRegistry registry, String name) {
+        Gauge gauge = registry == null ? null : registry.find(name).gauge();
+        return gauge == null ? Double.NaN : gauge.value();
     }
 
     private static String emailText(double status) {

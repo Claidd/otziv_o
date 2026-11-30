@@ -200,9 +200,15 @@ $reviewedSql004 = @{
 # pl.receipt_status were removed (the state blocker and the paid-link
 # eligibility), plus a comment; nothing was added, no request text,
 # parameter or concatenation changed.
+# Frozen-recipient key audit (01.12.2026): the attribution lookup of the
+# frozen-recipient clause in ARCHIVE_STATE_BLOCKER_SQL also accepts the
+# (original link, evidence row) key the ledger writes, as fixed column
+# comparisons; findPreparedOrderArchiveBlockerIds() reuses the static
+# PREPARED_ORDER_ARCHIVE_FINAL_BLOCKER_SQL through .formatted() and binds
+# :limit. No request text reaches SQL syntax; no other concatenation changed.
 $reviewedArchiveOrder = @{
     Path = 'backend/src/main/java/com/hunt/otziv/payments/repository/PaymentLinkArchiveRepository.java'
-    SourceSha256 = 'efa90f198ac565878aa2b1682da8ac4279ede926d796e2f30056f6f4894ff53f'
+    SourceSha256 = '74ca688c760a114e19cabaaf1d255ad626b372ebebd26f53c738d0a9eccb1656'
     Lines = @(
         '""" + filterWhereClause() + " ORDER BY apl.created_at " + order + ", apl.id " + order + """'
     )

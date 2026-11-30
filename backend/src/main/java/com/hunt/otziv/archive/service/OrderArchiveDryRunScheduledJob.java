@@ -4,6 +4,7 @@ import com.hunt.otziv.archive.dto.ArchiveOrdersSettingsResponse;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.time.ZonedDateTime;
@@ -25,6 +26,8 @@ public class OrderArchiveDryRunScheduledJob {
     private final OrderArchiveDryRunService archiveDryRunService;
     private final AtomicReference<String> lastDecisionLogKey = new AtomicReference<>("");
     private Clock clock = Clock.systemDefaultZone();
+    // A failed run may be repeated at once in a newer process: a deploy after the failure may carry the fix.
+    private Instant processStartedAt = Instant.now();
 
     @Value("${otziv.archive.orders.schedule.catch-up-window:PT3H}")
     private Duration catchUpWindow = DEFAULT_CATCH_UP_WINDOW;
@@ -46,26 +49,51 @@ public class OrderArchiveDryRunScheduledJob {
                 return;
             }
 
+            boolean retry = false;
             if (!archiveDryRunService.claimScheduledArchiveRun(decision.runKey())) {
-                logAlreadyClaimedOnce(decision);
-                return;
+                retry = archiveDryRunService.claimScheduledArchiveRetry(decision.runKey(), processStartedAt);
+                if (!retry) {
+                    logAlreadyClaimedOnce(decision);
+                    return;
+                }
             }
 
             log.info(
-                    "Scheduled order archive starting: runKey={} scheduledAt={} now={} deadline={}",
+                    "Scheduled order archive starting: runKey={} retry={} scheduledAt={} now={} deadline={}",
                     decision.runKey(),
+                    retry,
                     decision.scheduledAt(),
                     decision.now(),
                     decision.deadline()
             );
+            runClaimed(decision.runKey());
+        } catch (RuntimeException exception) {
+            log.error("Scheduled order archive failed", exception);
+        }
+    }
+
+    private void runClaimed(String runKey) {
+        Instant startedAt = clock.instant();
+        try {
             Object result = archiveDryRunService.runScheduledConfiguredArchive();
             if (result != null) {
                 log.info("Scheduled order archive completed: {}", result);
             } else {
                 log.info("Scheduled order archive completed without run: runtime settings disabled after claim");
             }
-        } catch (RuntimeException exception) {
-            log.error("Scheduled order archive failed", exception);
+            try {
+                archiveDryRunService.recordScheduledArchiveSuccess(runKey);
+            } catch (RuntimeException recordFailure) {
+                // At worst a newer process repeats a completed run once: one more ordinary batch.
+                log.warn("Scheduled order archive success could not be recorded: runKey={}", runKey, recordFailure);
+            }
+        } catch (RuntimeException failure) {
+            log.error("Scheduled order archive failed: runKey={}", runKey, failure);
+            try {
+                archiveDryRunService.recordScheduledArchiveFailure(runKey, startedAt, failure);
+            } catch (RuntimeException recordFailure) {
+                log.error("Scheduled order archive failure could not be recorded: runKey={}", runKey, recordFailure);
+            }
         }
     }
 
@@ -123,6 +151,10 @@ public class OrderArchiveDryRunScheduledJob {
 
     void setClock(Clock clock) {
         this.clock = clock == null ? Clock.systemDefaultZone() : clock;
+    }
+
+    void setProcessStartedAt(Instant processStartedAt) {
+        this.processStartedAt = processStartedAt;
     }
 
     private ZoneId zoneId(ArchiveOrdersSettingsResponse settings) {

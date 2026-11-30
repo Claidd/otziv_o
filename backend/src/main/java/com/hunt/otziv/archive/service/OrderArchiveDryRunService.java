@@ -20,6 +20,8 @@ import com.hunt.otziv.z_zp.model.Zp;
 import com.hunt.otziv.z_zp.repository.ZpRepository;
 import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.LocalDate;
@@ -33,9 +35,11 @@ import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -51,7 +55,15 @@ public class OrderArchiveDryRunService {
     private static final String DEFAULT_SCHEDULE_CRON = "0 15 4 * * *";
     private static final DateTimeFormatter SCHEDULE_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter LENIENT_SCHEDULE_TIME_FORMATTER = DateTimeFormatter.ofPattern("H:mm");
-    private static final Set<ContractorAllocationStatus> ARCHIVE_SAFE_ALLOCATION_STATUSES = EnumSet.of(
+    static final int SCHEDULED_ATTEMPTS = 3;
+    static final Duration SCHEDULED_RETRY_DELAY = Duration.ofHours(1);
+    /** Parsed by OrderArchiveHealthMetrics from the message of the last completed live batch. */
+    static final String HELD_BACK_ORDERS_KEY = "heldBackOrders";
+    private static final int HELD_BACK_SAMPLE = 10;
+    private static final int BLOCKER_IDS_IN_MESSAGE = 20;
+    // The selection of OrderArchiveDryRunRepository holds back any latest allocation outside this list; a test keeps
+    // the SQL list and this set equal.
+    static final Set<ContractorAllocationStatus> ARCHIVE_SAFE_ALLOCATION_STATUSES = EnumSet.of(
             ContractorAllocationStatus.CONFIRMED,
             ContractorAllocationStatus.SIMULATED_PAID,
             ContractorAllocationStatus.LATE_PAYMENT_AFTER_RELEASE,
@@ -178,7 +190,8 @@ public class OrderArchiveDryRunService {
         String message = "dry-run only"
                 + "; cutoffDate=" + cutoffDate
                 + "; batchLimit=" + resolvedBatchLimit
-                + "; missingClosedAnalyticsMonths=" + missingClosedAnalyticsMonths;
+                + "; missingClosedAnalyticsMonths=" + missingClosedAnalyticsMonths
+                + heldBackMessage(cutoffDate);
         Long batchId = repository.insertDryRunBatch(
                 startedAt,
                 LocalDateTime.now(clock),
@@ -231,6 +244,7 @@ public class OrderArchiveDryRunService {
         String archiveReason = normalizeReason(reason);
 
         long eligibleOrders = repository.countEligibleOrders(cutoffDate);
+        String heldBack = heldBackMessage(cutoffDate);
         repository.prepareCandidateOrders(cutoffDate, resolvedBatchLimit);
         ArchiveCandidateCounts selected = repository.countPreparedCandidates();
         long missingClosedAnalyticsMonths = repository.countMissingClosedAnalyticsMonthsForPreparedCandidates(currentMonthStart);
@@ -259,14 +273,19 @@ public class OrderArchiveDryRunService {
                     "Order archive candidates changed while locks were acquired; retry with a fresh selection"
             );
         }
+        // The selection leaves sources in these states live, so the two fences below fire only when a source changed
+        // between the selection and the locks; the next run selects without it.
         if (repository.hasPreparedCandidateUnmaterializedShadowRoutes()) {
             throw new IllegalStateException(
-                    "Order archive blocked: a prepared test payment route is still waiting for its durable decision"
+                    "Order archive blocked: the payment route decision (SHADOW or LIVE) is missing for "
+                            + repository.findPreparedCandidateUnmaterializedRouteSources(BLOCKER_IDS_IN_MESSAGE)
             );
         }
         if (repository.hasPreparedCandidateUnrecordedContractorManualEvidence()) {
             throw new IllegalStateException(
-                    "Order archive blocked: manual payment evidence is still waiting for contractor accounting"
+                    "Order archive blocked: manual payment evidence is still waiting for contractor accounting; "
+                            + "evidence payment links "
+                            + repository.findPreparedCandidateUnrecordedManualEvidenceIds(BLOCKER_IDS_IN_MESSAGE)
             );
         }
 
@@ -282,7 +301,7 @@ public class OrderArchiveDryRunService {
                 archiveReason,
                 resolvedRetentionDays,
                 selected,
-                "archive started; cutoffDate=" + cutoffDate + "; batchLimit=" + resolvedBatchLimit
+                "archive started; cutoffDate=" + cutoffDate + "; batchLimit=" + resolvedBatchLimit + heldBack
         );
 
         repository.copyPreparedCandidatesToArchive(batchId, LocalDateTime.now(clock), archiveReason);
@@ -296,7 +315,8 @@ public class OrderArchiveDryRunService {
         String message = "archive completed"
                 + "; cutoffDate=" + cutoffDate
                 + "; batchLimit=" + resolvedBatchLimit
-                + "; eligibleOrders=" + eligibleOrders;
+                + "; eligibleOrders=" + eligibleOrders
+                + heldBack;
         repository.completeArchiveBatch(batchId, LocalDateTime.now(clock), archived, deleted, message);
 
         ArchiveRunResult result = new ArchiveRunResult(
@@ -356,8 +376,17 @@ public class OrderArchiveDryRunService {
             return;
         }
         for (Long allocationId : allocationIds) {
-            ContractorPaymentAllocation reconciled =
-                    contractorPaymentShadowService.reconcileAllocationId(allocationId);
+            ContractorPaymentAllocation reconciled;
+            try {
+                reconciled = contractorPaymentShadowService.reconcileAllocationId(allocationId);
+            } catch (RuntimeException failure) {
+                // Name the allocation in the FAILED journal row; the cause stays in the application log.
+                throw new IllegalStateException(
+                        "Order archive preflight could not reconcile contractor payment allocation "
+                                + allocationId + ": " + failure.getClass().getSimpleName(),
+                        failure
+                );
+            }
             if (reconciled == null) {
                 throw new IllegalStateException(
                         "Order archive preflight could not reconcile contractor payment allocation "
@@ -546,7 +575,153 @@ public class OrderArchiveDryRunService {
         }
 
         appSettingService.setString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_LAST_RUN_KEY, normalizedRunKey);
+        appSettingService.setString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE,
+                new ScheduledRetryState(normalizedRunKey, 1, 0L, clock.instant().getEpochSecond()).format());
         return true;
+    }
+
+    /** A completed run ends the retries of its run key, even in a newer process. */
+    @Transactional
+    public void recordScheduledArchiveSuccess(String runKey) {
+        if (appSettingService == null || !StringUtils.hasText(runKey)) {
+            return;
+        }
+        ScheduledRetryState state = ScheduledRetryState.parse(
+                appSettingService.getString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE, ""));
+        if (state != null && state.runKey().equals(runKey.trim())) {
+            appSettingService.setString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE,
+                    new ScheduledRetryState(state.runKey(), state.attempts(), COMPLETED, state.startedEpochSecond())
+                            .format());
+        }
+    }
+
+    /**
+     * A failed scheduled run may be repeated within its catch-up window: once an hour, or at once in a newer process
+     * (a deploy after the failure may carry the fix), at most {@link #SCHEDULED_ATTEMPTS} attempts per run key. An
+     * attempt that a restart cut off before its outcome was recorded counts as failed in the newer process. Until
+     * 01.12.2026 the claimed run key ended the day, so the fix deployed 22 minutes after the failed run of 30.11 was
+     * not allowed to run.
+     */
+    @Transactional
+    public boolean claimScheduledArchiveRetry(String runKey, Instant processStartedAt) {
+        if (appSettingService == null || !StringUtils.hasText(runKey)) {
+            return false;
+        }
+        ScheduledRetryState state = ScheduledRetryState.parse(
+                appSettingService.getString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE, ""));
+        Instant now = clock.instant();
+        if (state == null || !state.runKey().equals(runKey.trim()) || !state.retryAllowed(now, processStartedAt)) {
+            return false;
+        }
+        appSettingService.setString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE,
+                new ScheduledRetryState(state.runKey(), state.attempts() + 1, 0L, now.getEpochSecond()).format());
+        return true;
+    }
+
+    /**
+     * Records a failed scheduled run in a transaction of its own, after the run's transaction rolled back: the
+     * retry state, and for a live run a FAILED row of the archive journal that the archive health metrics, the
+     * stale-archive alert and the daily server report read. A failed run used to leave only one log line.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordScheduledArchiveFailure(String runKey, Instant startedAt, RuntimeException failure) {
+        if (appSettingService == null || !StringUtils.hasText(runKey)) {
+            return;
+        }
+        String normalizedRunKey = runKey.trim();
+        ScheduledRetryState previous = ScheduledRetryState.parse(
+                appSettingService.getString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE, ""));
+        boolean sameRun = previous != null && previous.runKey().equals(normalizedRunKey);
+        int attempts = sameRun ? previous.attempts() : 1;
+        long attemptStarted = sameRun && previous.startedEpochSecond() > 0
+                ? previous.startedEpochSecond()
+                : (startedAt == null ? clock.instant() : startedAt).getEpochSecond();
+        appSettingService.setString(AppSettingService.ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE,
+                new ScheduledRetryState(normalizedRunKey, attempts, clock.instant().getEpochSecond(), attemptStarted)
+                        .format());
+
+        RuntimeSettings settings = runtimeSettings();
+        if (!RUN_MODE_LIVE.equals(settings.runMode()) || failure instanceof OrderArchiveAlreadyRunningException) {
+            return;
+        }
+        try {
+            repository.insertFailedArchiveBatch(
+                    startedAt == null ? LocalDateTime.now(clock) : LocalDateTime.ofInstant(startedAt, clock.getZone()),
+                    LocalDateTime.now(clock),
+                    settings.reason(),
+                    settings.retentionDays(),
+                    "scheduled run " + normalizedRunKey + ", attempt " + attempts + " of " + SCHEDULED_ATTEMPTS
+                            + " failed: " + failureSummary(failure)
+            );
+        } catch (DataAccessException journalUnavailable) {
+            // The retry state above still commits: a lost journal row must not also cost the retry.
+            log.error("Order archive FAILED row could not be written: runKey={}", normalizedRunKey, journalUnavailable);
+        }
+    }
+
+    /** Our own fence and guard messages name ids only; anything else (driver, SQL) stays in the application log. */
+    static String failureSummary(RuntimeException failure) {
+        if (failure instanceof IllegalStateException || failure instanceof IllegalArgumentException) {
+            String message = failure.getMessage();
+            return StringUtils.hasText(message) ? message : failure.getClass().getSimpleName();
+        }
+        return failure.getClass().getSimpleName() + " (details in the application log)";
+    }
+
+    private String heldBackMessage(LocalDate cutoffDate) {
+        long held = repository.countHeldBackOrders(cutoffDate);
+        if (held <= 0) {
+            return "; " + HELD_BACK_ORDERS_KEY + "=0";
+        }
+        List<Long> sample = repository.findHeldBackOrderIds(cutoffDate, HELD_BACK_SAMPLE);
+        return "; " + HELD_BACK_ORDERS_KEY + "=" + held + "; heldBackSample=" + sample.stream()
+                .map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(","));
+    }
+
+    /** Marks a run key whose last attempt completed; no retry follows it. */
+    static final long COMPLETED = -1L;
+
+    /**
+     * One scheduled run key: attempts started, when the latest attempt failed (0 while it has no outcome,
+     * {@link #COMPLETED} once it completed) and when it started. Three-part values written before 01.12.2026 stay
+     * readable.
+     */
+    record ScheduledRetryState(String runKey, int attempts, long lastFailedEpochSecond, long startedEpochSecond) {
+
+        static ScheduledRetryState parse(String value) {
+            if (!StringUtils.hasText(value)) {
+                return null;
+            }
+            String[] parts = value.split("\\|");
+            if ((parts.length != 3 && parts.length != 4) || !StringUtils.hasText(parts[0])) {
+                return null;
+            }
+            try {
+                return new ScheduledRetryState(parts[0].trim(), Integer.parseInt(parts[1].trim()),
+                        Long.parseLong(parts[2].trim()), parts.length == 4 ? Long.parseLong(parts[3].trim()) : 0L);
+            } catch (NumberFormatException invalid) {
+                return null;
+            }
+        }
+
+        String format() {
+            return runKey + "|" + attempts + "|" + lastFailedEpochSecond + "|" + startedEpochSecond;
+        }
+
+        boolean retryAllowed(Instant now, Instant processStartedAt) {
+            if (lastFailedEpochSecond == COMPLETED || attempts >= SCHEDULED_ATTEMPTS) {
+                return false;
+            }
+            if (lastFailedEpochSecond == 0) {
+                // No outcome recorded: still running in this process, or cut off together with an older one.
+                return startedEpochSecond > 0 && processStartedAt != null
+                        && processStartedAt.isAfter(Instant.ofEpochSecond(startedEpochSecond));
+            }
+            Instant failedAt = Instant.ofEpochSecond(lastFailedEpochSecond);
+            boolean restartedSinceFailure = processStartedAt != null && processStartedAt.isAfter(failedAt);
+            return restartedSinceFailure || !now.isBefore(failedAt.plus(SCHEDULED_RETRY_DELAY));
+        }
     }
 
     void setDefaultRetentionDays(int defaultRetentionDays) {
@@ -579,7 +754,14 @@ public class OrderArchiveDryRunService {
 
     private void acquireArchiveLock() {
         if (!repository.tryAcquireArchiveLock(ARCHIVE_LOCK_NAME, 0)) {
-            throw new IllegalStateException("Order archive is already running");
+            throw new OrderArchiveAlreadyRunningException();
+        }
+    }
+
+    /** Another archive run holds the lock: not a failure of the archive itself, so no FAILED row. */
+    static final class OrderArchiveAlreadyRunningException extends IllegalStateException {
+        OrderArchiveAlreadyRunningException() {
+            super("Order archive is already running");
         }
     }
 

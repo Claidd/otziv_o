@@ -60,7 +60,9 @@ and sends them to the admin chats through the application bot. There is no Alert
   The local stand never receives the token.
 - **Rules.** Application and Keycloak down, process restart loop, Docker restarts and
   failing healthchecks of every Compose service, host disk and memory, old-generation heap,
-  failed or stale database backups, an ERROR burst in the application log, the client
+  failed or stale database backups, a nightly order archive that has not completed for 36 hours
+  or whose failure the retries did not repair (`OtzivOrderArchiveStale`, `OtzivOrderArchiveFailed`,
+  only while the nightly live run is switched on), an ERROR burst in the application log, the client
   delivery rules from `infrastructure/prometheus/delivery-rules.yml`, and a missing
   `containers` or `host` source. Prometheus failing to answer produces Grafana's own
   `DatasourceError` alert. Grafana down sends nothing: the external monitor in
@@ -69,6 +71,8 @@ and sends them to the admin chats through the application bot. There is no Alert
   (`docker-observer:9323`, network `observer_metrics_net` shared only with Prometheus).
   Host memory and disk come from `prometheus.exporter.unix "host"` in Alloy. Backups export
   `otziv_backup_failures_total` and `otziv_backup_last_verified_epoch` when `BACKUP_ENABLED=true`.
+  The order archive exports `otziv_archive_orders_last_completed_epoch`, `..._last_failed_epoch`,
+  `..._schedule_live` and `..._held_back` (`OrderArchiveHealthMetrics`).
 - **Text.** Summaries are Russian and use `.Labels`/`.Values` (a dollar sign would be
   expanded as an environment variable by provisioning). Telegram uses HTML parse mode, so
   annotations avoid `<`, `>` and `&`.

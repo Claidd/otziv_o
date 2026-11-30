@@ -98,6 +98,8 @@ public class AppSettingService implements com.hunt.otziv.config.settings.api.Bac
     public static final String ARCHIVE_ORDERS_SCHEDULE_CRON = "archive.orders.schedule.cron";
     public static final String ARCHIVE_ORDERS_SCHEDULE_ZONE = "archive.orders.schedule.zone";
     public static final String ARCHIVE_ORDERS_SCHEDULE_LAST_RUN_KEY = "archive.orders.schedule.last-run-key";
+    /** runKey|attempts|lastFailedEpochSecond of the latest failed scheduled archive run (OrderArchiveDryRunService). */
+    public static final String ARCHIVE_ORDERS_SCHEDULE_RETRY_STATE = "archive.orders.schedule.retry-state";
     public static final String ARCHIVE_ORDERS_RUN_MODE = "archive.orders.run.mode";
     public static final String ARCHIVE_ORDERS_REASON = "archive.orders.reason";
     public static final String PAYMENT_LINKS_ARCHIVE_ENABLED = "payment.links.archive.enabled";

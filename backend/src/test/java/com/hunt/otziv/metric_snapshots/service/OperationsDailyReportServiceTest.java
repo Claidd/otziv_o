@@ -150,6 +150,81 @@ class OperationsDailyReportServiceTest {
                 .contains("учебное восстановление было 114 дн. назад");
     }
 
+    /** The gauges of the archive module OrderArchiveHealthMetrics. */
+    private void archive(double live, Instant completedAt, Instant failedAt, double heldBack) {
+        double completed = completedAt == null ? 0.0 : completedAt.getEpochSecond();
+        double failed = failedAt == null ? 0.0 : failedAt.getEpochSecond();
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_SCHEDULE_LIVE_METRIC, () -> live).register(registry);
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_LAST_COMPLETED_METRIC, () -> completed).register(registry);
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_LAST_FAILED_METRIC, () -> failed).register(registry);
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_HELD_BACK_METRIC, () -> heldBack).register(registry);
+    }
+
+    private void healthyHostAndBackups() throws Exception {
+        writeStatus(NOW.minus(Duration.ofMinutes(5)));
+        Files.writeString(folder.resolve("disk.json"), Files.readString(folder.resolve("disk.json"))
+                .replace("\"stopped\":[\"grafana\"]", "\"stopped\":[]").replace("\"running\":13", "\"running\":14"));
+        backup("mysql", Instant.parse("2026-11-22T23:02:10Z"), 1.0);
+        drillAgeDays(22);
+    }
+
+    @Test
+    void lastNightsArchiveAndTheOrdersWaitingForAPaymentDecisionAreReported() throws Exception {
+        healthyHostAndBackups();
+        archive(1.0, Instant.parse("2026-11-22T20:16:00Z"), Instant.parse("2026-11-21T20:16:00Z"), 2.0);
+
+        String report = service().buildReport();
+
+        assertThat(report).contains("Архив заказов: последний успешный запуск 23.11 04:16 (18 ч назад); "
+                + "не уходят в архив из-за состояния оплат: 2 заказ(ов), номера в журнале архива.");
+        assertThat(report).endsWith("Итог: всё в порядке.");
+    }
+
+    /** 23.11-30.11.2026 the archive failed every night and only the owner's own audit noticed it. */
+    @Test
+    void aFailedOrStaleArchiveIsAWarning() throws Exception {
+        healthyHostAndBackups();
+        archive(1.0, Instant.parse("2026-11-21T20:16:00Z"), Instant.parse("2026-11-22T20:15:26Z"), 0.0);
+
+        String report = service().buildReport();
+
+        assertThat(report).contains("Архив заказов: последний успешный запуск 22.11 04:16 (42 ч назад); "
+                + "после него сбой 23.11 04:15, причина в журнале архива.");
+        assertThat(report).contains("архив заказов не выполнялся 42 ч")
+                .contains("последний запуск архива заказов завершился сбоем");
+    }
+
+    @Test
+    void anArchiveSwitchedOffNeverRunOrUnknownIsSaidPlainly() throws Exception {
+        healthyHostAndBackups();
+        archive(0.0, null, null, Double.NaN);
+        assertThat(service().buildReport()).contains("Архив заказов: ночной архив выключен.")
+                .endsWith("Итог: всё в порядке.");
+
+        registry.clear();
+        backup("mysql", Instant.parse("2026-11-22T23:02:10Z"), 1.0);
+        drillAgeDays(22);
+        archive(1.0, null, null, Double.NaN);
+        assertThat(service().buildReport()).contains("Архив заказов: успешных запусков нет.")
+                .contains("архив заказов ни разу не выполнился");
+
+        registry.clear();
+        backup("mysql", Instant.parse("2026-11-22T23:02:10Z"), 1.0);
+        drillAgeDays(22);
+        assertThat(service().buildReport()).contains("Архив заказов: нет данных.").endsWith("Итог: всё в порядке.");
+    }
+
+    /** Gauges that exist but cannot read the journal mean nobody watches the archive: that is a warning. */
+    @Test
+    void anUnreadableArchiveJournalIsAWarning() throws Exception {
+        healthyHostAndBackups();
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_SCHEDULE_LIVE_METRIC, () -> 1.0).register(registry);
+        Gauge.builder(OperationsDailyReportService.ARCHIVE_LAST_COMPLETED_METRIC, () -> Double.NaN).register(registry);
+
+        assertThat(service().buildReport()).contains("Архив заказов: сведения не читаются.")
+                .contains("сведения об архиве заказов не читаются");
+    }
+
     @Test
     void sendGoesToOwnersAndAdministratorsByTelegram() throws Exception {
         writeStatus(NOW.minus(Duration.ofMinutes(5)));
