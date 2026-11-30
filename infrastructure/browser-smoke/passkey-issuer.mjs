@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createAdminRequest, provision } from '../keycloak/security-generation/provision-passkeys.mjs';
 
 // Run against a local candidate issuer. Only the disposable realm created here is changed.
@@ -62,13 +62,97 @@ try {
   device.setDefaultTimeout(30_000);
   device.setDefaultNavigationTimeout(45_000);
   const page = await device.newPage();
-  page.on('dialog', dialog => dialog.accept('Test key'));
+  const javascriptDialogs = [];
+  page.on('dialog', async dialog => {
+    javascriptDialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
   const cdp = await device.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
     protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true,
     isUserVerified: true, automaticPresenceSimulation: true
   } });
+
+  const deviceLabel = 'Test phone';
+  async function registerAfterNativeCancellation(target) {
+    const label = target.locator('#userLabel');
+    const register = target.locator('#registerWebAuthn');
+    await expect(label).toBeEditable();
+    assert.ok((await label.inputValue()).trim(), 'a device label is offered without a dialog');
+    await label.fill(deviceLabel);
+    const submissions = [];
+    function observe(request) {
+      if (request.method() !== 'POST' || !new URL(request.url()).pathname.endsWith('/login-actions/required-action')) return;
+      const fields = new URLSearchParams(request.postData());
+      submissions.push({label: fields.get('authenticatorLabel'), attested: Boolean(fields.get('attestationObject'))});
+    }
+    target.on('request', observe);
+    try {
+      // Let Chromium start a real WebAuthn ceremony, then cancel its pending request.
+      await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {authenticatorId, enabled: false});
+      await target.evaluate(() => {
+        if (!window.isSecureContext) throw new Error('WebAuthn requires a secure context');
+        const nativeCreate = navigator.credentials.create.bind(navigator.credentials);
+        navigator.credentials.create = options => {
+          delete navigator.credentials.create;
+          const controller = new AbortController();
+          const pending = nativeCreate({...options, signal: controller.signal});
+          window.cancelTestRegistration = () => controller.abort(new DOMException('Test user cancelled', 'NotAllowedError'));
+          return pending;
+        };
+      });
+      await register.click();
+      await target.waitForFunction(() => typeof window.cancelTestRegistration === 'function');
+      await target.evaluate(() => window.cancelTestRegistration());
+      const error = target.locator('#passkey-error[role="alert"]');
+      await expect(error).toBeVisible();
+      assert.ok((await error.innerText()).trim(), 'cancelling the native request gives actionable feedback');
+      await expect(register).toBeEnabled();
+      await expect(label).toHaveValue(deviceLabel);
+      assert.deepEqual(submissions, [], 'native cancellation stays on the form');
+      assert.equal((await passkeys()).length, 0);
+      assert.equal((await cdp.send('WebAuthn.getCredentials', {authenticatorId})).credentials.length, 0);
+
+      await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {authenticatorId, enabled: true});
+      // An unsupported authenticator can also fail before an attestation exists.
+      const cancelledMessage = await error.innerText();
+      await target.evaluate(() => {
+        navigator.credentials.create = () => {
+          delete navigator.credentials.create;
+          return Promise.reject(new DOMException('Unsupported test authenticator', 'NotSupportedError'));
+        };
+      });
+      await register.click();
+      await expect(error).toBeVisible();
+      await expect(error).not.toHaveText(cancelledMessage);
+      assert.ok((await error.innerText()).trim(), 'the authenticator error is visible');
+      await expect(register).toBeEnabled();
+      assert.deepEqual(submissions, [], 'device errors do not submit an incomplete credential');
+      await expect(label).toHaveValue(deviceLabel);
+
+      // Android can report that the tab is visible before the native result is delivered.
+      await target.evaluate(() => {
+        const nativeCreate = navigator.credentials.create.bind(navigator.credentials);
+        navigator.credentials.create = options => {
+          delete navigator.credentials.create;
+          const pending = nativeCreate(options);
+          document.dispatchEvent(new Event('visibilitychange'));
+          return pending;
+        };
+      });
+      // Repeated presses must create and submit only one credential.
+      await Promise.all([
+        target.waitForURL(url => url.origin + url.pathname === callback, {waitUntil: 'commit'}),
+        register.dblclick()
+      ]);
+      assert.deepEqual(submissions, [{label: deviceLabel, attested: true}]);
+      assert.deepEqual(javascriptDialogs, [], 'registration must complete without a JavaScript dialog');
+      assert.equal((await cdp.send('WebAuthn.getCredentials', {authenticatorId})).credentials.length, 1);
+    } finally {
+      target.off('request', observe);
+    }
+  }
 
   async function authenticate(target, method, clientId = clientIds[0], registration) {
     const stage = registration || method;
@@ -132,7 +216,8 @@ try {
         return;
       }
     }
-    if (registration) await target.locator(registration === 'cancel' ? '#cancelWebAuthnAIA' : '#registerWebAuthn').click();
+    if (registration === 'cancel') await target.locator('#cancelWebAuthnAIA').click();
+    if (registration === 'register') await registerAfterNativeCancellation(target);
     try {
       await target.waitForURL(url => url.origin + url.pathname === callback, { waitUntil: 'commit' });
     } catch (error) {
@@ -163,6 +248,7 @@ try {
   await authenticate(page, 'password', clientIds[0], 'register');
   const keys = await passkeys();
   assert.equal(keys.length, 1);
+  assert.equal(keys[0].userLabel, deviceLabel);
   const registered = await authenticate(page, 'passkey', clientIds[1]);
   assert.notEqual(registered, before, 'enrollment invalidates the old generation');
   const otherDevice = await browser.newContext();
@@ -190,7 +276,7 @@ try {
       assert.equal(models.filter(row => row.protocolMapper === 'otziv-passkey-readiness').length, passkeys ? 1 : 0);
     }
   }
-  console.log('PASS: enrollment, cancellation, WebAuthn, independent password login, rejection after revocation and reversible provisioning');
+  console.log('PASS: native cancellation and retry, single attested submission without a JS dialog, saved device label, WebAuthn login, password fallback, revocation and reversible provisioning');
 } finally {
   try { await browser?.close(); } finally {
     try {

@@ -40,7 +40,7 @@ export const PASSKEY_PANEL_TEMPLATE = `
                 }
               </div>
             } @empty { <p>Ключей пока нет.</p> }
-            <button type="button" (click)="p.authenticate('register')" [disabled]="p.busy">Добавить ключ доступа</button>
+            <button type="button" class="add-key" (click)="p.authenticate('register')" [disabled]="p.busy">Добавить ключ доступа</button>
           } @else {
             <button type="button" (click)="p.refresh(true)">Загрузить список</button>
           }
@@ -61,8 +61,8 @@ export const PASSKEY_PANEL_TEMPLATE = `
       <strong>Добавить быстрый вход?</strong>
       <p>Входите по отпечатку, лицу или коду блокировки устройства. Вход по паролю останется доступен.</p>
       <div class="buttons">
-        <button type="button" (click)="p.authenticate('register', true)" [disabled]="p.busy">Добавить</button>
-        <button type="button" (click)="p.dismiss()" [disabled]="p.busy">В следующем месяце</button>
+        <button type="button" class="add-key" (click)="p.authenticate('register', true)" [disabled]="p.busy">Добавить</button>
+        <button type="button" class="postpone" (click)="p.dismiss()" [disabled]="p.busy">В следующем месяце</button>
       </div>
       @if (p.message) { <p role="status">{{ p.message }}</p> }
     </aside>
@@ -74,10 +74,26 @@ export const PASSKEY_PANEL_STYLES = `
   .offer{position:fixed;z-index:1001;bottom:calc(4.75rem + env(safe-area-inset-bottom,0px));right:1rem;
     width:min(21rem,calc(100vw - 2rem));box-sizing:border-box;padding:1rem;border:1px solid #b5c3d4;
     border-radius:.8rem;box-shadow:0 .4rem 1.5rem #18314b33}
-  p{margin:.5rem 0;line-height:1.45}.buttons,.key{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+  p{margin:.5rem 0;line-height:1.45}.key{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
   .key{padding:.5rem 0;border-top:1px solid #b5c3d4}.key strong{overflow-wrap:anywhere}
   button{cursor:pointer;border:1px solid #879bad;border-radius:.4rem;background:transparent;color:inherit;padding:.45rem .7rem;
     font:inherit;font-weight:600} button:disabled{opacity:.6}.trigger{border:0;padding:.25rem 0}
+  .buttons {display:grid;gap:.25rem;margin-top:1rem}
+  .add-key {
+    min-height:44px;padding:.65rem 1.1rem;border:0;border-radius:.7rem;font-weight:700;
+    background:#345f91;background:color-mix(in srgb,var(--otziv-primary,#6c9bcf) 70%,#102137);
+    color:#fff;
+  }
+  :host-context(.otziv-dark-theme) .add-key {
+    background:#a7c8ef;background:color-mix(in srgb,var(--otziv-primary,#7aa7dc) 76%,white);
+    color:#132238;
+  }
+  .postpone {min-height:44px;padding:.45rem .75rem;border:0;border-radius:.7rem;font-size:.9em;font-weight:500}
+  @media (hover:hover) {
+    .add-key:hover:not(:disabled) {filter:brightness(1.07)}
+    .postpone:hover:not(:disabled) {background:var(--otziv-light,#eef2f6)}
+  }
+  button:focus-visible {outline:3px solid var(--otziv-theme-control,#6495c9);outline-offset:3px}
 `;
 export interface PasskeyStatus {
   available: boolean;
