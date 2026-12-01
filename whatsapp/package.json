@@ -26,7 +26,7 @@
     "whatsapp-web.js": {
       "puppeteer": "$puppeteer"
     },
-    "glob": "14.0.3",
+    "glob": "14.0.7",
     "minimatch": "11.0.3"
   },
   "engines": {
