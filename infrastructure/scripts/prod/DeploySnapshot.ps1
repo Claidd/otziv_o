@@ -570,6 +570,14 @@ function Get-OtzivCoordinatedMysqlBundlePaths {
     $activation = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $Repository $activationPath) | ConvertFrom-Json
     $entries = @($activation.images | Where-Object { $_.component -eq 'mysql' })
     $policies = @{
+        'ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25' = @{
+            set = 'c67-mysql'
+            config = 'sha256:a8dcbee6e9e41bd8128a0e5e3a3ae53a6caf13afc54a07be823d215c587b9a58'
+            rehearsal = '3db8b5f000f2f7b12ddc4e1d811a41a1e6edf3e8e2f086b76cdba54244a3096f'
+            script = 'infrastructure/runtime-security/mysql-c67-rehearsal.py'
+            parentHash = '26ca31e9281c2473a9f343cd4cd0b236d73044aba56a163a1d586d66ac977337'
+            source = 'ghcr.io/claidd/otziv-security@sha256:200c94f0b78df0916d165b039f56aff795889aec1f0db1fbaf667074730e1bb8'
+        }
         'ghcr.io/claidd/otziv-security@sha256:200c94f0b78df0916d165b039f56aff795889aec1f0db1fbaf667074730e1bb8' = @{
             set = 'c63-mysql'
             config = 'sha256:74720c95898ecde511ed76f307992f92065a215b2d5878e3db50109cb9867e3a'
