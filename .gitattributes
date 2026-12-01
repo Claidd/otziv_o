@@ -246,3 +246,6 @@ infrastructure/keycloak/security-generation/provision-passkeys.mjs text eol=lf
 infrastructure/keycloak/security-generation/configure-passkeys.mjs text eol=lf
 infrastructure/runtime-security/*c66* text eol=lf
 infrastructure/runtime-security/proofs/c66-*/** -text
+infrastructure/runtime-security/*c67* text eol=lf
+infrastructure/runtime-security/builds/c67-*/** text eol=lf
+infrastructure/runtime-security/proofs/c67-*/** -text

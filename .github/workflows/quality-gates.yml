@@ -137,6 +137,7 @@ on:
           - c45-keycloak
           - c48-keycloak
           - c66-keycloak
+          - c67-mysql
           - c48-alloy
   pull_request:
   push:

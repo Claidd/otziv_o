@@ -158,6 +158,7 @@ const EXPLICIT_RELEASE_SETS = {
   'c65-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c65-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c65-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c65-phpmyadmin/Dockerfile' },
   'c66-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c66-keycloak.json',
     context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.passkeys' },
+  'c67-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c67-mysql.json', context: 'infrastructure/runtime-security/builds/c67-mysql', dockerfile: 'infrastructure/runtime-security/builds/c67-mysql/Dockerfile' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
