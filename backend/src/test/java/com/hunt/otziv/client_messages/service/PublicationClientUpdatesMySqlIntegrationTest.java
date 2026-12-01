@@ -358,6 +358,67 @@ class PublicationClientUpdatesMySqlIntegrationTest {
         verify(orders,never()).existsById(anyLong());
     }
 
+    @Test void progressOlderThanADayIsSkippedWithoutASendAndTheOrderQueueMovesOn() {
+        publish(71);publish(72);List<Long> ids=allIds();
+        age(ids.getFirst(),25*60*60);
+        worker.deliver(ids.getFirst());
+        assertThat(state(ids.getFirst())).isEqualTo("SKIPPED");
+        assertThat(text("SELECT last_error_code FROM order_publication_client_updates WHERE id="+ids.getFirst())).isEqualTo("stale_progress");
+        // The fresh note behind it goes out as usual.
+        worker.deliver(ids.get(1));
+        assertThat(state(ids.get(1))).isEqualTo("SENT");
+        verify(telegram,times(1)).sendMessageOnceWithInlineKeyboardMessageId(anyLong(),anyString(),isNull(),anyList());
+    }
+
+    @Test void aRefusalFoundInTheChatHistoryClosesTheNoteAndReleasesTheNextOne() {
+        publish(71);publish(72);List<Long> ids=allIds();String operation=operation(ids.getFirst());
+        outbox.claim(ids.getFirst(),true).orElseThrow(); // the send started, its outcome is unknown
+        assertThat(outbox.claim(ids.get(1),true)).isEmpty();
+        var history=mock(ClientMessageDelivery.class);
+        when(history.recoverRecordedOutcomeFromChat(eq(operation),isNull()))
+                .thenReturn(ClientMessageSendResult.failed(ClientMessageDelivery.DELIVERY_REJECTED,"ack -1"));
+        due(ids.getFirst());worker(outbox,history,notifications).deliver(ids.getFirst());
+        assertThat(state(ids.getFirst())).isEqualTo("REJECTED");
+        verify(history,never()).deliverWithOperationId(any(),any(),any(),any(),any(),any());
+        assertThat(outbox.claim(ids.get(1),true)).isPresent();
+        assertThat(jdbc.queryForObject("SELECT confirmed FROM order_client_message_occurrences WHERE operation_id=?",Boolean.class,operation)).isFalse();
+    }
+
+    @Test void anUnconfirmedNoteWaitsLongerAsItAgesAndIsClosedWithoutAResendAfterADay() {
+        publish(71);long id=first();String operation=operation(id);
+        outbox.claim(id,true).orElseThrow();
+        var history=mock(ClientMessageDelivery.class);
+        when(history.recoverRecordedOutcomeFromChat(eq(operation),isNull()))
+                .thenReturn(ClientMessageSendResult.failed("whatsapp_history_checked_no_receipt","not found"));
+        age(id,4*60*60);due(id);worker(outbox,history,notifications).deliver(id);
+        assertThat(state(id)).isEqualTo("UNKNOWN");
+        // Half of its age, at most an hour: not every minute.
+        assertThat(jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND,CURRENT_TIMESTAMP(6),next_attempt_at) FROM order_publication_client_updates WHERE id=?",Long.class,id)).isBetween(3500L,3600L);
+        age(id,25*60*60);due(id);worker(outbox,history,notifications).deliver(id);
+        assertThat(state(id)).isEqualTo("ABANDONED");
+        assertThat(outbox.dueDeliveries(20)).isEmpty();
+        verify(history,never()).deliverWithOperationId(any(),any(),any(),any(),any(),any());
+        verifyNoInteractions(telegram);
+    }
+
+    @Test void unreadableHistoryKeepsCheckingUntilAWeekAndAReceiptFoundLaterStillCounts() {
+        publish(71);publish(72);List<Long> ids=allIds();String first=operation(ids.getFirst()),second=operation(ids.get(1));
+        outbox.claim(ids.getFirst(),true).orElseThrow();
+        var history=mock(ClientMessageDelivery.class);
+        when(history.recoverRecordedOutcomeFromChat(eq(first),isNull()))
+                .thenReturn(ClientMessageSendResult.failed("whatsapp_history_unavailable","history unavailable"));
+        age(ids.getFirst(),3*24*60*60);due(ids.getFirst());worker(outbox,history,notifications).deliver(ids.getFirst());
+        assertThat(state(ids.getFirst())).isEqualTo("UNKNOWN");
+        age(ids.getFirst(),8*24*60*60);due(ids.getFirst());worker(outbox,history,notifications).deliver(ids.getFirst());
+        assertThat(state(ids.getFirst())).isEqualTo("ABANDONED");
+        // A fresh unconfirmed note whose receipt turns up is recorded as sent.
+        outbox.claim(ids.get(1),true).orElseThrow();
+        when(history.recoverRecordedOutcomeFromChat(eq(second),isNull())).thenReturn(ClientMessageSendResult.sent("WhatsApp","wa-1"));
+        due(ids.get(1));worker(outbox,history,notifications).deliver(ids.get(1));
+        assertThat(state(ids.get(1))).isEqualTo("SENT");
+        assertThat(jdbc.queryForObject("SELECT confirmed FROM order_client_message_occurrences WHERE operation_id=?",Boolean.class,second)).isTrue();
+    }
+
     @Test void unavailableOrderExistenceReadFailsClosedAndResumesSameSnapshotWhenReadRecovers() {
         publish(71);long id=first();String envelope=text("SELECT delivery_envelope FROM order_publication_client_updates");String operation=operation(id);
         doThrow(new IllegalStateException("order read unavailable")).when(orders).existsById(7L);
@@ -498,6 +559,7 @@ class PublicationClientUpdatesMySqlIntegrationTest {
     private String state(long id){return jdbc.queryForObject("SELECT delivery_state FROM order_publication_client_updates WHERE id=?",String.class,id);}
     private String operation(long id){return jdbc.queryForObject("SELECT operation_id FROM order_publication_client_updates WHERE id=?",String.class,id);}
     private void due(long id){jdbc.update("UPDATE order_publication_client_updates SET next_attempt_at=CURRENT_TIMESTAMP(6) WHERE id=?",id);}
+    private void age(long id,long seconds){jdbc.update("UPDATE order_publication_client_updates SET created_at=TIMESTAMPADD(SECOND,?,CURRENT_TIMESTAMP(6)) WHERE id=?",-seconds,id);}
     private long retryIn(long id){return jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND,CURRENT_TIMESTAMP(6),billing_next_attempt_at) FROM order_publication_client_updates WHERE id=?",Long.class,id);}
     private int number(String sql){return jdbc.queryForObject(sql,Integer.class);}
     private String text(String sql){return jdbc.queryForObject(sql,String.class);}
