@@ -1031,7 +1031,13 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Отправка изменилась. Обновите карточку.");
         }
         // The system's own evidence wins: a receipt or a confirmed refusal settles the send without the decision.
-        OrdinaryDeliveryRecoveryResult check = recoverUncertainOrdinaryDelivery(stateId);
+        // Except an invoice or review-check link the manager sees in the chat: the hint for these tells the manager to
+        // send it by hand and choose «Сообщение есть в чате». A refusal of the system's copy would release its operation
+        // and queue a second invoice the client does not need, so the manager's check settles it (a receipt would too).
+        boolean orderActionSeenInChat = decision == UncertainClientMessageDelivery.DeliveryDecision.SEEN_IN_CHAT
+                && isOrderActionDelivery(stateId);
+        OrdinaryDeliveryRecoveryResult check = orderActionSeenInChat
+                ? OrdinaryDeliveryRecoveryResult.UNRESOLVED : recoverUncertainOrdinaryDelivery(stateId);
         if (check == OrdinaryDeliveryRecoveryResult.SENT_CONFIRMED) {
             return new UncertainClientMessageDelivery.DecisionOutcome(decision,
                     "WhatsApp подтвердил доставку: отправка засчитана, расписание продолжено.");
@@ -1108,7 +1114,17 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
                         : "Задача закрыта: автоответчик больше не пишет клиенту на этом этапе заказа.");
     }
 
-    static final String ORDER_ACTION_NO_RESEND = "Счёт и ссылка на проверку отзывов отсюда повторно не отправляются: "
+    private boolean isOrderActionDelivery(Long stateId) {
+        ScheduledClientMessageState snapshot = stateRepository.findById(stateId).orElse(null);
+        if (snapshot == null || !hasText(snapshot.getDeliveryEnvelope())) return false;
+        try {
+            return decodeScheduledDelivery(snapshot).orderAction() != null;
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    static final String ORDER_ACTION_NO_RESEND ="Счёт и ссылка на проверку отзывов отсюда повторно не отправляются: "
             + "у них один номер операции до подтверждения, чтобы клиент не получил второй счёт. Отправьте сообщение "
             + "клиенту сами из карточки заказа (кнопки «текст» и «счет») и выберите «Сообщение есть в чате».";
 
@@ -3009,6 +3025,8 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             } else if (com.hunt.otziv.client_messages.api.ClientMessageDelivery.isDeliveryRejected(result)) {
                 // A closed task keeps its envelope; the refusal only stops further receipt checks.
                 state.setDeliveryStatus("REJECTED");
+                // A later status change by the manager must not replay the refused invoice or review-check link.
+                if (prepared.orderAction() != null) orderStatusNotificationService.releaseRejectedAction(prepared.orderAction());
                 recordAttempt(state, ScheduledMessageAttemptStatus.FAILED, "WhatsApp", result.errorCode(),
                         "WhatsApp отклонил сообщение после завершения задачи", prepared.message(), durationMs);
                 stateRepository.save(state);
@@ -3024,6 +3042,9 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             // A new operation id for the next preparation: reusing the refused one made the gateway replay its old
             // ledger record and the next attempt ended as «unknown» in milliseconds.
             state.setDispatchGeneration(Math.addExact(state.getDispatchGeneration(), 1));
+            // An invoice or review-check link takes its id from the order occurrence, which is kept until a receipt:
+            // the refused id is released there too, or every later attempt would replay the refusal to the old group.
+            if (prepared.orderAction() != null) orderStatusNotificationService.releaseRejectedAction(prepared.orderAction());
             registerFailure(state, nowStorage, com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.UNAVAILABLE_CODE,
                     com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.UNAVAILABLE_MESSAGE + ". Прошлое сообщение клиенту не доставлено.",
                     prepared.message(), durationMs);
@@ -3039,6 +3060,14 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             recordAttempt(state, ScheduledMessageAttemptStatus.FAILED, result.channel(), state.getLastErrorCode(),
                     state.getLastErrorMessage(), prepared.message(), durationMs);
             stateRepository.save(state);
+            return true;
+        }
+        if (!result.sent() && com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.UNAVAILABLE_CODE.equals(result.errorCode())) {
+            // The group hold stopped this attempt before any WhatsApp call: it applies only to an operation the gateway
+            // has never seen, so nothing was frozen anywhere. The next preparation is built from the company's current
+            // group (same operation id), or a relinked company would stay held on the refusing group for good.
+            clearDeliveryPreparation(state);
+            registerFailure(state, nowStorage, result.errorCode(), result.errorMessage(), prepared.message(), durationMs);
             return true;
         }
         if (!result.sent()) {

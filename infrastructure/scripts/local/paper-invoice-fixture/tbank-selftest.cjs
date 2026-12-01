@@ -40,8 +40,19 @@ async function call(path, payload) {
   state = await call('/tbank/v2/GetState', {TerminalKey: 'LocalSandboxSecondary', PaymentId: second.PaymentId});
   assert.equal(state.Status, 'CANCELED'); assert.equal(state.Amount, 0);
   await fetch(base + '/delivery', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operationId: 'op-1', groupId: 'g-1', caption: 'Счёт <b>на</b> 1 000 ₽', title: 'Компания'})});
+  // A refusing group: no receipt, the receipt check reports the refusal, a repeat replays the first record.
+  const post = async (path, body) => (await fetch(base + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+  assert.deepEqual(await post('/test/reject-group', {groupId: 'g-2'}), {rejectedGroups: ['g-2']});
+  const refused = {operationId: 'op-2', groupId: 'g-2', clientId: 'client-1', caption: 'Ссылка на проверку', title: 'Компания'};
+  assert.deepEqual(await post('/delivery', refused), {});
+  const receipt = await post('/delivery-receipt', {operationId: 'op-2'});
+  assert.equal(receipt.rejected, true); assert.equal(receipt.clientId, 'client-1'); assert.equal(receipt.messageId, undefined);
+  assert.deepEqual(await post('/test/reject-group', {groupId: 'g-2', enabled: false}), {rejectedGroups: []});
+  assert.deepEqual(await post('/delivery', refused), {});
+  assert.ok((await post('/delivery', {...refused, operationId: 'op-3'})).messageId);
   const home = await (await fetch(base + '/')).text();
   assert.ok(home.includes('Песочница оплат') && home.includes(init.PaymentId) && home.includes('Счёт &lt;b&gt;на&lt;/b&gt; 1 000 ₽'));
+  assert.ok(home.includes('WhatsApp отклонил, клиент не получил'));
   const pay = await fetch(base + '/pay/' + second.PaymentId);
   assert.equal(pay.status, 200); assert.ok((await pay.text()).includes('CANCELED'));
   assert.equal((await fetch(base + '/pay/unknown')).status, 404);

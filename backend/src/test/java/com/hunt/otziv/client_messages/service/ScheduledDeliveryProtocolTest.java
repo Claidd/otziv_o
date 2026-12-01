@@ -216,6 +216,50 @@ class ScheduledDeliveryProtocolTest {
                 .doesNotContain("9999", "new-client", "new-group", "+79994445566");
     }
 
+    @Test void aHeldGroupDropsThePreparedMessageSoARelinkedCompanyGetsItInTheNewGroup() {
+        var first = prepare("payment reminder", null);
+        when(sender.deliverWithOperationId(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ClientMessageSendResult.failed("whatsapp_group_unavailable", "held"));
+
+        service.dispatchScheduledDelivery(first, NOW);
+
+        // The hold stops a new operation before any WhatsApp call, so nothing is frozen to keep.
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        assertThat(state.getDeliveryStatus()).isNull();
+        assertThat(state.getLastErrorCode()).isEqualTo("whatsapp_group_unavailable");
+        assertThat(state.getNextAttemptAt()).isNotNull();
+        assertThat(state.getDispatchGeneration()).isZero();
+        company.setGroupId("new-group");
+        var retry = prepare("payment reminder", null);
+        // Same operation (the gateway never saw it), now addressed to the company's current group.
+        assertThat(retry.operationId()).isEqualTo(first.operationId());
+        assertThat(retry.groupId()).isEqualTo("new-group");
+        verifyNoInteractions(actions());
+    }
+
+    @Test void aHeldInvoiceKeepsItsOccurrenceAndIsPreparedAgainForTheCurrentGroup() {
+        var prepared = refusedInvoice();
+        when(actions().dispatchPreparedAction(any()))
+                .thenReturn(ClientMessageSendResult.failed("whatsapp_group_unavailable", "held"));
+
+        service.dispatchScheduledDelivery(prepared, NOW);
+
+        // Not a refusal: nothing reached WhatsApp, the occurrence keeps its id for the next preparation.
+        verify(actions(), never()).releaseRejectedAction(any());
+        verify(actions(), never()).applyPreparedAction(any(), any());
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        assertThat(state.getLastErrorCode()).isEqualTo("whatsapp_group_unavailable");
+        var relinked = new OrderStatusNotificationService.PreparedAction(5L, "Опубликовано", "Выставлен счет", 9,
+                "action:Опубликовано:Выставлен счет", REFUSED_INVOICE, null, "client", "new-group", "1400 руб.",
+                null, null, null, List.of());
+        var order = dependency(service, "orderRepository", OrderRepository.class).findByIdForMutation(5L).orElseThrow();
+        var retry = ReflectionTestUtils.<ScheduledClientMessageService.PreparedScheduledDelivery>invokeMethod(service,
+                "persistScheduledDelivery", state, company, manager, relinked.message(), null, null,
+                null, null, order, relinked, NOW.plusDays(1));
+        assertThat(retry.orderAction().groupId()).isEqualTo("new-group");
+        assertThat(retry.operationId()).isEqualTo(REFUSED_INVOICE);
+    }
+
     private static final String REFUSAL = "WhatsApp API вернул HTTP 503. Ответ: {\"status\":\"error\",\"code\":\"gateway_not_ready\",\"dispatched\":false}";
 
     @Test void databaseDeadlockWhileRecordingGatewayRefusalRetriesOnlyAccounting() {
@@ -453,6 +497,8 @@ class ScheduledDeliveryProtocolTest {
         assertThat(state.getLastErrorCode()).isEqualTo("whatsapp_group_unavailable");
         assertThat(state.getNextAttemptAt()).isNotNull();
         verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
+        // An ordinary message gets its new id from the task itself; no order occurrence is involved.
+        verifyNoInteractions(actions());
     }
 
     @Test void manualRepairReportsUnavailableHistoryWithoutChangingUnknownState() {
@@ -617,6 +663,149 @@ class ScheduledDeliveryProtocolTest {
         assertThat(state.getDispatchGeneration()).isZero();
         verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
         verify(actions(), never()).dispatchPreparedAction(any());
+        // Without a proven refusal the occurrence keeps its id.
+        verify(actions(), never()).releaseRejectedAction(any());
+    }
+
+    private static final String REFUSED_INVOICE = "refused-invoice-occurrence";
+
+    private ScheduledClientMessageService.PreparedScheduledDelivery refusedInvoice() {
+        state.setOrderId(5L);
+        state.setScenario(ClientMessageScenario.PAYMENT_INVOICE_RETRY);
+        var order = Order.builder().id(5L).clientMessageGeneration(9)
+                .status(OrderStatus.builder().title("Опубликовано").build()).build();
+        lenient().when(dependency(service, "orderRepository", OrderRepository.class).findByIdForMutation(5L))
+                .thenReturn(Optional.of(order));
+        var action = new OrderStatusNotificationService.PreparedAction(5L, "Опубликовано", "Выставлен счет", 9,
+                "action:Опубликовано:Выставлен счет", REFUSED_INVOICE, null, "client", "old-group", "1400 руб.",
+                null, null, null, List.of());
+        var prepared = ReflectionTestUtils.<ScheduledClientMessageService.PreparedScheduledDelivery>invokeMethod(service,
+                "persistScheduledDelivery", state, company, manager, action.message(), null, null,
+                null, null, order, action, NOW);
+        assertThat(prepared.operationId()).isEqualTo(REFUSED_INVOICE);
+        lenient().when(states.findById(71L)).thenReturn(Optional.of(state));
+        lenient().when(sender.recoverRecordedOutcomeFromChat(eq(REFUSED_INVOICE), any()))
+                .thenReturn(ClientMessageSendResult.failed(ClientMessageDelivery.DELIVERY_REJECTED, "ack -1"));
+        when(actions().releaseRejectedAction(any())).thenAnswer(inv -> {
+            // Released together with the task's own changes, under the same order lock.
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+            return true;
+        });
+        return prepared;
+    }
+
+    private static OrderStatusNotificationService.PreparedAction refusedInvoiceAction() {
+        return argThat(action -> action != null && REFUSED_INVOICE.equals(action.operationId())
+                && Long.valueOf(5L).equals(action.orderId()) && "action:Опубликовано:Выставлен счет".equals(action.kind()));
+    }
+
+    @Test void aRefusedInvoiceReleasesItsOccurrenceSoTheNextAttemptIsANewSend() {
+        refusedInvoice();
+        state.setDeliveryStatus("UNKNOWN");
+        state.setLastErrorCode(ClientMessageStateSafety.TRANSACTION_OUTCOME_UNCERTAIN);
+
+        assertThat(service.recoverUncertainOrdinaryDelivery(71L))
+                .isEqualTo(ScheduledClientMessageService.OrdinaryDeliveryRecoveryResult.PROVIDER_REJECTED);
+
+        verify(actions()).releaseRejectedAction(refusedInvoiceAction());
+        assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.ACTIVE);
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        assertThat(state.getDeliveryToken()).isNull();
+        assertThat(state.getLastErrorCode()).isEqualTo("whatsapp_group_unavailable");
+        assertThat(state.getNextAttemptAt()).isNotNull();
+        assertThat(state.getSentCount()).isZero();
+        verify(actions(), never()).dispatchPreparedAction(any());
+        verify(actions(), never()).applyPreparedAction(any(), any());
+        verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test void aRefusalReturnedByTheSendItselfReleasesTheOccurrenceToo() {
+        var prepared = refusedInvoice();
+        when(actions().dispatchPreparedAction(any()))
+                .thenReturn(ClientMessageSendResult.failed(ClientMessageDelivery.DELIVERY_REJECTED, "ack -1"));
+
+        service.dispatchScheduledDelivery(prepared, NOW);
+
+        verify(actions()).releaseRejectedAction(refusedInvoiceAction());
+        verify(actions(), never()).applyPreparedAction(any(), any());
+        assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.ACTIVE);
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        assertThat(state.getLastErrorCode()).isEqualTo("whatsapp_group_unavailable");
+    }
+
+    @Test void aRefusalFoundAfterTheInvoiceTaskClosedReleasesTheOccurrenceWithoutReopeningTheTask() {
+        refusedInvoice();
+        state.setStatus(ScheduledMessageStateStatus.DONE);
+        state.setDeliveryStatus("UNKNOWN");
+        state.setLastErrorCode("order_status_changed");
+        String envelope = state.getDeliveryEnvelope();
+        when(states.findRecoverablePreparedIdsWithBackoff(any(), any(), any(), any(), any(), any())).thenReturn(List.of(71L));
+
+        ReflectionTestUtils.invokeMethod(service, "recoverOrdinaryDeliveries", NOW.plusMinutes(12));
+
+        verify(actions()).releaseRejectedAction(refusedInvoiceAction());
+        assertThat(state.getDeliveryStatus()).isEqualTo("REJECTED");
+        assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.DONE);
+        assertThat(state.getLastErrorCode()).isEqualTo("order_status_changed");
+        assertThat(state.getNextAttemptAt()).isNull();
+        assertThat(state.getDeliveryEnvelope()).isEqualTo(envelope);
+        assertThat(state.getSentCount()).isZero();
+        verify(actions(), never()).dispatchPreparedAction(any());
+        verify(actions(), never()).applyPreparedAction(any(), any());
+        verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test void aDecisionOnARefusedInvoiceIsSettledByTheRefusalWithoutTheManualSendNotice() {
+        var prepared = refusedInvoice();
+        state.setDeliveryStatus("UNKNOWN");
+        state.setLastErrorCode(ClientMessageStateSafety.TRANSACTION_OUTCOME_UNCERTAIN);
+
+        var outcome = service.decide(71L, prepared.operationId(),
+                com.hunt.otziv.client_messages.api.UncertainClientMessageDelivery.DeliveryDecision.NOT_IN_CHAT, 4L, 17L, "");
+
+        assertThat(outcome.message()).contains("уже вернула его в работу");
+        verify(actions()).releaseRejectedAction(refusedInvoiceAction());
+        assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.ACTIVE);
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        verify(actions(), never()).dispatchPreparedAction(any());
+        verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test void aManagerWhoSentTheInvoiceByHandSettlesItWithoutTheSystemQueueingASecondOne() {
+        var prepared = refusedInvoice();
+        state.setDeliveryStatus("UNKNOWN");
+        state.setLastErrorCode(ClientMessageStateSafety.TRANSACTION_OUTCOME_UNCERTAIN);
+        var order = dependency(service, "orderRepository", OrderRepository.class).findByIdForMutation(5L).orElseThrow();
+
+        var outcome = service.decide(71L, prepared.operationId(),
+                com.hunt.otziv.client_messages.api.UncertainClientMessageDelivery.DeliveryDecision.SEEN_IN_CHAT, 4L, 17L,
+                "отправила счёт вручную");
+
+        // WhatsApp refused the system's copy, but the manager's own copy is in the chat: the refusal is not looked up,
+        // the occurrence is not released and the invoice is settled as delivered.
+        assertThat(outcome.message()).contains("засчитана");
+        verify(sender, never()).recoverRecordedOutcomeFromChat(any(), any());
+        verify(actions(), never()).releaseRejectedAction(any());
+        verify(actions()).applyPreparedAction(eq(order), refusedInvoiceAction());
+        assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.DONE);
+        assertThat(state.getSentCount()).isEqualTo(1);
+        assertThat(state.getNextAttemptAt()).isNull();
+        verify(actions(), never()).dispatchPreparedAction(any());
+        verify(sender, never()).deliverWithOperationId(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test void anOrdinaryMessageSeenInChatStillLetsAConfirmedRefusalWin() {
+        var prepared = unconfirmed(ClientMessageScenario.CLIENT_TEXT_REMINDER);
+        when(sender.recoverRecordedOutcomeFromChat(prepared.operationId(), NOW))
+                .thenReturn(ClientMessageSendResult.failed(ClientMessageDelivery.DELIVERY_REJECTED, "ack -1"));
+
+        var outcome = service.decide(71L, prepared.operationId(),
+                com.hunt.otziv.client_messages.api.UncertainClientMessageDelivery.DeliveryDecision.SEEN_IN_CHAT, 4L, 17L, "");
+
+        assertThat(outcome.message()).contains("уже вернула его в работу");
+        assertThat(state.getSentCount()).isZero();
+        assertThat(state.getDeliveryEnvelope()).isNull();
+        verifyNoInteractions(actions());
     }
 
     private OrderStatusNotificationService actions() {
@@ -891,6 +1080,7 @@ class ScheduledDeliveryProtocolTest {
         service.dispatchScheduledDelivery(prepared, NOW);
         verify(actions).applyPreparedAction(order, action);
         verify(actions).notifyPreparedActionOutcome(eq(action), any());
+        verify(actions, never()).releaseRejectedAction(any());
         assertThat(prepared.operationId()).isEqualTo("existing-order-occurrence");
         assertThat(state.getStatus()).isEqualTo(ScheduledMessageStateStatus.DONE);
         verifyNoInteractions(sender);

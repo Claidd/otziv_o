@@ -24,13 +24,24 @@ public class LocalPaperInvoiceDeliveryConfiguration {
         var rest=new RestTemplate();
         boolean sandbox=environment.acceptsProfiles(org.springframework.core.env.Profiles.of("payment-sandbox"));
         return new ClientChatMessageSender(null,null,null,null,null,null,null) {
-            private ClientMessageSendResult sendLocal(Target target,String group,String message,String operation) {
+            private Map<?,?> fixtureRecord(String operation) {
+                return rest.postForObject("http://paper-invoice-fixture:8099/delivery-receipt",Map.of("operationId",operation),Map.class);
+            }
+            private ClientMessageSendResult sendLocal(Target target,String client,String group,String message,String operation) {
                 boolean localPaper=target!=null && target.title()!=null && target.title().startsWith("Local Paper") && group!=null;
                 if(target==null || operation==null || (!sandbox && !localPaper))
                     return ClientMessageSendResult.failed("not_ready","Only isolated Local Paper companies are allowed");
                 if(message==null || message.isBlank()) return ClientMessageSendResult.failed("message_empty","Текст сообщения пустой");
+                // As in production: a group that refused before holds a NEW operation before any send;
+                // an operation the fixture already holds is answered from its record (the gateway replay).
+                var known=fixtureRecord(operation);
+                if(known==null || known.isEmpty()) {
+                    var held=heldForNewOperation(client,group);
+                    if(held!=null) return held;
+                }
                 var payload=new java.util.HashMap<String,Object>();
                 payload.put("operationId",operation);
+                if(client!=null) payload.put("clientId",client);
                 payload.put("groupId",group!=null?group:"company-"+target.companyId());
                 payload.put("caption",message);
                 payload.put("title",target.title()==null?"":target.title());
@@ -39,20 +50,31 @@ public class LocalPaperInvoiceDeliveryConfiguration {
                         ?ClientMessageSendResult.sent("Fixture",id):ClientMessageSendResult.failed("operation_unknown","Fixture receipt missing");
             }
             @Override public ClientMessageSendResult deliverWithOperationId(Target target,String client,String group,String message,TelegramTransferCopyButton transfer,String operation) {
-                return sendLocal(target,group,message,operation);
+                return sendLocal(target,client,group,message,operation);
             }
             @Override public ClientMessageSendResult deliverToPlatformWithOperationId(String platform,Target target,String client,String group,String message,String operation) {
-                return sendLocal(target,group,message,operation);
+                return sendLocal(target,client,group,message,operation);
             }
             @Override public ClientMessageSendResult deliverPublicationProgressWithOperationId(Target target,String client,String group,String message,boolean controls,String operation) {
-                return sendLocal(target,group,message,operation);
+                return sendLocal(target,client,group,message,operation);
             }
             @Override public ClientMessageSendResult recordedOutcome(String operation) {
-                var response=rest.postForObject("http://paper-invoice-fixture:8099/delivery-receipt",Map.of("operationId",operation),Map.class);
+                var response=fixtureRecord(operation);
                 return response!=null && response.get("messageId") instanceof String id
                         ?ClientMessageSendResult.sent("Fixture",id):ClientMessageSendResult.failed("operation_unknown","Fixture receipt missing");
             }
-            @Override public ClientMessageSendResult recoverRecordedOutcomeFromChat(String operation,java.time.LocalDateTime preparedAt) {return recordedOutcome(operation);}
+            @Override public ClientMessageSendResult recoverRecordedOutcomeFromChat(String operation,java.time.LocalDateTime preparedAt) {
+                var response=fixtureRecord(operation);
+                if(response!=null && Boolean.TRUE.equals(response.get("rejected"))) {
+                    // A group the fixture refuses stands for a settled WhatsApp ACK -1 found in the chat history:
+                    // the group is held for new operations exactly as the production sender does.
+                    recordGroupRefusal(response.get("clientId") instanceof String c?c:null,
+                            response.get("groupId") instanceof String g?g:null,operation);
+                    return ClientMessageSendResult.failed(com.hunt.otziv.client_messages.api.ClientMessageDelivery.DELIVERY_REJECTED,
+                            "WhatsApp отклонил сообщение (заглушка стенда)");
+                }
+                return recordedOutcome(operation);
+            }
             @Override public boolean confirmsUnsentGatewayRejection(String operation) {
                 if (!sandbox || operation == null || operation.isBlank()) return false;
                 // Simulate a reachable gateway with NOT_FOUND. The production caller still requires

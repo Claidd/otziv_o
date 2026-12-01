@@ -100,6 +100,17 @@ public class OrderStatusNotificationService {
         return true;
     }
 
+    /**
+     * WhatsApp refused the prepared action's message: the next preparation gets a new operation id and is built
+     * from the current order and company group. Runs in the caller's transaction under the order lock.
+     */
+    public boolean releaseRejectedAction(PreparedAction prepared) {
+        if (prepared == null || prepared.orderId() == null) return false;
+        boolean released = occurrences.releaseRejectedInCurrentTransaction(prepared.orderId(), prepared.kind(), prepared.operationId());
+        if (released) log.info("Refused order message released for a new send: orderId={}, kind={}", prepared.orderId(), prepared.kind());
+        return released;
+    }
+
     /** All manager/provider side effects run after the caller has released business locks. */
     public void notifyPreparedActionOutcome(PreparedAction prepared, ClientMessageSendResult outcome) {
         if (outcome.sent()) {

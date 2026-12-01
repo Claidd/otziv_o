@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.inOrder;
@@ -763,6 +764,23 @@ class ClientChatMessageSenderTest {
         var result = sender.recoverRecordedOutcomeFromChat("stable-operation", null);
         assertFalse(com.hunt.otziv.client_messages.api.ClientMessageDelivery.isDeliveryRejected(result));
         assertEquals("whatsapp_history_unavailable", result.errorCode());
+    }
+
+    @Test
+    void localStandHelpersUseTheSameGroupHold() {
+        assertNull(sender.heldForNewOperation("client", "1234567890@g.us"));
+        sender.recordGroupRefusal("client", "1234567890@g.us", "refused-operation");
+        var blocks = mock(com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.class);
+        sender.useGroupDeliveryBlocks(blocks);
+        when(blocks.isBlocked("client", "1234567890@g.us")).thenReturn(true);
+        var held = sender.heldForNewOperation("client", "1234567890@g.us");
+        assertEquals("whatsapp_group_unavailable", held.errorCode());
+        assertTrue(com.hunt.otziv.client_messages.api.ClientMessageDelivery.isKnownUnsent(held));
+        assertNull(sender.heldForNewOperation("client", "other@g.us"));
+        sender.recordGroupRefusal("client", "1234567890@g.us", "refused-operation");
+        sender.recordGroupRefusal(null, "1234567890@g.us", "no-client");
+        verify(blocks).recordRejected("client", "1234567890@g.us", "refused-operation");
+        verify(blocks, never()).recordRejected(isNull(), anyString(), anyString());
     }
 
     @Test

@@ -6,6 +6,9 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLen
 const documents = new Map(), deliveries = new Map(), receipts = [], calls = [];
 let deliveryFailure = false;
 let deliveryFailureSuffix = '';
+// Groups where "WhatsApp" refuses the message (ACK -1): the send has no receipt and the receipt check reports
+// the refusal. Like the real gateway, a repeat of the same operation replays its first record.
+const rejectedGroups = new Set();
 const acquiring = {merchantId:"LOCAL-MERCHANT",cashbox:"CloudKassir",operations:new Map()};
 const account = "40802810000000006542/044525104";
 // Local payment sandbox: T-Bank acquiring for the two shop terminals. The keys are fixed non-secret markers;
@@ -73,7 +76,7 @@ function dashboard() {
   const papers = [...documents.values()].filter(d => d.path.endsWith("/bills")).reverse().map(d => `<tr><td>${esc(d.number)}</td><td>${rub(Math.round(Number(d.amount) * 100))}</td><td>${d.deleted ? statusTag("CANCELED") : statusTag("ISSUED")}</td>
 <td>${d.deleted ? "" : `<button class="pay" onclick="act('/test/pay',{number:'${esc(d.number)}'},this)">Оплатить по счёту</button>`}</td></tr>`).join("");
   const messages = [...deliveries.entries()].reverse().map(([operation, d]) => `<tr><td>${esc(d.at || "")}</td><td>${esc(d.title || "")}<br><small>${esc(d.groupId || "")}</small></td>
-<td class="text">${esc(d.caption || "")}${d.filename ? `\n[файл: ${esc(d.filename)}]` : ""}</td><td><small>${esc(operation)}</small></td></tr>`).join("");
+<td class="text">${d.rejected ? statusTag("REJECTED") + " WhatsApp отклонил, клиент не получил\n" : ""}${esc(d.caption || "")}${d.filename ? `\n[файл: ${esc(d.filename)}]` : ""}</td><td><small>${esc(operation)}</small></td></tr>`).join("");
   return page("Песочница оплат — локальный стенд", `<h1>Песочница оплат</h1>
 <p class="note">Локальный стенд. Настоящих банков и клиентов здесь нет: ссылки выдаёт банк-заглушка, сообщения клиентам не уходят, а складываются в список ниже.</p>
 <h2>Ссылки Т‑Банка</h2><div class="wrap"><table><tr><th>Платёж</th><th>Заказ в банке</th><th>Сумма</th><th>Состояние</th><th>Действие клиента</th></tr>
@@ -233,8 +236,17 @@ ${open?`<button class="pay" onclick="act('/test/pay-tbank',{paymentId:'${esc(pay
       return send(200,{errorCode:'gateway_not_ready',errorMessage:'Локальный шлюз временно недоступен'});
     // Match the real file gateway contract, so empty PDF captions cannot pass local QA.
     if (body.data && (!body.caption || !body.caption.trim())) return send(400,{code:"invalid_request"});
-    if (!deliveries.has(body.operationId)) deliveries.set(body.operationId,{messageId:"fixture-"+deliveries.size,filename:body.filename,caption:body.caption,groupId:body.groupId,title:body.title,at:new Date().toLocaleString("ru-RU",{timeZone:"Asia/Irkutsk"})});
-    return send(200,deliveries.get(body.operationId));
+    if (!deliveries.has(body.operationId)) {
+      const record={filename:body.filename,caption:body.caption,groupId:body.groupId,clientId:body.clientId,title:body.title,at:new Date().toLocaleString("ru-RU",{timeZone:"Asia/Irkutsk"})};
+      deliveries.set(body.operationId,rejectedGroups.has(body.groupId)?{...record,rejected:true}:{...record,messageId:"fixture-"+deliveries.size});
+    }
+    const stored=deliveries.get(body.operationId);
+    return send(200,stored.rejected?{}:stored);
+  }
+  if(url.pathname==='/test/reject-group' && req.method==='POST') {
+    if(typeof body.groupId!=='string' || !body.groupId) return send(400,{message:'groupId required'});
+    if(body.enabled===false) rejectedGroups.delete(body.groupId); else rejectedGroups.add(body.groupId);
+    return send(200,{rejectedGroups:[...rejectedGroups]});
   }
   if(url.pathname==='/test/delivery-failure' && req.method==='POST') {
     deliveryFailure=body.enabled===true;deliveryFailureSuffix=[':message',':invoice',':act'].includes(body.suffix)?body.suffix:'';
