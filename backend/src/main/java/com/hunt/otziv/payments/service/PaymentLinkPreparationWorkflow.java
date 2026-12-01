@@ -481,11 +481,21 @@ public class PaymentLinkPreparationWorkflow {
         } else if (configuredMode == InvoicePaymentMode.EMPLOYEE_REQUISITES) {
             requireLiveRouteChangeEnabled();
             prepareLivePaymentLinkSourceOrFail(link, now);
-            ContractorPaymentAllocation allocation = requireLiveRoutingAllocation(link, contractorPaymentLiveRoutingService.reserveContractorForPaymentLink(link), "explicit_employee_requisites_returned_null");
-            if (!isContractorRecipient(allocation)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Не удалось выбрать специалиста или менеджера для оплаты");
+            // An employee with a free reserve first, chosen exactly as in the ordinary mode. When nobody can accept the
+            // sum the invoice goes to the owner (card within its monthly limit, otherwise the bank link) instead of being
+            // refused, as «Выдать номер карты» does (owner's decision of 01.12.2026). The order returns to the ordinary
+            // choice: the explicit mode would not recognise an owner's invoice as its own and would replace it.
+            ContractorPaymentAllocation allocation = requireLiveRoutingAllocation(link, contractorPaymentLiveRoutingService.reserveForPaymentLink(link), "explicit_employee_requisites_returned_null");
+            if (isContractorRecipient(allocation)) {
+                applyContractorPaymentRoute(link, allocation);
+            } else {
+                order.useAutomaticInvoicePaymentMode();
+                orderRepository.save(order);
+                applyPaymentProfile(link, profile);
+                routePaymentWithoutTask(link, profile, amountKopecks, now, null);
+                link.setContractorAllocationId(allocation.getId());
+                log.info("Employee requisites unavailable, invoice goes to the owner: orderId={}, linkId={}", order.getId(), link.getId());
             }
-            applyContractorPaymentRoute(link, allocation);
             link = paymentLinkRepository.save(link);
         } else {
             boolean liveRoutingEnabled = contractorPaymentLiveRoutingService.enabledForNewRoutes();

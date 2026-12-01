@@ -12,6 +12,14 @@ class PaperBillingOrderPreferencesTest {
         var repeated=new Order();repeated.inheritInvoicePreferences(lazySource);
         assertTrue(repeated.isBankPaperInvoice());assertEquals("persisted-choice",repeated.getPaperBillingPayerChoiceId());
     }
+    @Test void employeeCardNumberChoiceStaysWithItsOwnOrder() {
+        var source=new Order();source.setInvoicePaymentMode(InvoicePaymentMode.EMPLOYEE_REQUISITES);source.setPaperBillingPayerChoiceId("choice");
+        var repeated=new Order();repeated.inheritInvoicePreferences(source);
+        assertTrue(repeated.isAutomaticInvoicePaymentMode());assertEquals("choice",repeated.getPaperBillingPayerChoiceId());
+        var bankSource=new Order();bankSource.setInvoicePaymentMode(InvoicePaymentMode.OWNER_TBANK);
+        var bankRepeated=new Order();bankRepeated.inheritInvoicePreferences(bankSource);
+        assertEquals(InvoicePaymentMode.OWNER_TBANK,bankRepeated.getInvoicePaymentMode());
+    }
     @Test void explicitOrdinaryRouteIsAlsoInherited() {
         var source=new Order();source.useAutomaticInvoicePaymentMode();source.setPaperBillingPayerChoiceId("earlier-paper-choice");
         var repeated=new Order();repeated.inheritInvoicePreferences(source);
