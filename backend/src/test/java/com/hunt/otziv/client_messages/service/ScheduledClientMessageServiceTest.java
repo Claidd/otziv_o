@@ -238,9 +238,36 @@ class ScheduledClientMessageServiceTest {
         assertTrue(service.orderAutomationScenario(order).isEmpty());
         var scenarios=(java.util.Set<?>)ReflectionTestUtils.invokeMethod(service,"orderAutomationScenarios",order);
         assertTrue(scenarios.isEmpty());
+        verifyNoInteractions(orderPaymentMessageBuilder,messageSender);
         when(paymentReviewGate.hasPendingReview(27590L)).thenReturn(false);
         assertTrue(service.orderAutomationScenario(order).isPresent());
-        verifyNoInteractions(orderPaymentMessageBuilder,messageSender);
+        // Only the zero-sum recovery rule may be read once the review is resolved; nothing is prepared or sent.
+        verify(orderPaymentMessageBuilder, never()).publishedOrderPaymentMessageWithTransfer(any());
+        verify(orderPaymentMessageBuilder, never()).publishedOrderPaymentMessageInCurrentTransaction(any());
+        verifyNoInteractions(messageSender);
+    }
+
+    @Test
+    void zeroSumRecoveryOrderGetsNoInvoiceRetryWhileOtherPublishedOrdersKeepIt() {
+        var recovery=new Order();recovery.setId(22830L);recovery.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        var ordinary=new Order();ordinary.setId(22831L);ordinary.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(recovery)).thenReturn(true);
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(ordinary)).thenReturn(false);
+
+        assertTrue(service.orderAutomationScenario(recovery).isEmpty());
+        assertTrue(((java.util.Set<?>)ReflectionTestUtils.invokeMethod(service,"orderAutomationScenarios",recovery)).isEmpty());
+        assertEquals(Optional.of(ClientMessageScenario.PAYMENT_INVOICE_RETRY), service.orderAutomationScenario(ordinary));
+        assertEquals(java.util.Set.of(ClientMessageScenario.PAYMENT_INVOICE_RETRY),
+                ReflectionTestUtils.invokeMethod(service,"orderAutomationScenarios",ordinary));
+    }
+
+    @Test
+    void unreadableRecoverySumKeepsTheInvoiceRetryScheduled() {
+        var order=new Order();order.setId(22832L);order.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(order))
+                .thenThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "sum unavailable"));
+
+        assertEquals(Optional.of(ClientMessageScenario.PAYMENT_INVOICE_RETRY), service.orderAutomationScenario(order));
     }
 
     @Test
@@ -1290,6 +1317,171 @@ class ScheduledClientMessageServiceTest {
                 any(),
                 any()
         );
+    }
+
+    @Test
+    void retryPaymentInvoiceClosesZeroSumRecoveryWithoutPaymentSourceOrSend() {
+        LocalDateTime changedAt = LocalDateTime.of(2026, 12, 1, 22, 15, 39);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 4, 10, 0);
+        ScheduledClientMessageState state = ScheduledClientMessageState.builder()
+                .id(2_409_379L)
+                .scenario(ClientMessageScenario.PAYMENT_INVOICE_RETRY)
+                .targetType(ClientMessageTargetType.ORDER)
+                .targetKey("order:22830:2026-12-01T22:15:39")
+                .companyId(20L)
+                .orderId(22_830L)
+                .status(ScheduledMessageStateStatus.ACTIVE)
+                .consecutiveFailures(6)
+                .lastErrorCode("rate_limited")
+                .build();
+        Company company = new Company();
+        company.setId(20L);
+        company.setGroupId("group-22830");
+        Order order = new Order();
+        order.setId(22_830L);
+        order.setCompany(company);
+        order.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        order.setStatusChangedAt(changedAt);
+
+        when(orderRepository.findByIdForMutation(22_830L)).thenReturn(Optional.of(order));
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(order)).thenReturn(true);
+
+        runDeliveryScenario("retryPaymentInvoice", state, company, now);
+
+        assertEquals(ScheduledMessageStateStatus.DONE, state.getStatus());
+        assertNull(state.getNextAttemptAt());
+        assertNull(state.getLastErrorCode(), "the reason is kept in the skipped attempt, as for every closed task");
+        assertEquals(0, state.getConsecutiveFailures());
+        ArgumentCaptor<ScheduledClientMessageAttempt> attemptCaptor = ArgumentCaptor.forClass(ScheduledClientMessageAttempt.class);
+        verify(attemptRepository).save(attemptCaptor.capture());
+        assertEquals(ScheduledMessageAttemptStatus.SKIPPED, attemptCaptor.getValue().getStatus());
+        assertEquals(ScheduledClientMessageService.PAYMENT_NOT_REQUIRED_CODE, attemptCaptor.getValue().getErrorCode());
+        verify(orderPaymentMessageBuilder, never()).publishedOrderPaymentMessageInCurrentTransaction(any());
+        verifyNoInteractions(messageSender, paymentLinkService);
+        verify(orderStatusNotificationService, never()).prepareAction(any(), any(), any(), any(), any(), any(), any());
+        verify(orderStatusNotificationService, never()).sendMessageToClientChat(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void retryPaymentInvoiceStillReportsAnUnreadableRecoverySumInsteadOfClosingTheRetry() {
+        LocalDateTime now = LocalDateTime.of(2026, 12, 4, 10, 0);
+        ScheduledClientMessageState state = ScheduledClientMessageState.builder()
+                .id(2_409_380L)
+                .scenario(ClientMessageScenario.PAYMENT_INVOICE_RETRY)
+                .targetType(ClientMessageTargetType.ORDER)
+                .targetKey("order:22833:2026-12-01T22:15:39")
+                .companyId(20L)
+                .orderId(22_833L)
+                .status(ScheduledMessageStateStatus.ACTIVE)
+                .build();
+        Company company = new Company();
+        company.setId(20L);
+        Order order = new Order();
+        order.setId(22_833L);
+        order.setCompany(company);
+        order.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        order.setStatusChangedAt(LocalDateTime.of(2026, 12, 1, 22, 15, 39));
+        var unreadable = new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT, "sum unavailable");
+        when(orderRepository.findByIdForMutation(22_833L)).thenReturn(Optional.of(order));
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(order)).thenThrow(unreadable);
+        when(orderPaymentMessageBuilder.publishedOrderPaymentMessageInCurrentTransaction(order)).thenThrow(unreadable);
+
+        assertThrows(RuntimeException.class, () -> runDeliveryScenario("retryPaymentInvoice", state, company, now));
+
+        assertEquals(ScheduledMessageStateStatus.ACTIVE, state.getStatus());
+        assertFalse(ScheduledClientMessageService.PAYMENT_NOT_REQUIRED_CODE.equals(state.getLastErrorCode()));
+        verify(orderPaymentMessageBuilder).publishedOrderPaymentMessageInCurrentTransaction(order);
+        verifyNoInteractions(messageSender);
+    }
+
+    @Test
+    void invoiceSweepDoesNotSeedOrRearmZeroSumRecoveryButKeepsOtherPublishedOrders() {
+        LocalDateTime now = LocalDateTime.of(2026, 12, 4, 10, 5);
+        LocalDateTime changedAt = LocalDateTime.of(2026, 12, 1, 22, 15, 39);
+        Order recovery = new Order();
+        recovery.setId(22_830L);
+        recovery.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        Order recoveryWithSum = new Order();
+        recoveryWithSum.setId(22_834L);
+        recoveryWithSum.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        when(orderRepository.findClientMessageCandidates(eq(List.of("Опубликовано")), any(), any())).thenReturn(List.of(
+                candidate(22_830L, changedAt), candidate(22_831L, changedAt), candidate(22_834L, changedAt)));
+        when(orderRepository.findOrderIdsWithProductTitle(List.of(22_830L, 22_831L, 22_834L), "Восстановление"))
+                .thenReturn(List.of(22_830L, 22_834L));
+        when(orderRepository.findById(22_830L)).thenReturn(Optional.of(recovery));
+        when(orderRepository.findById(22_834L)).thenReturn(Optional.of(recoveryWithSum));
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(recovery)).thenReturn(true);
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(recoveryWithSum)).thenReturn(false);
+        ScheduledClientMessageState closed = ScheduledClientMessageState.builder().id(2_409_379L)
+                .scenario(ClientMessageScenario.PAYMENT_INVOICE_RETRY).targetType(ClientMessageTargetType.ORDER)
+                .targetKey("order:22830:2026-12-01T22:15:39").orderId(22_830L)
+                // As markDone leaves it: no code, nothing sent, so a seed with this key would re-arm it.
+                .status(ScheduledMessageStateStatus.DONE).sentCount(0).build();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.Collection<String>> keys = ArgumentCaptor.forClass(java.util.Collection.class);
+        when(stateRepository.findByScenarioAndTargetKeyInForUpdate(eq(ClientMessageScenario.PAYMENT_INVOICE_RETRY), keys.capture()))
+                .thenAnswer(call -> ((java.util.Collection<?>) call.getArgument(1)).contains(closed.getTargetKey())
+                        ? List.of(closed) : List.of());
+
+        Integer candidates = ReflectionTestUtils.invokeMethod(service, "ensurePaymentInvoiceStates", now);
+
+        assertEquals(2, candidates);
+        assertEquals(java.util.Set.of("order:22831:2026-12-01T22:15:39", "order:22834:2026-12-01T22:15:39"),
+                new java.util.HashSet<>(keys.getValue()));
+        assertEquals(ScheduledMessageStateStatus.DONE, closed.getStatus());
+        ArgumentCaptor<ScheduledClientMessageState> created = ArgumentCaptor.forClass(ScheduledClientMessageState.class);
+        verify(stateRepository, times(2)).save(created.capture());
+        assertEquals(java.util.Set.of(22_831L, 22_834L), created.getAllValues().stream()
+                .map(ScheduledClientMessageState::getOrderId).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void invoiceSweepLoadsNoOrderWhenNoCandidateHasARecoveryLine() {
+        LocalDateTime changedAt = LocalDateTime.of(2026, 12, 1, 22, 15, 39);
+        when(orderRepository.findClientMessageCandidates(eq(List.of("Опубликовано")), any(), any()))
+                .thenReturn(List.of(candidate(22_831L, changedAt)));
+        when(orderRepository.findOrderIdsWithProductTitle(List.of(22_831L), "Восстановление")).thenReturn(List.of());
+
+        Integer candidates = ReflectionTestUtils.invokeMethod(service, "ensurePaymentInvoiceStates",
+                LocalDateTime.of(2026, 12, 4, 10, 5));
+
+        assertEquals(1, candidates);
+        verify(orderRepository, never()).findById(any());
+        verify(orderPaymentMessageBuilder, never()).shouldSkipPublishedPayment(any());
+        verify(stateRepository).save(any(ScheduledClientMessageState.class));
+    }
+
+    @Test
+    void statusSynchronizationClosesTheInvoiceRetryOfAZeroSumRecoveryOrder() {
+        LocalDateTime changedAt = LocalDateTime.of(2026, 12, 1, 22, 15, 39);
+        Order order = new Order();
+        order.setId(22_830L);
+        order.setStatus(OrderStatus.builder().title("Опубликовано").build());
+        order.setStatusChangedAt(changedAt);
+        ScheduledClientMessageState retry = ScheduledClientMessageState.builder().id(2_409_379L)
+                .scenario(ClientMessageScenario.PAYMENT_INVOICE_RETRY).targetType(ClientMessageTargetType.ORDER)
+                .targetKey("order:22830:2026-12-01T22:15:39").orderId(22_830L)
+                .status(ScheduledMessageStateStatus.ACTIVE).build();
+        when(orderRepository.findByIdForCounterUpdate(22_830L)).thenReturn(Optional.of(order));
+        when(stateRepository.findByOrderIdIn(List.of(22_830L))).thenReturn(List.of(retry));
+        when(orderPaymentMessageBuilder.shouldSkipPublishedPayment(order)).thenReturn(true);
+
+        service.synchronizeOrder(22_830L);
+
+        assertEquals(ScheduledMessageStateStatus.DONE, retry.getStatus());
+        assertNull(retry.getNextAttemptAt());
+        verify(stateRepository, never()).findByScenarioAndTargetKeyForUpdate(eq(ClientMessageScenario.PAYMENT_INVOICE_RETRY), anyString());
+        verify(orderPaymentMessageBuilder, never()).publishedOrderPaymentMessageInCurrentTransaction(any());
+        verifyNoInteractions(messageSender);
+    }
+
+    private static OrderRepository.ClientMessageCandidate candidate(long id, LocalDateTime statusChangedAt) {
+        return new OrderRepository.ClientMessageCandidate() {
+            @Override public Long getId() { return id; }
+            @Override public Long getCompanyId() { return 20L; }
+            @Override public LocalDateTime getStatusChangedAt() { return statusChangedAt; }
+        };
     }
 
     @Test

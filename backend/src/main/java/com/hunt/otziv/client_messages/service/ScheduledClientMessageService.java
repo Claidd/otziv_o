@@ -160,6 +160,10 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
     private static final String STATUS_ARCHIVE = "Архив";
     private static final String STATUS_BAN = "Бан";
     private static final String STATUS_REMINDER = "Напоминание";
+    /** Invoice retry of a recovery order without a payable sum: closed without a payment source or a send. */
+    static final String PAYMENT_NOT_REQUIRED_CODE = "payment_not_required";
+    private static final String PAYMENT_NOT_REQUIRED_MESSAGE =
+            "Восстановление без суммы к оплате: счёт клиенту не выставляется";
     private static final String PAYMENT_RETURN_REOPENED_ERROR_CODE = "payment_return_reopened";
     private static final Set<ClientMessageScenario> ORDER_STATUS_AUTOMATION_SCENARIOS = Set.of(
             ClientMessageScenario.REVIEW_CHECK_REMINDER,
@@ -1798,7 +1802,8 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
                 || listSetting(AppSettingService.CLIENT_MESSAGES_PAYMENT_REMINDER_STATUSES, DEFAULT_PAYMENT_REMINDER_STATUSES).contains(status))
                 && paymentReviewGate.hasPendingReview(order.getId())) return Optional.empty();
         if (STATUS_PUBLIC.equals(status)) {
-            return order.isPaperInvoiceAutomationHold()?Optional.empty():Optional.of(ClientMessageScenario.PAYMENT_INVOICE_RETRY);
+            return order.isPaperInvoiceAutomationHold() || publishedPaymentNotRequired(order)
+                    ? Optional.empty() : Optional.of(ClientMessageScenario.PAYMENT_INVOICE_RETRY);
         }
         if (STATUS_TO_CHECK.equals(status)) {
             return Optional.of(ClientMessageScenario.REVIEW_CHECK_DELIVERY_RETRY);
@@ -1971,6 +1976,9 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             scenarios.remove(ClientMessageScenario.PAYMENT_INVOICE_RETRY);
             scenarios.remove(ClientMessageScenario.PAYMENT_REMINDER);
             scenarios.remove(ClientMessageScenario.PAYMENT_OVERDUE_ESCALATION);
+        }
+        if (scenarios.contains(ClientMessageScenario.PAYMENT_INVOICE_RETRY) && publishedPaymentNotRequired(order)) {
+            scenarios.remove(ClientMessageScenario.PAYMENT_INVOICE_RETRY);
         }
         return scenarios;
     }
@@ -3676,6 +3684,11 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             markDone(state, nowStorage, "order_status_changed", "Заказ уже перешел в новый цикл статуса");
             return null;
         }
+        if (publishedPaymentNotRequired(order)) {
+            // Rechecked under the order lock before any payment source or send; the sweep no longer re-arms it.
+            markDone(state, nowStorage, PAYMENT_NOT_REQUIRED_CODE, PAYMENT_NOT_REQUIRED_MESSAGE);
+            return null;
+        }
 
         OrderPaymentMessageBuilder.PreparedPaymentMessage paymentMessage;
         try {
@@ -3718,6 +3731,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
                 PageRequest.of(0, candidateLimit())
         );
         candidates = excludeActiveCommonInvoiceOrders(ClientMessageScenario.PAYMENT_INVOICE_RETRY, candidates);
+        candidates = excludeOrdersWithoutPublishedPayment(candidates);
         List<StateSeed> seeds = new ArrayList<>(candidates.size());
         for (OrderRepository.ClientMessageCandidate order : candidates) {
             LocalDateTime statusChangedAt = order.getStatusChangedAt();
@@ -3737,6 +3751,48 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
                     affected, candidates.size());
         }
         return candidates.size();
+    }
+
+    /**
+     * A recovery order without a payable sum stays «Опубликовано» with no invoice (both publication paths skip it).
+     * Its invoice retry is not seeded, so a retry closed as {@value #PAYMENT_NOT_REQUIRED_CODE} is not re-armed
+     * by the next sweep. Only orders with a recovery line are loaded; each one is checked by the publication rule.
+     */
+    private List<OrderRepository.ClientMessageCandidate> excludeOrdersWithoutPublishedPayment(
+            List<OrderRepository.ClientMessageCandidate> candidates
+    ) {
+        if (candidates == null || candidates.isEmpty()) {
+            return candidates;
+        }
+        List<Long> recoveryOrderIds = orderRepository.findOrderIdsWithProductTitle(
+                candidates.stream().map(OrderRepository.ClientMessageCandidate::getId).toList(),
+                OrderPaymentMessageBuilder.RECOVERY_PRODUCT_TITLE);
+        if (recoveryOrderIds == null || recoveryOrderIds.isEmpty()) {
+            return candidates;
+        }
+        Set<Long> withoutPayment = new java.util.HashSet<>();
+        for (Long orderId : recoveryOrderIds) {
+            orderRepository.findById(orderId)
+                    .filter(this::publishedPaymentNotRequired)
+                    .ifPresent(order -> withoutPayment.add(orderId));
+        }
+        if (withoutPayment.isEmpty()) {
+            return candidates;
+        }
+        return candidates.stream()
+                .filter(candidate -> !withoutPayment.contains(candidate.getId()))
+                .toList();
+    }
+
+    /** The publication rule; a sum that cannot be read keeps the invoice retry, whose preparation reports it. */
+    private boolean publishedPaymentNotRequired(Order order) {
+        try {
+            return orderPaymentMessageBuilder.shouldSkipPublishedPayment(order);
+        } catch (RuntimeException e) {
+            log.warn("Client messages could not check whether order {} needs an invoice: {}",
+                    order == null ? null : order.getId(), readableException(e));
+            return false;
+        }
     }
 
     private List<OrderRepository.ClientMessageCandidate> excludeActiveCommonInvoiceOrders(

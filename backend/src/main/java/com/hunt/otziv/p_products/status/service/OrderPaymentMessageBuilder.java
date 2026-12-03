@@ -18,7 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class OrderPaymentMessageBuilder {
 
-    private static final String RECOVERY_PRODUCT_TITLE = "Восстановление";
+    /** Product of a recovery order: without a payable sum it gets no invoice (see {@link #shouldSkipPublishedPayment}). */
+    public static final String RECOVERY_PRODUCT_TITLE = "Восстановление";
 
     private final AppSettingService appSettingService;
     private final ObjectProvider<PaymentLinkService> paymentLinkServiceProvider;
