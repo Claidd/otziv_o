@@ -1,0 +1,19 @@
+{
+  "component": "nginx",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208169353",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c68-nginx.json",
+    "sha256": "b45d0ef2e02badee7db019d7b986ba445de517a0eee9c53820e6d42327e613f7"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c68-nginx/publication/publication.json",
+    "sha256": "11d420f820a6f4bad38efdeb4634ec778564bd038193cab10e03430a5a8037fa"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c68-nginx/anonymous/anonymous-download.json",
+    "sha256": "0efe844cae0f72aaddbbb763dd524dea8ace08e52ac723e1a79937685ae731d0"
+  }
+}

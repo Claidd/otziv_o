@@ -57,7 +57,7 @@ services:
       internal_net:
 
   nginx:
-    image: ghcr.io/claidd/otziv-security@sha256:71aa4a8ed8112fa32ba2aba2b5ffaefeca62b5ce8963852d9e96e6bba8993407
+    image: ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c
     ports:
       - '127.0.0.1:80:80'
       - '127.0.0.1:443:443'
@@ -216,7 +216,7 @@ services:
       internal_net:
 
   frontend:
-    image: ghcr.io/claidd/otziv-security@sha256:2413062667dd0f55fbb0e2784160d009cc2befe19c5c85bf5faebcd47c11833f
+    image: ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d
     working_dir: /app
     command: sh -c "npm ci && npm run ng -- serve --host 0.0.0.0 --port 4200 --proxy-config proxy.docker.conf.json"
     ports:
@@ -233,7 +233,7 @@ services:
       internal_net:
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:db90839079c6b752b8de517509e6e39a55e20e38b133cc36aa314f6663582abc
+    image: ghcr.io/claidd/otziv-security@sha256:04c875e27cd5a63a82b2591590ff88001b29d376851f47d05747b6217ab553ff
     profiles: ["db-admin"]
     ports:
       - "127.0.0.1:6571:80"
@@ -393,7 +393,7 @@ services:
       - internal_net
 
   grafana:
-    image: ghcr.io/claidd/otziv-security@sha256:538ab28d4bba432a78c763946efde2901bc45ce06e7d24f573c6ca0afdf78738
+    image: ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197
     profiles: ["observability"]
     container_name: otziv-grafana
     ports:

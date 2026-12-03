@@ -1,0 +1,19 @@
+{
+  "component": "mc",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:93b97907050b0e3e2ee7bf061f97ac7b0fff3588556431c2997fb57f283cb01c",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208211753",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c68-mc.json",
+    "sha256": "7af4432eee54d85b6a4f1a0e8a2e2556cd36ff284ba1da7d0fdfa79079273c33"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c68-mc/publication/publication.json",
+    "sha256": "d315efc5554b265a48092b4172a902ca159a56d935e9d854512c3e6be32964a0"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c68-mc/anonymous/anonymous-download.json",
+    "sha256": "563148d92c3360f2d6b7cb7d49e11bc899fb0a1d116322cbd872fe5cbfc7de5f"
+  }
+}

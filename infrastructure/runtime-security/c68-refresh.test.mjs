@@ -72,9 +72,13 @@ for (const component of C68_COMPONENTS) {
     const parentFolder = PREFIX + 'proofs/' + C68_PARENTS[component] + '/publication/';
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
     const active = activations.images.find(entry => entry.component === component);
-    // The parent is the active image of the component before C68, as published by its reviewed set.
-    assert.equal(active.manifest.path, PREFIX + `reviewed-images-${C68_PARENTS[component]}.json`);
-    assert.ok([active.reference, parent.reference].every(reference => reference === image.candidateBaseRef));
+    // The parent is the image of the component that was active before C68, as published by its reviewed set;
+    // the activation now points at the C68 publication built on top of it.
+    assert.equal(parent.reference, image.candidateBaseRef);
+    assert.equal(active.manifest.path, path);
+    const published = JSON.parse(await read(PREFIX + `proofs/c68-${component}/publication/publication.json`));
+    assert.equal(active.reference, published.reference);
+    assert.equal(published.manifestSet, `c68-${component}`);
     const previous = JSON.parse(await read(PREFIX + `reviewed-images-${C68_PARENTS[component]}.json`)).images[0];
     assert.equal(image.sourceBeforeRef, previous.sourceBeforeRef);
     assert.deepEqual(image.defaultReferencesBefore, previous.defaultReferencesBefore);
@@ -110,6 +114,13 @@ for (const component of C68_COMPONENTS) {
 
   test(`C68 ${component} publication passes the exact activation scan`, async () => {
     await (await fixture(component)).validate();
+  });
+
+  test(`C68 ${component} published digest passes the exact activation scan`, async () => {
+    const folder = PREFIX + `proofs/c68-${component}/publication/`;
+    const publication = JSON.parse(await read(folder + 'publication.json'));
+    await validateC68ActivationScan(publication, folder + 'publication.json', read);
+    if (component === 'grafana') await validateGrafanaC43ActivationScan(publication, folder + 'publication.json', read, 'c68');
   });
 
   test(`C68 ${component} rejects the old busybox or OpenSSL even with a clean scanner result`, async () => {

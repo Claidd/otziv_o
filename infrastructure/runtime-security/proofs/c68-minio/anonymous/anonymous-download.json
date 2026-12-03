@@ -1,0 +1,85 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "minio",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208206831",
+  "attempt": "1",
+  "manifestSet": "c68-minio",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c68-minio.json",
+  "runner": "GitHub Actions 1000043253",
+  "startedAt": "2026-12-03T21:37:17.126Z",
+  "sourcePublicationSha256": "cab8500e1b24944b1cceced4c5455c4e09fdf1d89a2635f60aad945d8781fe27",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:e01f0ba17f6d2569aa45037a1d5b8633e2abd31363456454719f8ecd17458415",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:29499fc9c52f65344218592b524ce39219e5705833e8aa1502d092f899821986",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:e01f0ba17f6d2569aa45037a1d5b8633e2abd31363456454719f8ecd17458415",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:29499fc9c52f65344218592b524ce39219e5705833e8aa1502d092f899821986",
+        "size": 3332
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:6055ff57800709f7ad2bedb9d533ea8f85e22c5ecd131b47f1bca6d966fa885f",
+        "size": 13080
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:25c056f73836e2ac1338ea77a22d0940d73390c293476960791920826546c876",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:561b1bffa59f5213c7fd5006b2679df3990a07c0ab568d2031d96e40d7adf423",
+        "size": 211920
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:398e63462224bca668dec6ceafcf5274efea47e14b2d470d1132a4c97786014d",
+        "size": 24721
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:6055ff57800709f7ad2bedb9d533ea8f85e22c5ecd131b47f1bca6d966fa885f",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.derivative": "Alpine vendor libssl3/libcrypto3 package update only; Versity v1.8.0 binary unchanged",
+    "com.otziv.publication.revision": "af438e7198c1df460c07a927bde326f3ab3f3088",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "minio",
+    "com.otziv.security.c50": "C50: official musl security package; golang.org/x/net v0.62.0; required x/* dependency closure",
+    "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.patch": "Go1.27.4; x/net0.62.0; parent Alpine security packages preserved",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; C36 versitygw executable and unrelated packages unchanged",
+    "com.otziv.upstream.image": "ghcr.io/versity/versitygw@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499",
+    "org.opencontainers.image.created": "2026-09-04T23:12:05.588Z",
+    "org.opencontainers.image.description": "A simple to deploy but feature rich S3 object storage server for your filesystem",
+    "org.opencontainers.image.licenses": "Apache-2.0",
+    "org.opencontainers.image.revision": "fd04bc1df2656298577b82667a4195c77f8c7563",
+    "org.opencontainers.image.source": "https://github.com/versity/versitygw",
+    "org.opencontainers.image.title": "versitygw",
+    "org.opencontainers.image.url": "https://github.com/versity/versitygw",
+    "org.opencontainers.image.version": "v1.8.0-otziv.c36"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-03T21:37:28.968Z"
+}

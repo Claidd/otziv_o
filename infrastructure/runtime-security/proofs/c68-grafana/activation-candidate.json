@@ -1,0 +1,19 @@
+{
+  "component": "grafana",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208223142",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c68-grafana.json",
+    "sha256": "0e015561b82d23e3776f66d2f847390d50d60e8303ffc7e5b371739d237c9913"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c68-grafana/publication/publication.json",
+    "sha256": "978a14b13bceab5fdf8555b19d8b3379b7d36338da055b4cf3b4df73643ac49b"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c68-grafana/anonymous/anonymous-download.json",
+    "sha256": "77cb53909c56739401f1a51caa32e5ae94a3e8f67d7bb5960e47b9607adaa120"
+  }
+}

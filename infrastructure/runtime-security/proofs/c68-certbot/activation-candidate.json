@@ -1,0 +1,19 @@
+{
+  "component": "certbot",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:a1dcf2979da4fa220fec16a187515e297655a45c4443666c5af9d163bba90052",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208238030",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c68-certbot.json",
+    "sha256": "61710f89f69da21436600adf68551c4025fcf61de41618015bfb56298a2b3113"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c68-certbot/publication/publication.json",
+    "sha256": "23a8dba09d6ee56aa09491f863872e9a6d655ad678129d7b2cd0fb500ac93d02"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c68-certbot/anonymous/anonymous-download.json",
+    "sha256": "90e51e4650298ca3a6e9a570ed07e05e63dba3bcbd4dc044696c1d1a4b5f4511"
+  }
+}

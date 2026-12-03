@@ -1,0 +1,23 @@
+{
+  "schema": "otziv-reviewed-public-proof-hashes-v1",
+  "rule": "sourcegraph-access-token",
+  "scannerVersion": "8.30.1",
+  "ciFindings": 2,
+  "files": [
+    {
+      "path": "infrastructure/runtime-security/proofs/c68-grafana/publication/vulnerabilities.sbom.cdx.json",
+      "sha256": "c7094b90c5e656ed67204c1a50c7df692182353ebb3bcfff1cbffdd4d5b59f6d",
+      "findings": 2,
+      "verifiedJsonContext": "$.vulnerabilities[].advisories[].url",
+      "publicValueSha256": [
+        "a767b8954b0e47ea39d5b6141af49aa6a4e2f16deaadc0cc5ac6143a0305acfc",
+        "dabfacc39842070760e6e13badd34fcbbcb3ceaa87c7f6929477876543a1bf06"
+      ],
+      "upstreamRepositories": [
+        "open-telemetry/opentelemetry-go",
+        "openfga/openfga"
+      ]
+    }
+  ],
+  "sourceCommitPrefix": "af438e71"
+}

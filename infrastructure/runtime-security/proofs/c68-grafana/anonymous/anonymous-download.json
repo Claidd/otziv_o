@@ -1,0 +1,82 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "grafana",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208223142",
+  "attempt": "1",
+  "manifestSet": "c68-grafana",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c68-grafana.json",
+  "runner": "GitHub Actions 1000043256",
+  "startedAt": "2026-12-03T21:41:06.853Z",
+  "sourcePublicationSha256": "978a14b13bceab5fdf8555b19d8b3379b7d36338da055b4cf3b4df73643ac49b",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:6e085caece4c2b323c13348dc0a6d21ee06f9e1e68e2d30b003e1ef7aca93838",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:6e085caece4c2b323c13348dc0a6d21ee06f9e1e68e2d30b003e1ef7aca93838",
+        "size": 5816
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:9167e9e2583a15f962940a36432b570b903618b3d1ccf8e2d3b096687555f7f7",
+        "size": 24553
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:c867e790df91dbeb6370154183dc8872b5e2dfe7f504de842a29a43efe0b06aa",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:77edf9f94335739937bf87d1f31f3e930b3fcb9c4f092cfb4bbf03ec28376d99",
+        "size": 1602074
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:e043dd2dc0effb96fee76b9ae334724f17da86101a89f4803d3e2af64a6c4fbd",
+        "size": 31907
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:9167e9e2583a15f962940a36432b570b903618b3d1ccf8e2d3b096687555f7f7",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "af438e7198c1df460c07a927bde326f3ab3f3088",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "grafana",
+    "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; exact C36 Grafana executable/config/assets and unrelated packages unchanged",
+    "com.otziv.security.c50": "C50: official musl security package; golang.org/x/net v0.62.0; required x/* dependency closure",
+    "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 application/config/assets, exact C36 Grafana executable and unrelated packages unchanged",
+    "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.4; grpc1.83.2; thrift0.24.0; x/net0.62.0; kin-openapi0.149.0; jsonschema/v6 6.0.3; exact required MVS; OpenSSL3.5.9; official CGO0 modernc SQLite",
+    "com.otziv.security.review": "C44: exact C43 Grafana executable retained; go-jose/v4 4.1.6; independent binary identity and fixed Tempo source ancestry",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; exact C44 Grafana executable, configuration and unrelated packages unchanged",
+    "maintainer": "Grafana Labs <hello@grafana.com>",
+    "org.opencontainers.image.revision": "81407c71e96e8351b4600164c1b4d30c8baf41d6",
+    "org.opencontainers.image.source": "https://github.com/grafana/grafana",
+    "org.opencontainers.image.version": "12.4.10+otziv.7"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-03T21:41:42.302Z"
+}

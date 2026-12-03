@@ -2828,3 +2828,17 @@ regexes = [
   '''^f57cea130839c0af8dc0525274267ae4cfd66bbf$''',
   '''^fd6b4d94ff013dc7ed680d4e864610da5b9751f1$''',
 ]
+
+# C68 immutable public advisory commit links in the Grafana SBOM; exact rule, path and full value only.
+# Both are upstream fix commits (opentelemetry-go, openfga) cited by Trivy advisories.
+
+[[allowlists]]
+description = "C68 reviewed public c68-grafana/publication/vulnerabilities.sbom.cdx.json"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)infrastructure/runtime\-security/proofs/c68\-grafana/publication/vulnerabilities\.sbom\.cdx\.json$''']
+regexes = [
+  '''^017b08c7f1018b619991aaf6b2299d4beb9da1d3$''',
+  '''^9b420733fc2ef7607e3287405ebaad144c90775e$''',
+]
