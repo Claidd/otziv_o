@@ -55,7 +55,7 @@ services:
   mysql:
     # A different running DB image is blocked by the ordinary deployment guard.
     # Upgrade the retained volume only through the reviewed coordinated cutover.
-    image: ghcr.io/claidd/otziv-security@sha256:200c94f0b78df0916d165b039f56aff795889aec1f0db1fbaf667074730e1bb8
+    image: ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25
     user: "999:999"
     container_name: my-mysql
     restart: unless-stopped
@@ -104,7 +104,7 @@ services:
       - internal_net
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:db90839079c6b752b8de517509e6e39a55e20e38b133cc36aa314f6663582abc
+    image: ghcr.io/claidd/otziv-security@sha256:04c875e27cd5a63a82b2591590ff88001b29d376851f47d05747b6217ab553ff
     oom_score_adj: 600
     profiles: ["db-admin"]
     restart: unless-stopped
@@ -908,7 +908,7 @@ services:
       - internal_net
 
   certbot:
-    image: ghcr.io/claidd/otziv-security@sha256:ba8083c2e4ed8eb3ade559c2bb1f72a2ff3ae62847f7601c5729910026bd1fc7
+    image: ghcr.io/claidd/otziv-security@sha256:a1dcf2979da4fa220fec16a187515e297655a45c4443666c5af9d163bba90052
     logging: *default-logging
     profiles:
       - certbot
@@ -1059,7 +1059,7 @@ services:
       - internal_net
 
   grafana:
-    image: ghcr.io/claidd/otziv-security@sha256:538ab28d4bba432a78c763946efde2901bc45ce06e7d24f573c6ca0afdf78738
+    image: ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197
     # Builds the Telegram contact point for the alert rules, then runs the image entrypoint.
     entrypoint: ["/bin/sh", "/etc/otziv/grafana-alerting-entrypoint.sh"]
     oom_score_adj: 400

@@ -126,6 +126,69 @@ class OrderNotificationOccurrencesMySqlIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT generation FROM order_client_message_occurrences", Long.class)).isEqualTo(1);
     }
 
+    @Test void refusedOperationIsReleasedOnceAndTheNextPreparationIsANewSendToTheCurrentGroup() {
+        var sender = mock(ClientMessageDelivery.class);
+        var notifications = notifications(sender, occurrences);
+        Order order = order(1);
+        var refused = notifications.prepareAction("В проверку", order, "client", "old-group", "check link", "На проверке", null);
+        // An unclear outcome keeps the id: a later attempt can only replay the same send.
+        assertThat(notifications.prepareAction("В проверку", order, "client", "old-group", "check link", "На проверке", null)
+                .operationId()).isEqualTo(refused.operationId());
+        // The release belongs to the transaction that records the refusal under the order lock.
+        assertThatThrownBy(() -> notifications.releaseRejectedAction(refused))
+                .isInstanceOf(org.springframework.transaction.IllegalTransactionStateException.class);
+        assertThat(currentOperation()).isEqualTo(refused.operationId());
+
+        assertThat(inTransaction(() -> notifications.releaseRejectedAction(refused))).isTrue();
+        var fresh = notifications.prepareAction("В проверку", order, "client", "new-group", "check link", "На проверке", null);
+        assertThat(fresh.operationId()).isNotEqualTo(refused.operationId());
+        assertThat(fresh.groupId()).isEqualTo("new-group");
+        assertThat(jdbc.queryForObject("SELECT generation FROM order_client_message_occurrences", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT confirmed FROM order_client_message_occurrences", Boolean.class)).isFalse();
+        // A repeated or late report about the refused id changes nothing.
+        assertThat(inTransaction(() -> notifications.releaseRejectedAction(refused))).isFalse();
+        assertThat(currentOperation()).isEqualTo(fresh.operationId());
+        // A rolled-back recording leaves the operation in place.
+        assertThatThrownBy(() -> new TransactionTemplate(manager).executeWithoutResult(status -> {
+            assertThat(notifications.releaseRejectedAction(fresh)).isTrue();
+            throw new IllegalStateException("refusal recording rolled back");
+        })).hasMessage("refusal recording rolled back");
+        assertThat(currentOperation()).isEqualTo(fresh.operationId());
+
+        // The manager's own status change sends with the new id, not the refused one.
+        when(sender.deliverWithOperationId(any(), anyString(), anyString(), anyString(), isNull(), anyString()))
+                .thenReturn(ClientMessageSendResult.sent("WhatsApp", "m-1"));
+        assertThat(notifications.sendMessageToGroup("В проверку", order, "client", "new-group", "check link", "На проверке")).isTrue();
+        verify(sender).deliverWithOperationId(any(), eq("client"), eq("new-group"), eq("check link"), isNull(), eq(fresh.operationId()));
+        verify(sender, never()).deliverWithOperationId(any(), anyString(), anyString(), anyString(), isNull(), eq(refused.operationId()));
+        // A confirmed send is never released: a refusal report cannot reopen a delivered invoice.
+        assertThat(jdbc.queryForObject("SELECT confirmed FROM order_client_message_occurrences", Boolean.class)).isTrue();
+        assertThat(inTransaction(() -> notifications.releaseRejectedAction(fresh))).isFalse();
+        assertThat(currentOperation()).isEqualTo(fresh.operationId());
+        assertThat(jdbc.queryForObject("SELECT generation FROM order_client_message_occurrences", Long.class)).isEqualTo(2);
+    }
+
+    @Test void releaseTouchesOnlyItsOwnOrderAndKind() {
+        String invoice = occurrences.reserve(7, "action:Опубликовано:Выставлен счет", 1);
+        String check = occurrences.reserve(7, "action:В проверку:На проверке", 1);
+        assertThat(inTransaction(() -> occurrences.releaseRejectedInCurrentTransaction(7, "action:В проверку:На проверке", invoice))).isFalse();
+        assertThat(inTransaction(() -> occurrences.releaseRejectedInCurrentTransaction(8, "action:Опубликовано:Выставлен счет", invoice))).isFalse();
+        assertThat(inTransaction(() -> occurrences.releaseRejectedInCurrentTransaction(7, "action:Опубликовано:Выставлен счет", null))).isFalse();
+        assertThat(occurrences.reserve(7, "action:Опубликовано:Выставлен счет", 1)).isEqualTo(invoice);
+        assertThat(occurrences.reserve(7, "action:В проверку:На проверке", 1)).isEqualTo(check);
+        assertThat(inTransaction(() -> occurrences.releaseRejectedInCurrentTransaction(7, "action:Опубликовано:Выставлен счет", invoice))).isTrue();
+        assertThat(occurrences.reserve(7, "action:Опубликовано:Выставлен счет", 1)).isNotEqualTo(invoice);
+        assertThat(occurrences.reserve(7, "action:В проверку:На проверке", 1)).isEqualTo(check);
+    }
+
+    private <T> T inTransaction(java.util.function.Supplier<T> work) {
+        return new TransactionTemplate(manager).execute(status -> work.get());
+    }
+
+    private String currentOperation() {
+        return jdbc.queryForObject("SELECT operation_id FROM order_client_message_occurrences", String.class);
+    }
+
     @Test void legacyRouteJobRemainsQuarantinedEvenWhenEnqueuedAgainAndNewJobIsClaimable() {
         assertThat(routeJobs.enqueue(7, 70)).isFalse();
         assertThat(routeJobs.findDuePaymentLinkIds(10)).isEmpty();

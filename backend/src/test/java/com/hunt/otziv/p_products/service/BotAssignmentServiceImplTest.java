@@ -35,6 +35,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -45,6 +46,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -486,6 +488,92 @@ class BotAssignmentServiceImplTest {
         assertSame(botA, reviews.get(0).getBot());
         assertSame(filialB, reviews.get(1).getFilial());
         assertSame(botB, reviews.get(1).getBot());
+    }
+
+    @Test
+    void assignBotsToExistingReviewsUsesEachReviewFilialCityWhenOrderReturnsFromArchive() {
+        // Order 28434: header filial Moscow, reviews of Moscow, Tomsk and Novosibirsk filials lost their accounts in the
+        // archive. Moscow alone has enough accounts, so selecting by the header city gave Moscow accounts to all three.
+        BotAssignmentServiceImpl service = service();
+        Company company = company(10L);
+        Filial moscow = filial(1228L, company, city(319L, "Москва"));
+        Filial tomsk = filial(1230L, company, city(291L, "Томск"));
+        Filial novosibirsk = filial(1229L, company, city(317L, "Новосибирск"));
+        Bot moscow1 = bot(845548L, "Москва 1", 3), moscow2 = bot(845552L, "Москва 2", 3), moscow3 = bot(845557L, "Москва 3", 3);
+        Bot tomskBot = bot(700L, "Томск", 3), novosibirskBot = bot(701L, "Новосибирск", 3);
+        Review inMoscow = review(207285L, moscow, true);
+        Review inTomsk = review(207286L, tomsk, true);
+        Review inNovosibirsk = review(207287L, novosibirsk, true);
+        Review publishedInTomsk = review(207288L, tomsk, true);
+        publishedInTomsk.setPublish(true);
+
+        when(botService.getFindAllByFilialCityId(319L)).thenReturn(List.of(moscow1, moscow2, moscow3));
+        when(botService.getFindAllByFilialCityId(291L)).thenReturn(List.of(tomskBot));
+        when(botService.getFindAllByFilialCityId(317L)).thenReturn(List.of(novosibirskBot));
+        when(botCooldownService.isAvailableForAssignment(any())).thenReturn(true);
+
+        assertTrue(service.assignBotsToExistingReviews(
+                List.of(inMoscow, inTomsk, inNovosibirsk, publishedInTomsk), moscow, true));
+
+        assertSame(moscow1, inMoscow.getBot());
+        assertSame(tomskBot, inTomsk.getBot());
+        assertSame(novosibirskBot, inNovosibirsk.getBot());
+        assertNull(publishedInTomsk.getBot(), "a published review keeps its authorship");
+        verify(reviewRepository).saveAll(List.of(inMoscow, inTomsk, inNovosibirsk));
+        verify(assignmentGuardService).lockIfEligible(eq(tomskBot), any());
+        verify(assignmentGuardService).lockIfEligible(eq(novosibirskBot), any());
+    }
+
+    @Test
+    void assignBotsToExistingReviewsFallsBackToOrderFilialForUnusableReviewFilials() {
+        BotAssignmentServiceImpl service = service();
+        Company company = company(10L);
+        Filial moscow = filial(1228L, company, city(319L, "Москва"));
+        Filial otherCompanyTomsk = filial(1300L, company(11L), city(291L, "Томск"));
+        Filial withoutCity = filial(1301L, company, null);
+        Bot moscow1 = bot(845548L, "Москва 1", 3), moscow2 = bot(845552L, "Москва 2", 3), moscow3 = bot(845557L, "Москва 3", 3);
+        Review foreign = review(1L, otherCompanyTomsk, true);
+        Review noCity = review(2L, withoutCity, true);
+        Review noFilial = review(3L, null, true);
+
+        when(botService.getFindAllByFilialCityId(319L)).thenReturn(List.of(moscow1, moscow2, moscow3));
+        when(botCooldownService.isAvailableForAssignment(any())).thenReturn(true);
+
+        assertTrue(service.assignBotsToExistingReviews(List.of(foreign, noCity, noFilial), moscow, false));
+
+        assertEquals(List.of(moscow1, moscow2, moscow3), List.of(foreign.getBot(), noCity.getBot(), noFilial.getBot()));
+        verify(botService, never()).getFindAllByFilialCityId(291L);
+        verify(botService, times(1)).getFindAllByFilialCityId(319L);
+    }
+
+    @Test
+    void assignBotsToExistingReviewsSelectsAccountsByTheStageOfEachReview() {
+        // The first review used to decide the stage for all: a publication review after a walking one received a
+        // template account that still needs walking although a walked account was free.
+        BotAssignmentServiceImpl service = service();
+        Filial filial = filial(20L, company(10L), city(5L, "Иркутск"));
+        Bot template1 = bot(901L, "Впиши Имя Фамилию", 0), template2 = bot(902L, "Впиши Имя Фамилию", 0);
+        Bot walked = bot(903L, "Анна Иванова", 4);
+        Review walking = review(1L, filial, false);
+        Review publication = review(2L, filial, true);
+
+        when(botService.getFindAllByFilialCityId(5L)).thenReturn(List.of(template1, template2, walked));
+        when(botCooldownService.isAvailableForAssignment(any())).thenReturn(true);
+        when(accountWalkScheduleService.isWalkedAccount(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0) == walked);
+
+        assertTrue(service.assignBotsToExistingReviews(List.of(walking, publication), filial, false));
+
+        assertSame(template1, walking.getBot());
+        assertSame(walked, publication.getBot());
+    }
+
+    private Review review(Long id, Filial filial, boolean vigul) {
+        Review review = new Review();
+        review.setId(id);
+        review.setFilial(filial);
+        review.setVigul(vigul);
+        return review;
     }
 
     private BotAssignmentServiceImpl service() {

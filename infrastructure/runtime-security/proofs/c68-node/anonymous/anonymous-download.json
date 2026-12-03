@@ -1,0 +1,72 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "node",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208258691",
+  "attempt": "1",
+  "manifestSet": "c68-node",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c68-node.json",
+  "runner": "GitHub Actions 1000043255",
+  "startedAt": "2026-12-03T21:37:48.124Z",
+  "sourcePublicationSha256": "f8d1beed40254e5cbdae5ed2eac24434f2e12097016b37bf6f4088ff5dd1fb0e",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:4cc7d97bf985f186d7939d24c72a7e85c5b9036e2288ad30f757a52b10615547",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:4cc7d97bf985f186d7939d24c72a7e85c5b9036e2288ad30f757a52b10615547",
+        "size": 2385
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:fbe854b317aedc4fa6c32f25a0abc34dfa8fb9ffd398f8ed795f0bcea54820c6",
+        "size": 11531
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:416b53ee4bab3b4ae57e68ad3abb54ae6c964c7838f74d66ef63b8077746d536",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:7b42eac62fe6c052526d5bc5cbd05695374bdf14f9fcb60ef92bdbe91d850966",
+        "size": 446750
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:7707743e467d1295421e6e7035ee12ecf7b7b16e2d2d353a4c0560cdae7b04a9",
+        "size": 22412
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:fbe854b317aedc4fa6c32f25a0abc34dfa8fb9ffd398f8ed795f0bcea54820c6",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "af438e7198c1df460c07a927bde326f3ab3f3088",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "node",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.node-refresh": "C40: official Node24.22.1/npm11.19.1; compatible official npm package updates; no finding suppression"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-03T21:37:54.339Z"
+}

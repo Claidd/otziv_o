@@ -1,0 +1,19 @@
+{
+  "component": "minio",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:e01f0ba17f6d2569aa45037a1d5b8633e2abd31363456454719f8ecd17458415",
+  "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
+  "run": "47208206831",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c68-minio.json",
+    "sha256": "1fdc7fdce447ad9e10c44b3938f6f2a81f63bfbd1e2701ca3d1e78b7dfe5f63e"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c68-minio/publication/publication.json",
+    "sha256": "cab8500e1b24944b1cceced4c5455c4e09fdf1d89a2635f60aad945d8781fe27"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c68-minio/anonymous/anonymous-download.json",
+    "sha256": "2ffb49617c284e714e18e466eb84d40c599e3b2ac7c8eb4bc5a77f15d37fd88b"
+  }
+}

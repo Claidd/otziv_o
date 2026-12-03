@@ -505,6 +505,85 @@ class PaymentLinkServiceTest {
     }
 
     @Test
+    void employeeRequisitesModeGoesToTheOwnerWhenNoEmployeeCanAcceptInsteadOfRefusing() {
+        PaymentLinkService service = service(properties());
+        Order order = order(24_811L, "Коррекция поведения", BigDecimal.valueOf(1_000));
+        order.setInvoicePaymentMode(InvoicePaymentMode.EMPLOYEE_REQUISITES);
+        ContractorPaymentAllocation owner = new ContractorPaymentAllocation();
+        owner.setId(990L);
+        owner.setRecipientType(ContractorRecipientType.OWNER);
+        when(orderRepository.findByIdForCounterUpdate(24_811L)).thenReturn(Optional.of(order));
+        when(paymentLinkRepository.findByOrderIdForUpdate(24_811L)).thenReturn(List.of());
+        when(paymentLinkRepository.findFirstByOrder_IdAndStatusInAndExpiresAtAfterOrderByCreatedAtDesc(
+                eq(24_811L), anyCollection(), any(LocalDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(paymentLinkRepository.save(any(PaymentLink.class))).thenAnswer(invocation -> {
+            PaymentLink saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                saved.setId(7_261L);
+            }
+            return saved;
+        });
+        when(contractorPaymentLiveRoutingService.enabledForNewRoutes()).thenReturn(true);
+        // The ordinary choice: an employee with a free reserve, otherwise the owner.
+        when(contractorPaymentLiveRoutingService.reserveForPaymentLink(any(PaymentLink.class))).thenReturn(owner);
+
+        ManagerPaymentLinkResponse response = service.createForOrder(24_811L);
+
+        assertEquals(PaymentMethod.BANK_FORM.name(), response.paymentMethod());
+        ArgumentCaptor<PaymentLink> saved = ArgumentCaptor.forClass(PaymentLink.class);
+        verify(paymentLinkRepository, times(2)).save(saved.capture());
+        PaymentLink link = saved.getAllValues().getLast();
+        assertEquals(990L, link.getContractorAllocationId());
+        assertNull(link.getManualSource());
+        // The order returns to the ordinary choice, so the next preparation keeps this owner's invoice.
+        assertEquals(InvoicePaymentMode.AUTO_ROUTING, order.getInvoicePaymentMode());
+        verify(orderRepository).save(order);
+        verify(contractorPaymentLiveRoutingService, never()).reserveContractorForPaymentLink(any());
+        verify(contractorPaymentLiveRoutingService, never()).reserveOwnerForPaymentLink(any());
+    }
+
+    @Test
+    void employeeRequisitesModeStillGivesTheInvoiceToAnEmployeeWhoCanAccept() {
+        PaymentLinkService service = service(properties());
+        Order order = order(24_812L, "Коррекция поведения", BigDecimal.valueOf(1_000));
+        order.setInvoicePaymentMode(InvoicePaymentMode.EMPLOYEE_REQUISITES);
+        ContractorPaymentAllocation specialist = new ContractorPaymentAllocation();
+        specialist.setId(991L);
+        specialist.setRecipientType(ContractorRecipientType.SPECIALIST);
+        specialist.setRecipientNameSnapshot("Специалист");
+        specialist.setPaymentPhoneSnapshot("+79990007766");
+        specialist.setBankNameSnapshot("Банк");
+        when(orderRepository.findByIdForCounterUpdate(24_812L)).thenReturn(Optional.of(order));
+        when(paymentLinkRepository.findByOrderIdForUpdate(24_812L)).thenReturn(List.of());
+        when(paymentLinkRepository.findFirstByOrder_IdAndStatusInAndExpiresAtAfterOrderByCreatedAtDesc(
+                eq(24_812L), anyCollection(), any(LocalDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(paymentLinkRepository.save(any(PaymentLink.class))).thenAnswer(invocation -> {
+            PaymentLink saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                saved.setId(7_262L);
+            }
+            return saved;
+        });
+        when(contractorPaymentLiveRoutingService.enabledForNewRoutes()).thenReturn(true);
+        when(contractorPaymentLiveRoutingService.reserveForPaymentLink(any(PaymentLink.class))).thenReturn(specialist);
+        when(contractorPaymentLiveRoutingService.activePaymentLinkRequisites(any(PaymentLink.class)))
+                .thenReturn(Optional.of(requisites(991L, "Специалист", "+79990007766", "Банк", null)));
+
+        service.createForOrder(24_812L);
+
+        ArgumentCaptor<PaymentLink> saved = ArgumentCaptor.forClass(PaymentLink.class);
+        verify(paymentLinkRepository, times(2)).save(saved.capture());
+        PaymentLink link = saved.getAllValues().getLast();
+        assertEquals(991L, link.getContractorAllocationId());
+        assertEquals(ManualPaymentSource.CONTRACTOR_PAYMENT_PROFILE, link.getManualSource());
+        assertEquals(InvoicePaymentMode.EMPLOYEE_REQUISITES, order.getInvoicePaymentMode());
+        verify(orderRepository, never()).save(order);
+        verify(contractorPaymentLiveRoutingService, never()).reserveContractorForPaymentLink(any());
+    }
+
+    @Test
     void paymentRouteTargetsMapToDurableOrderModes() {
         PaymentLinkService service = service(properties());
 

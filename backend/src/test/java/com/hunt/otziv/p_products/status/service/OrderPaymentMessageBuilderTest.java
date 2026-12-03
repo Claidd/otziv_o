@@ -148,8 +148,58 @@ class OrderPaymentMessageBuilderTest {
         verifyNoInteractions(paymentLinkServiceProvider, paymentLinkService);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Восстановление", " Восстановление ", "ВОССТАНОВЛЕНИЕ"})
+    void recoveryWithoutPayableSumNeedsNoInvoice(String productTitle) {
+        Order order = orderWith(productTitle, "Отзыв 2ГИС");
+        when(badReviewTaskService.getPayableSum(order)).thenReturn(BigDecimal.ZERO);
+
+        assertTrue(service().shouldSkipPublishedPayment(order));
+        verifyNoInteractions(paymentLinkServiceProvider, paymentLinkService);
+    }
+
+    @Test
+    void recoveryWithPayableSumStillNeedsInvoice() {
+        Order order = orderWith("Восстановление");
+        when(badReviewTaskService.getPayableSum(order)).thenReturn(BigDecimal.valueOf(500));
+
+        assertFalse(service().shouldSkipPublishedPayment(order));
+    }
+
+    @Test
+    void ordinaryProductWithoutPayableSumStillNeedsInvoice() {
+        Order order = orderWith("Отзыв 2ГИС", "Восстановление отзывов");
+
+        assertFalse(service().shouldSkipPublishedPayment(order));
+        verifyNoInteractions(badReviewTaskService);
+    }
+
+    @Test
+    void unreadableRecoverySumIsReportedInsteadOfSkippingTheInvoice() {
+        Order order = orderWith("Восстановление");
+        when(badReviewTaskService.getPayableSum(order)).thenThrow(new IllegalStateException("summary unavailable"));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service().shouldSkipPublishedPayment(order));
+    }
+
     private OrderPaymentMessageBuilder service() {
         return new OrderPaymentMessageBuilder(appSettingService, paymentLinkServiceProvider, badReviewTaskService);
+    }
+
+    private Order orderWith(String... productTitles) {
+        Order order = order();
+        order.setSum(BigDecimal.ZERO);
+        java.util.List<com.hunt.otziv.p_products.model.OrderDetails> details = new java.util.ArrayList<>();
+        for (String title : productTitles) {
+            com.hunt.otziv.p_products.model.Product product = new com.hunt.otziv.p_products.model.Product();
+            product.setTitle(title);
+            com.hunt.otziv.p_products.model.OrderDetails detail = new com.hunt.otziv.p_products.model.OrderDetails();
+            detail.setProduct(product);
+            details.add(detail);
+        }
+        order.setDetails(details);
+        return order;
     }
 
     private Order order() {

@@ -1,0 +1,84 @@
+[
+    {
+        "Id": "sha256:1483d31015114d29f9c9c1eaaaffacbf78244ba8c362a40609dd1d331d9c1ab6",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:93b97907050b0e3e2ee7bf061f97ac7b0fff3588556431c2997fb57f283cb01c"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-03T21:36:16.277410512Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "MC_CONFIG_DIR=/tmp/.mc"
+            ],
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/usr/bin/mc"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.corresponding-source": "/usr/share/otziv-build/mc/corresponding-source.tar.gz",
+                "com.otziv.publication.revision": "af438e7198c1df460c07a927bde326f3ab3f3088",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "mc",
+                "com.otziv.security.c50": "C50: official musl security package; golang.org/x/net v0.62.0; required x/* dependency closure",
+                "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+                "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+                "com.otziv.upstream.archived": "true",
+                "org.opencontainers.image.licenses": "AGPL-3.0-or-later",
+                "org.opencontainers.image.revision": "77f82e18b5401a65958f1619df6ebb994634bd88",
+                "org.opencontainers.image.source": "https://github.com/Claidd/otziv_o",
+                "org.opencontainers.image.version": "RELEASE.2025-11-06T16-25-29Z.otziv-c36.1"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 90027327,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/d02b102d47602defeebb737b71380039c515258dee318bbef7fb643db779bcbb/diff:/var/lib/docker/overlay2/d4af0bc109f9edcfe9ce42e40721c29eb972e1ad998263a97a95e6d77df6d118/diff:/var/lib/docker/overlay2/46d04f8337c69ef8f6e409f9ecaa524b9004aeb213e9959f9bc2cc10ca85f2a7/diff:/var/lib/docker/overlay2/e6f812b9ee0abba3dfceda8bf6fb6e192ae41bb9739275a6087de5e32e3d5f9e/diff:/var/lib/docker/overlay2/7aca5ce7fc7627ba694880aee80c15e54066e44fec06dac773d26f8b6be16912/diff:/var/lib/docker/overlay2/2b0fa39ca03b56438f9aaf0d249ffd41fc3b2cac652f36f2898eed97bdf27e6c/diff:/var/lib/docker/overlay2/b82ad347e76e1575242b9be598dc826590378345de70f94344de382a27ed818f/diff:/var/lib/docker/overlay2/78759969e3008673cc5066fdcfb20c1ecc45e9f350c078890e80a47aace7b1ea/diff:/var/lib/docker/overlay2/1a34b5ca0943f5c9f4f7b7f2a5b4d586e778e0a19cbab080f6d64e961319a087/diff:/var/lib/docker/overlay2/1066d1a33aa6f45bea2b1902cfdf845b481e24279e7ca8a9466d2fc51819a209/diff:/var/lib/docker/overlay2/5e0eb61825a6047c416b02da699d8134bb24c7650e1ce346bae25fa306ce4e51/diff:/var/lib/docker/overlay2/77dda090bd59b3792dcd7d71e37fd788c9176cac98f9a983f37315b1145fe697/diff",
+                "MergedDir": "/var/lib/docker/overlay2/9aa341b8fb8cf520448b22d5e8c7e894f4bf31fbe87d0c8e2053f8e6b8a7d4a6/merged",
+                "UpperDir": "/var/lib/docker/overlay2/9aa341b8fb8cf520448b22d5e8c7e894f4bf31fbe87d0c8e2053f8e6b8a7d4a6/diff",
+                "WorkDir": "/var/lib/docker/overlay2/9aa341b8fb8cf520448b22d5e8c7e894f4bf31fbe87d0c8e2053f8e6b8a7d4a6/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:34884abbe92863fce933ed7c39c0e045631af0ed86d5cc0dfbdf9fdca426ce3c",
+                "sha256:967c0c5f55043a3d734c8d2a722d015b63da1f318e2a5f9ed18eb41a8fb2f025",
+                "sha256:d316faba97ac1a4e2ff2b1e3346f4adb31c9d783c7f70ded9a92f20e23257ca2",
+                "sha256:f7ffb0c2ae35a9224e4477d9387a93d57f0b7875dc7d48b95128e87b8b64f7b8",
+                "sha256:227d23a2012926f421ef3b70d681a34d77452f5b2220fa14ad2e2385fd954a38",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:1f10662f5fd4b18a5589d2b0abc49a93dfa0d45c4264ed512b6871321e87cc37",
+                "sha256:fc2bcac472b63971b8037c47a47661f8aad2e29b405fb2a00d83ef9a312327e2",
+                "sha256:cc7bb09f84779c9e20f4be26808e7a6d455ef4486ffc82cfd3c5ae63e5e6f143",
+                "sha256:3a53e2693accabdb218d8752cce0fe083ba055508a21ca56df85ab43d6e8194f",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:1f39ba352d77d12ff13900c208d677621c1eaee80b4c712a54e22715e1661ccb",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

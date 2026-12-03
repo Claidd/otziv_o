@@ -1,0 +1,83 @@
+{
+  "schema": "otziv-owner-risk-acceptances-v1",
+  "decidedOn": "2026-12-03",
+  "decidedBy": "project owner",
+  "expiresOn": "2027-01-31",
+  "acceptances": [
+    {
+      "id": "otel-collector-receivers-tempo-alloy",
+      "advisories": ["GHSA-vf52-ppm4-c35w"],
+      "severity": "HIGH",
+      "precondition": "otel-receivers-private",
+      "justification": "vulnerable_code_not_reachable_by_attacker",
+      "reasoning": [
+        "The advisory affects OpenTelemetry Collector configgrpc and confighttp before 1.71.0: a receiver that accepts requests from an attacker can be driven into excessive resource use.",
+        "Tempo and Alloy receive traces only from the application containers on the internal Docker network. docker-compose.yaml and compose.prod-local.yaml publish no Tempo or Alloy port, compose.yaml publishes them on 127.0.0.1 only, and no nginx location forwards to either service.",
+        "No Tempo or Alloy release carried a fixed collector on 2026-12-03; rebuilding either with a newer collector requires source changes outside the reviewed-image policy.",
+        "The acceptance covers only these modules at these versions in these exact images; every scan rechecks the Compose and nginx facts and it ends on expiresOn, after which the gate fails again."
+      ],
+      "images": [
+        {
+          "component": "tempo",
+          "imageConfigIds": ["sha256:33637670d6dc689680308e7682cae3b28531f93b22cfc842944aeab78a8d3be4"],
+          "productVersion": "2.10.8-otziv.5",
+          "resultType": "gobinary",
+          "target": "tempo",
+          "purlType": "golang",
+          "packages": [
+            { "name": "go.opentelemetry.io/collector/config/configgrpc", "version": "v0.150.0", "fixedVersions": ["1.71.0"] },
+            { "name": "go.opentelemetry.io/collector/config/confighttp", "version": "v0.150.0", "fixedVersions": ["1.71.0"] }
+          ]
+        },
+        {
+          "component": "alloy",
+          "imageConfigIds": ["sha256:823f80b8e990790167d30506765bfed6f65a0e610bf419d34017a4a284e32a68"],
+          "productVersion": "1.19.2-otziv.4",
+          "resultType": "gobinary",
+          "target": "usr/bin/alloy",
+          "purlType": "golang",
+          "packages": [
+            { "name": "go.opentelemetry.io/collector/config/configgrpc", "version": "v1.64.0", "fixedVersions": ["1.71.0"] },
+            { "name": "go.opentelemetry.io/collector/config/confighttp", "version": "v0.158.0", "fixedVersions": ["1.71.0"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "npm-bundled-tar-node-development",
+      "advisories": [
+        "CVE-2026-140230", "CVE-2026-140231", "CVE-2026-140234", "CVE-2026-140235", "CVE-2026-140236",
+        "CVE-2026-140238", "CVE-2026-140239", "CVE-2026-140240", "CVE-2026-140241", "CVE-2026-140242",
+        "CVE-2026-140244", "CVE-2026-140245", "CVE-2026-140246", "CVE-2026-140247", "CVE-2026-140248",
+        "CVE-2026-140249", "CVE-2026-140250", "CVE-2026-140251", "CVE-2026-140252"
+      ],
+      "severity": "HIGH",
+      "precondition": "node-development-only",
+      "justification": "vulnerable_code_not_in_production",
+      "reasoning": [
+        "The advisories affect tar before 8.0.x when it extracts an archive prepared by an attacker. The finding is the tar 7.5.22 copy bundled inside npm 11.19.1 of the Node development image.",
+        "Every npm release of 2026-12-03, 12.2.3 included, still bundles tar 7, and tar 8 removed the streaming extract that npm's pacote uses, so replacing the bundled copy breaks npm ci.",
+        "The image runs only the local frontend development server of compose.yaml, published on 127.0.0.1; docker-compose.yaml and compose.prod-local.yaml never reference it, and npm there installs only the lockfile-pinned, integrity-checked packages of the project.",
+        "The acceptance covers only this tar copy in this npm of this image or its C68 package-only overlay; it ends on expiresOn, after which the gate fails again."
+      ],
+      "images": [
+        {
+          "component": "node",
+          "imageConfigIds": ["sha256:cd07d88d4d4848e708f5e91fbbeeeefb00880d70861da78e4633095013b92527"],
+          "overlayLabel": {
+            "name": "com.otziv.security.c68",
+            "value": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged"
+          },
+          "resultType": "node-pkg",
+          "target": "Node.js",
+          "pkgPath": "usr/local/lib/node_modules/npm/node_modules/tar/package.json",
+          "purlType": "npm",
+          "bundledBy": { "name": "npm", "version": "11.19.1", "filePath": "usr/local/lib/node_modules/npm/package.json" },
+          "packages": [
+            { "name": "tar", "version": "7.5.22", "fixedVersions": ["8.0.0", "8.0.2", "7.5.24"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

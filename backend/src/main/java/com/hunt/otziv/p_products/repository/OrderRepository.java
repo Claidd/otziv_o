@@ -184,6 +184,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                                                              @Param("cutoff") LocalDateTime cutoff,
                                                              Pageable pageable);
 
+    /** Pre-filter of the given orders by a product of their lines; the caller still checks each order in full. */
+    @Query("""
+        SELECT DISTINCT o.id
+        FROM Order o
+        JOIN o.details d
+        JOIN d.product p
+        WHERE o.id IN :orderIds
+          AND TRIM(p.title) = :productTitle
+    """)
+    List<Long> findOrderIdsWithProductTitle(@Param("orderIds") Collection<Long> orderIds,
+                                            @Param("productTitle") String productTitle);
+
     @Query("""
         SELECT o.id AS id,
                c.id AS companyId,

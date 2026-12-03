@@ -19,6 +19,7 @@ import {validateAptC48Activation,couplePostgresC36WithKeycloakC48} from './apt-c
 import {overlayForSet, overlayForManifest, overlayCompressedProofs} from './os-package-overlay-registry.mjs';
 import {validateOverlayActivation, coupleOverlayKeycloak} from './os-package-overlay.mjs';
 import {validateC65ActivationScan} from './c65-refresh.mjs';
+import {validateC68ActivationScan} from './c68-refresh.mjs';
 import {validateC64Acceptance,validateC64Transition} from './postgres-c64-activation.mjs';
 import {coupleC64WithC66, validateC66Acceptance, manifest as passkeyManifest} from './passkeys-c66-activation.mjs';
 import {selectPostgresC64Fixture} from './ci-postgres-c64-fixture.mjs';
@@ -27,7 +28,7 @@ import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
 import {validateC50ActivationScan} from './c50-refresh.mjs';
 import { assertPublicationSet, reviewedImageSetForComponent, supplementalReviewedSources, validateReviewedImageSet } from './reviewed-image-sets.mjs';
-import { validateDatabaseTransitionReadiness } from './mysql-c63-readiness.mjs';
+import { validateDatabaseTransitionReadiness } from './mysql-c67-readiness.mjs';
 import { validatePostgresActivationScan, validatePostgresTransitionReadiness } from './postgres-c16-activation.mjs';
 import { validatePublishedKeycloakMigrationAcceptance,
   assertPostgresKeycloakCoupling } from './postgres-transition-readiness.mjs';
@@ -214,13 +215,14 @@ export function assertGrafanaC30KinOpenApi(raw) {
 }
 
 export async function validateGrafanaC43ActivationScan(publication, publicationPath, read, generation = 'c43') {
-  assert.ok(['c43', 'c50', 'c55'].includes(generation), 'activation_grafana_review_generation');
+  assert.ok(['c43', 'c50', 'c55', 'c68'].includes(generation), 'activation_grafana_review_generation');
   assert.equal(publication.component, 'grafana', 'activation_grafana_c43_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes] = await Promise.all([
     read(directory + '/vulnerabilities.json'), read(directory + '/vulnerabilities.adjudications.json')]);
   const raw = JSON.parse(rawBytes), receipt = JSON.parse(receiptBytes);
-  const { review, reviewSha256 } = await loadReviewedProof(generation);
+  // C68 overlays only Alpine packages on the C55 Grafana binary, so the C55 review applies.
+  const { review, reviewSha256 } = await loadReviewedProof(generation === 'c68' ? 'c55' : generation);
   assert.equal(raw.Metadata?.ImageID, publication.imageId, 'activation_grafana_c43_report_image');
   assertGrafanaC30KinOpenApi(raw);
   assert.equal(receipt?.schema, 'otziv-image-adjudication-v1', 'activation_grafana_c43_schema');
@@ -241,8 +243,10 @@ export async function validateGrafanaC43ActivationScan(publication, publicationP
   assert.deepEqual(receipt.module, review.module, 'activation_grafana_c43_module');
   assert.deepEqual(receipt.decisions, matchingFindings(raw, review), 'activation_grafana_c43_decisions');
   assert.equal(receipt.decisions.length, 2, 'activation_grafana_c43_scope');
+  // Only the C68 publication can carry the owner's OpenFGA acceptance of that binary.
+  const openfga = generation === 'c68' ? receipt.openfga ?? null : null;
   const expected = { ...combinedScanSummary(summarizeReport(raw),
-    { grafana: receipt, alloy: receipt.alloy }), scannerImage: TRIVY_IMAGE };
+    { grafana: receipt, alloy: receipt.alloy, openfga }), scannerImage: TRIVY_IMAGE };
   assert.deepEqual(publication.security, expected, 'activation_grafana_c43_summary');
   assert.equal(expected.result, 'PASS', 'activation_grafana_c43_security_failed');
   assert.equal(expected.effectiveBlockingFixedHighOrCritical, 0, 'activation_grafana_c43_fixed_findings');
@@ -310,6 +314,12 @@ export async function validateActivation(image, entry, manifestBytes, read) {
   }
   if (['c65-nginx', 'c65-phpmyadmin'].includes(selected.manifestSet)) {
     await validateC65ActivationScan(publication.value, entry.publication.path, read);
+  }
+  if (selected.manifestSet === 'c68-grafana') {
+    await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c68');
+  }
+  if (selected.manifestSet.startsWith('c68-')) {
+    await validateC68ActivationScan(publication.value, entry.publication.path, read);
   }
   if (['c61-nginx', 'c61-phpmyadmin'].includes(selected.manifestSet)) {
     await validateC61ActivationScan(publication.value, entry.publication.path, read);

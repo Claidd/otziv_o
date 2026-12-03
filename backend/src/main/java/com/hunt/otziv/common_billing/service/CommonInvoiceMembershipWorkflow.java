@@ -982,7 +982,11 @@ public class CommonInvoiceMembershipWorkflow implements com.hunt.otziv.common_bi
     CommonInvoice createInvoice(CommonBillingAccount account) {
         CommonInvoice invoice = new CommonInvoice();
         invoice.setAccount(account);
-        invoice.setInvoicePaymentMode(account == null || account.getInvoicePaymentMode() == null ? InvoicePaymentMode.AUTO_ROUTING : account.getInvoicePaymentMode());
+        // «Номер карты сотрудника» chosen for an earlier invoice is not a company setting: a new invoice starts with the
+        // ordinary choice. Paper invoices and the owner's bank link stay the company's preference.
+        invoice.setInvoicePaymentMode(account == null || account.getInvoicePaymentMode() == null
+                || account.getInvoicePaymentMode() == InvoicePaymentMode.EMPLOYEE_REQUISITES
+                ? InvoicePaymentMode.AUTO_ROUTING : account.getInvoicePaymentMode());
         invoice.setToken(randomToken());
         invoice.setTitle(account.getName() + " - общий счет");
         invoice.setStatus(CommonInvoiceStatus.COLLECTING);

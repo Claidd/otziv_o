@@ -5,13 +5,16 @@ import { effectivePostgresSummary } from './ssl-refresh.mjs';
 import { effectiveGosuSummary } from './postgres-gosu-adjudication.mjs';
 import { effectivePostgresC36Summary } from './postgres-c36-adjudication.mjs';
 import { effectiveC58Summary } from './postgres-c58-adjudication.mjs';
-import { effectiveC64Summary } from './postgres-c64-adjudication.mjs';
+import { effectiveC64Summary } from './postgres-c64-quic-extension.mjs';
 import { effectiveC54Summary } from './postgres-c54-adjudication.mjs';
 import { effectivePostgresC51Summary } from './postgres-c51-adjudication.mjs';
+import { effectiveRiskAcceptanceSummary, OPENFGA_ACCEPTED_STATUS } from './grafana-openfga-acceptance.mjs';
+import { effectiveOwnerAcceptanceSummary, OWNER_ACCEPTED_STATUS } from './owner-risk-acceptances.mjs';
 
 // Accept the raw counter summary, never an earlier verdict or pre-subtracted counters.
 // Inspection failures and finding counts are separate inputs to the final verdict.
-export function combinedScanSummary(summary, { grafana = null, alloy = null, postgres = null, gosu = null } = {}) {
+export function combinedScanSummary(summary, { grafana = null, alloy = null, postgres = null, gosu = null, openfga = null,
+  owner = null } = {}) {
   assert.ok(!Object.hasOwn(summary, 'result') &&
     !Object.keys(summary).some(key => key.startsWith('effective') || key.startsWith('adjudicated')),
   'scan_verdict_requires_raw_summary');
@@ -23,7 +26,7 @@ export function combinedScanSummary(summary, { grafana = null, alloy = null, pos
   const positions = new Set();
   for (const [proof, acceptedStatus] of [[grafana, 'EXACT_BINARY_FIXED_CODE_PROVEN'],
     [alloy, 'EXACT_BINARY_AFFECTED_CODE_ABSENT'], [postgres, 'EXACT_RUNTIME_VERIFIED'],
-    [gosu, 'EXACT_BINARY_AFFECTED_CODE_ABSENT']]) {
+    [gosu, 'EXACT_BINARY_AFFECTED_CODE_ABSENT'], [openfga, OPENFGA_ACCEPTED_STATUS], [owner, OWNER_ACCEPTED_STATUS]]) {
     if (!proof) continue;
     assert.ok(['NOT_APPLICABLE', 'REJECTED', acceptedStatus].includes(proof.status), 'scan_verdict_unknown_status');
     assert.ok(Array.isArray(proof.decisions), 'scan_verdict_invalid_decisions');
@@ -37,10 +40,15 @@ export function combinedScanSummary(summary, { grafana = null, alloy = null, pos
       positions.add(position);
     }
   }
-  const rejected = [grafana, alloy, postgres, gosu].some(proof => proof?.status === 'REJECTED');
+  const rejected = [grafana, alloy, postgres, gosu, openfga, owner].some(proof => proof?.status === 'REJECTED');
   const legacy = effectiveAlloySummary(effectiveScanSummary(summary, grafana), alloy);
-  if (!postgres || postgres.status === 'NOT_APPLICABLE')
-    return rejected ? { ...legacy, result: 'FAIL' } : legacy;
+  if (!postgres || postgres.status === 'NOT_APPLICABLE') {
+    // The owner's time-limited acceptances apply last, to the findings no reviewed proof accounted for.
+    const accepted = effectiveOwnerAcceptanceSummary(effectiveRiskAcceptanceSummary(legacy, openfga), owner);
+    return rejected ? { ...accepted, result: 'FAIL' } : accepted;
+  }
+  assert.notEqual(openfga?.status, OPENFGA_ACCEPTED_STATUS, 'scan_verdict_openfga_acceptance_outside_grafana');
+  assert.notEqual(owner?.status, OWNER_ACCEPTED_STATUS, 'scan_verdict_owner_acceptance_outside_scope');
 
   // The intermediate verdict above is derived only from remaining fixed findings.
   // PostgreSQL can account for those findings after exact runtime verification.

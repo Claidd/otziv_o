@@ -137,6 +137,14 @@ on:
           - c45-keycloak
           - c48-keycloak
           - c66-keycloak
+          - c67-mysql
+          - c68-nginx
+          - c68-phpmyadmin
+          - c68-minio
+          - c68-mc
+          - c68-grafana
+          - c68-certbot
+          - c68-node
           - c48-alloy
   pull_request:
   push:
@@ -367,6 +375,7 @@ jobs:
           python3 -B infrastructure/scripts/security/test_c43_gitleaks_evidence.py -v
           python3 -B infrastructure/scripts/security/test_c44_gitleaks_evidence.py -v
           python3 -B infrastructure/scripts/security/test_c55_gitleaks_evidence.py -v
+          python3 -B infrastructure/scripts/security/test_c68_gitleaks_evidence.py -v
       - name: Exercise production release lineage guards
         shell: pwsh
         run: ./infrastructure/scripts/security/check-deploy-release-contract.ps1
@@ -387,6 +396,7 @@ jobs:
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c60-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c62-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c63-mysql
+          ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c67-mysql
       - name: Verify the historical C64 PostgreSQL deployment bundle and issuer guard
         shell: pwsh
         run: ./infrastructure/scripts/security/test-coordinated-postgres-deploy-bundle.ps1

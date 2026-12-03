@@ -100,7 +100,9 @@ public class OrderPublicationOutboxWorker {
             return;
         }
         if (claim.receiptOnly()) {
-            var outcome = delivery.recordedOutcome(claim.operationId());
+            // The gateway's ledger alone never sees a WhatsApp refusal (ACK -1) or a receipt bound later: the chat
+            // history settles the note, so an unconfirmed note cannot hold the order's later notes for good.
+            var outcome = delivery.recoverRecordedOutcomeFromChat(claim.operationId(), null);
             if (outbox.finish(claim, outcome) && OrderPublicationOutbox.confirmed(outcome)) {
                 try { notifications.notifyPublicationProgressOutcome(prepared, outcome); }
                 catch (RuntimeException alertFailure) { log.warn("Publication recovery notification failed: intentId={}", claim.id(), alertFailure); }

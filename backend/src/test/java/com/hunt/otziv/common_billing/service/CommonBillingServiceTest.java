@@ -3892,6 +3892,50 @@ class CommonBillingServiceTest {
     }
 
     @Test
+    void employeeRequisitesCommonInvoiceGoesToTheOwnerWhenNoEmployeeCanAcceptInsteadOfRefusing() {
+        CommonInvoice invoice = invoice(account());
+        invoice.setStatus(CommonInvoiceStatus.READY);
+        invoice.setInvoicePaymentMode(InvoicePaymentMode.EMPLOYEE_REQUISITES);
+        CommonInvoiceOrder item = item(invoice, order(101L));
+        ContractorPaymentAllocation owner = new ContractorPaymentAllocation();
+        owner.setId(503L);
+        owner.setRecipientType(ContractorRecipientType.OWNER);
+        PaymentRouteSelection ownerRoute = new PaymentRouteSelection(TbankRuntimeSettingsService.PAYMENT_SOURCE_TBANK_LINK,
+                1L, TbankPaymentProfile.PRIMARY_CODE, "Основной магазин", "", null, null, null, "", "", "", "", "", "");
+        when(invoiceRepository.findByTokenWithAccount("token")).thenReturn(Optional.of(invoice));
+        when(invoiceOrderRepository.findByInvoiceIdWithOrders(10L)).thenReturn(List.of(item));
+        when(badReviewTaskService.getPayableSum(item.getOrder())).thenReturn(BigDecimal.valueOf(1000));
+        when(contractorPaymentLiveRoutingService.enabledForNewRoutes()).thenReturn(true);
+        when(contractorPaymentLiveRoutingService.reserveContractorElseOwnerForCommonInvoice(
+                eq(invoice), any(), any(), eq(100_000L), org.mockito.ArgumentMatchers.isNull())).thenReturn(owner);
+        when(invoiceRouteSelector.selectCommonInvoiceOwnerAutomaticRoute(any(), eq(100_000L))).thenReturn(ownerRoute);
+
+        var response = service.publicInvoice("token");
+
+        assertEquals(503L, invoice.getContractorAllocationId());
+        assertEquals(TbankRuntimeSettingsService.PAYMENT_SOURCE_TBANK_LINK, response.paymentRouteType());
+        // The invoice returns to the ordinary choice, so the explicit mode does not replace this owner's route.
+        assertEquals(InvoicePaymentMode.AUTO_ROUTING, invoice.getInvoicePaymentMode());
+        verify(contractorPaymentLiveRoutingService, never()).reserveContractorForCommonInvoice(any(), any(), any(), anyLong());
+        verify(invoiceRouteSelector).selectCommonInvoiceOwnerAutomaticRoute(any(), eq(100_000L));
+    }
+
+    @Test
+    void newCommonInvoiceDoesNotInheritAnEarlierEmployeeCardNumberChoice() {
+        CommonBillingAccount account = account();
+        account.setInvoicePaymentMode(InvoicePaymentMode.EMPLOYEE_REQUISITES);
+        when(invoiceRepository.save(any(CommonInvoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CommonInvoice invoice = ReflectionTestUtils.invokeMethod(service, "createInvoice", account);
+
+        assertNotNull(invoice);
+        assertEquals(InvoicePaymentMode.AUTO_ROUTING, invoice.getInvoicePaymentMode());
+        account.setInvoicePaymentMode(InvoicePaymentMode.OWNER_TBANK);
+        CommonInvoice bank = ReflectionTestUtils.invokeMethod(service, "createInvoice", account);
+        assertEquals(InvoicePaymentMode.OWNER_TBANK, bank.getInvoicePaymentMode());
+    }
+
+    @Test
     void liveCommonOwnerAcquiringFailureCreatesReminder() {
         CommonInvoice invoice = invoice(account());
         invoice.setStatus(CommonInvoiceStatus.READY);

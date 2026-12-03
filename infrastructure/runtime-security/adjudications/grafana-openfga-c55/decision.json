@@ -1,0 +1,29 @@
+{
+  "schema": "otziv-grafana-openfga-risk-acceptance-v1",
+  "cve": "CVE-2026-137181",
+  "advisory": "GHSA-637h-v79h-mvqf",
+  "severity": "HIGH",
+  "module": {
+    "name": "github.com/openfga/openfga",
+    "version": "v1.18.0",
+    "fixedVersion": "1.23.0"
+  },
+  "image": {
+    "productVersion": "12.4.10+otziv.7",
+    "imageConfigId": "sha256:69a0b2c8b1db7036dedb05a44ed5052d7bf0db1c881846e3984f76ccadbee8a8",
+    "binaryPath": "usr/share/grafana/bin/grafana",
+    "binarySha256": "bfc81fbd6130b6a742d0e2901cffc16128f12a7c55025ee85a837cc27ffbfb42"
+  },
+  "decidedOn": "2026-12-03",
+  "decidedBy": "project owner",
+  "expiresOn": "2027-01-31",
+  "state": "risk_accepted",
+  "justification": "vulnerable_code_not_in_execute_path",
+  "reasoning": [
+    "The advisory affects OpenFGA servers that enforce access with Check, BatchCheck or non-pipelined ListObjects when a request deadline or a cancelled cached Check returns an incorrect result.",
+    "Grafana embeds OpenFGA only for its experimental zanzana authorization, which is off by default; no compose file or Grafana provisioning file of this repository sets a feature toggle or a zanzana option.",
+    "The production Grafana port is bound to 127.0.0.1 and every nginx location that proxies Grafana allows only loopback and private networks and denies all others.",
+    "No Grafana release carries OpenFGA 1.23.0 yet (13.3.2, 13.2.7, 13.0.14, 12.4.16 of 2026-11-24 and the prepared 13.3.3, 13.2.8, 12.4.17 branches use 1.18.x); upgrading OpenFGA inside Grafana 12.4 requires Grafana source changes outside the reviewed-image policy.",
+    "The acceptance covers this one finding in this exact binary only; it ends on expiresOn, after which the gate fails again until Grafana with OpenFGA >= 1.23.0 is activated."
+  ]
+}

@@ -30,7 +30,7 @@
 		<tomcat.version>11.0.25</tomcat.version>
 		<httpclient5.version>5.6.4</httpclient5.version>
 		<httpcore5.version>5.4.3</httpcore5.version>
-		<mysql.version>26.7.0</mysql.version>
+		<mysql.version>26.10.0</mysql.version>
 		<!-- Both Jackson families ship the XML datatype length checks for CVE-2026-68497. -->
 		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
 		<jackson-bom.version>3.1.7</jackson-bom.version>

@@ -167,24 +167,26 @@ public class BotAssignmentServiceImpl implements BotAssignmentService {
 
             log.info("Найдено {} отзывов с null ботом", reviewsWithoutBots.size());
 
-            // 2. Определяем vigul (берем из первого отзыва)
-            boolean vigul = reviewsWithoutBots.stream()
-                    .findFirst()
-                    .map(Review::isVigul)
-                    .orElse(false);
-
-            int neededBots = reviewsWithoutBots.size();
-            log.info("Требуется назначить {} ботов, vigul = {}", neededBots, vigul);
+            // 2. Каждый отзыв получает аккаунт города своего филиала и своего этапа (выгул или публикация),
+            // как при создании заказа с филиалами по отзывам. Филиал заказа — только запасной вариант.
+            Map<Long, Filial> filialsById = new HashMap<>();
+            Map<ExistingReviewGroup, Integer> neededByGroup = new LinkedHashMap<>();
+            List<ExistingReviewGroup> reviewGroups = new ArrayList<>(reviewsWithoutBots.size());
+            for (Review review : reviewsWithoutBots) {
+                Filial reviewFilial = assignmentFilial(review, filial);
+                filialsById.putIfAbsent(reviewFilial.getId(), reviewFilial);
+                ExistingReviewGroup group = new ExistingReviewGroup(reviewFilial.getId(), review.isVigul());
+                reviewGroups.add(group);
+                neededByGroup.merge(group, 1, Integer::sum);
+            }
+            log.info("Требуется назначить {} ботов по группам (филиал, vigul): {}",
+                    reviewsWithoutBots.size(), neededByGroup);
 
             Set<Long> usedBotIdsInCompany = getUsedBotIdsInCompany(filial);
             usedBotIdsInCompany.addAll(getReservedBotIdsByUnpublishedReviews(null));
 
-            // 3. Получаем доступных ботов по правилам
-            List<Bot> availableBots = getAvailableBotsByRules(filial, vigul, neededBots, usedBotIdsInCompany);
-
-            if (availableBots.isEmpty()) {
-                log.warn("Обычных доступных ботов нет, будет выполнен поиск резервных аккаунтов");
-            }
+            // 3. Доступные боты подбираются отдельно для каждого города и этапа
+            Map<ExistingReviewGroup, List<Bot>> availableByGroup = new HashMap<>();
 
             // 4. Назначаем ботов отзывам
             Set<Long> usedBotIdsInThisOrder = new HashSet<>(usedBotIdsInCompany);
@@ -192,7 +194,18 @@ public class BotAssignmentServiceImpl implements BotAssignmentService {
             int reviewIndex = 0;
 
             for (Review review : reviewsWithoutBots) {
-                Bot assignedBot = findAndAssignUniqueBot(availableBots, usedBotIdsInThisOrder, reviewIndex, filial,
+                ExistingReviewGroup group = reviewGroups.get(reviewIndex);
+                Filial reviewFilial = filialsById.get(group.filialId());
+                List<Bot> availableBots = availableByGroup.computeIfAbsent(group, key -> {
+                    List<Bot> bots = getAvailableBotsByRules(reviewFilial, key.vigul(), neededByGroup.get(key),
+                            new HashSet<>(usedBotIdsInThisOrder));
+                    if (bots.isEmpty()) {
+                        log.warn("Обычных доступных ботов для филиала {} нет, будет выполнен поиск резервных аккаунтов",
+                                reviewFilial.getId());
+                    }
+                    return bots;
+                });
+                Bot assignedBot = findAndAssignUniqueBot(availableBots, usedBotIdsInThisOrder, reviewIndex, reviewFilial,
                         ReviewBotAssignmentMode.DEFAULT_ORDER_ASSIGNMENT,
                         ReviewBotAssignmentMode.forReviewChange(review));
 
@@ -527,6 +540,29 @@ public class BotAssignmentServiceImpl implements BotAssignmentService {
         return review != null
                 && review.getBot() != null
                 && STUB_BOT_ID.equals(review.getBot().getId());
+    }
+
+    /**
+     * Filial whose city supplies the account of an existing review: its own one, as for new orders with filials per
+     * review. The order's filial stays the fallback for a review without a filial, without a city or of another company.
+     */
+    private Filial assignmentFilial(Review review, Filial orderFilial) {
+        Filial reviewFilial = review.getFilial();
+        if (reviewFilial == null || reviewFilial.getId() == null
+                || Objects.equals(reviewFilial.getId(), orderFilial.getId())) {
+            return orderFilial;
+        }
+        if (reviewFilial.getCity() == null || reviewFilial.getCity().getId() == null
+                || !sameCompany(orderFilial, reviewFilial)) {
+            log.warn("Филиал {} отзыва {} не подходит для подбора аккаунта, используется филиал заказа {}",
+                    reviewFilial.getId(), review.getId(), orderFilial.getId());
+            return orderFilial;
+        }
+        return reviewFilial;
+    }
+
+    /** Accounts of existing reviews are selected per city (filial) and stage, never once for the whole order. */
+    private record ExistingReviewGroup(Long filialId, boolean vigul) {
     }
 
     private Filial resolveFilial(Review review) {

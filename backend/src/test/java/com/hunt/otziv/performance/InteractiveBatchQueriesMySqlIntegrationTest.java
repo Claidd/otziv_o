@@ -474,6 +474,57 @@ class InteractiveBatchQueriesMySqlIntegrationTest {
                 accounting.summaryEventTypes(ContractorAllocationMode.LIVE), FROM, TO).accruals()).isEmpty();
     }
 
+    @Autowired com.hunt.otziv.p_products.repository.OrderRepository orders;
+    @Autowired com.hunt.otziv.p_products.status.service.OrderPaymentMessageBuilder paymentMessages;
+
+    /**
+     * Invoice sweep of «Опубликовано»: only requested orders with a «Восстановление» line pass the pre-filter, and the
+     * publication rule then reads the real lines and payable sum (order 22830: recovery of 30 reviews for 0 ₽).
+     */
+    @Test void zeroSumRecoveryPrefilterAndRuleReadTheMigratedSchema() {
+        Long published = jdbc.query("SELECT order_status_id FROM order_statuses WHERE order_status_title='Опубликовано'",
+                (rs, row) -> rs.getLong(1)).stream().findFirst().orElseGet(() -> {
+                    jdbc.update("INSERT INTO order_statuses(order_status_title) VALUES('Опубликовано')");
+                    return jdbc.queryForObject("SELECT order_status_id FROM order_statuses WHERE order_status_title='Опубликовано'", Long.class);
+                });
+        java.util.function.Function<String, Long> product = title -> {
+            jdbc.update("INSERT INTO products(product_title, product_price) VALUES (?, 0)", title);
+            return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        };
+        long recovery = product.apply("Восстановление"), padded = product.apply(" Восстановление "),
+                review = product.apply("Отзыв 2ГИС"), similar = product.apply("Восстановление отзывов");
+        long base = 9_300_000L;
+        java.util.function.BiConsumer<Long, Object[]> order = (id, lines) -> {
+            jdbc.update("""
+                    INSERT INTO orders(order_id,order_created,order_changed,order_status,order_amount,order_counter,order_sum,
+                                       order_complete,order_waiting_for_client,order_status_changed_at)
+                    VALUES(?,CURRENT_DATE,CURRENT_DATE,?,30,30,?,0,0,?)""",
+                    id, published, lines[0], FROM.atTime(22, 15, 39));
+            for (int i = 1; i < lines.length; i++) {
+                jdbc.update("INSERT INTO order_details(order_detail_id,order_detail_order,order_detail_amount,order_detail_product,"
+                        + "order_detail_price) VALUES (UUID_TO_BIN(UUID()),?,30,?,0)", id, lines[i]);
+            }
+        };
+        order.accept(base + 1, new Object[]{BigDecimal.ZERO, recovery, review}); // recovery among other lines
+        order.accept(base + 2, new Object[]{BigDecimal.ZERO, review});           // no recovery line
+        order.accept(base + 3, new Object[]{BigDecimal.ZERO, padded});           // stored with spaces
+        order.accept(base + 4, new Object[]{BigDecimal.ZERO, similar});          // another product
+        order.accept(base + 5, new Object[]{BigDecimal.ZERO, recovery});         // not requested
+        order.accept(base + 6, new Object[]{BigDecimal.ZERO});                   // no lines at all
+        order.accept(base + 7, new Object[]{new BigDecimal("750.00"), recovery}); // recovery that is paid
+        em.flush(); em.clear();
+
+        List<Long> requested = List.of(base + 1, base + 2, base + 3, base + 4, base + 6, base + 7);
+        assertThat(orders.findOrderIdsWithProductTitle(requested,
+                com.hunt.otziv.p_products.status.service.OrderPaymentMessageBuilder.RECOVERY_PRODUCT_TITLE))
+                .containsExactlyInAnyOrder(base + 1, base + 3, base + 7);
+        assertThat(paymentMessages.shouldSkipPublishedPayment(orders.findById(base + 1).orElseThrow())).isTrue();
+        assertThat(paymentMessages.shouldSkipPublishedPayment(orders.findById(base + 3).orElseThrow())).isTrue();
+        assertThat(paymentMessages.shouldSkipPublishedPayment(orders.findById(base + 7).orElseThrow()))
+                .as("a recovery with a payable sum still gets its invoice").isFalse();
+        assertThat(paymentMessages.shouldSkipPublishedPayment(orders.findById(base + 2).orElseThrow())).isFalse();
+    }
+
     private ContractorPaymentProfile profile(long userId, long opening) {
         jdbc.update("INSERT INTO users(id,username,password,fio,email,phone_number,active,create_time) VALUES (?,?, 'unused','Batch test',?,?,1,CURRENT_DATE)",
                 userId, "batch-" + userId, "batch-" + userId + "@example.test", "+7000" + userId);

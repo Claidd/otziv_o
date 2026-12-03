@@ -1,0 +1,51 @@
+{
+  "schema": "otziv-reviewed-public-proof-hashes-v1",
+  "rule": "sourcegraph-access-token",
+  "scannerVersion": "8.30.1",
+  "ciFindings": 188,
+  "files": [
+    {
+      "path": "infrastructure/runtime-security/proofs/c68-grafana/anonymous/registry-attestation-0-payload-0.json",
+      "sha256": "77edf9f94335739937bf87d1f31f3e930b3fcb9c4f092cfb4bbf03ec28376d99",
+      "findings": 47,
+      "verifiedJsonContexts": [
+        "$.predicate.packages[].packageVerificationCode.packageVerificationCodeValue"
+      ],
+      "publicValueCount": 1
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c68-grafana/publication/registry-attestation-0-payload-0.json",
+      "sha256": "77edf9f94335739937bf87d1f31f3e930b3fcb9c4f092cfb4bbf03ec28376d99",
+      "findings": 47,
+      "verifiedJsonContexts": [
+        "$.predicate.packages[].packageVerificationCode.packageVerificationCodeValue"
+      ],
+      "publicValueCount": 1
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c68-grafana/publication/vulnerabilities.json",
+      "sha256": "b2554748be9cfde5e06d2b5edf31db532fb69cd63abf8b05c5f538f7dc5758ed",
+      "findings": 52,
+      "verifiedJsonContexts": [
+        "$.Metadata.ImageConfig.config.Labels.com.otziv.publication.revision",
+        "$.Metadata.ImageConfig.config.Labels.org.opencontainers.image.revision",
+        "$.Metadata.ImageConfig.history[].created_by",
+        "$.Results[].Packages[].Digest",
+        "$.Results[].Vulnerabilities[].References[]"
+      ],
+      "publicValueCount": 44
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c68-grafana/publication/vulnerabilities.sbom.cdx.json",
+      "sha256": "c7094b90c5e656ed67204c1a50c7df692182353ebb3bcfff1cbffdd4d5b59f6d",
+      "findings": 42,
+      "verifiedJsonContexts": [
+        "$.components[].hashes[].content",
+        "$.metadata.component.properties[].value",
+        "$.vulnerabilities[].advisories[].url"
+      ],
+      "publicValueCount": 44
+    }
+  ],
+  "sourceCommitPrefix": "af438e71"
+}

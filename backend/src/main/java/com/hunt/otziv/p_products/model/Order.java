@@ -85,7 +85,12 @@ public class Order {
     public boolean isAutomaticInvoicePaymentMode() {return invoicePaymentMode==InvoicePaymentMode.AUTO_ROUTING;}
     public void useAutomaticInvoicePaymentMode() { invoicePaymentMode=InvoicePaymentMode.AUTO_ROUTING; }
     public void useBankPaperInvoicePaymentMode() { invoicePaymentMode=InvoicePaymentMode.OWNER_PAPER_INVOICE; }
-    public void inheritInvoicePreferences(Order source) {invoicePaymentMode=source.getInvoicePaymentMode();paperBillingPayerChoiceId=source.getPaperBillingPayerChoiceId();}
+    /** «Номер карты сотрудника» is a manager's choice for one invoice: the next order starts with the ordinary choice. */
+    public void inheritInvoicePreferences(Order source) {
+        invoicePaymentMode = source.getInvoicePaymentMode() == InvoicePaymentMode.EMPLOYEE_REQUISITES
+                ? InvoicePaymentMode.AUTO_ROUTING : source.getInvoicePaymentMode();
+        paperBillingPayerChoiceId = source.getPaperBillingPayerChoiceId();
+    }
 
     @Column(name = "order_zametka")
     private String zametka;

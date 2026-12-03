@@ -19,6 +19,10 @@ public class OrderPublicationOutbox {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final OrderNotificationOccurrences occurrences;
+    /** A progress note older than this is not news any more: it is skipped, or closed without a receipt. */
+    static final long STALE_PROGRESS_SECONDS = 24L * 60 * 60;
+    /** An outcome WhatsApp history cannot answer for a week is closed as well; nothing is ever resent. */
+    static final long ABANDON_UNREADABLE_SECONDS = 7L * 24 * 60 * 60;
 
     public OrderPublicationOutbox(JdbcTemplate jdbc, ObjectMapper json, OrderNotificationOccurrences occurrences) {
         this.jdbc = jdbc; this.json = json; this.occurrences = occurrences;
@@ -160,7 +164,8 @@ public class OrderPublicationOutbox {
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public Optional<Claim> claim(long id, boolean sendEnabled) {
         var eligible = jdbc.query("""
-                SELECT cur.id,cur.order_id,cur.publication_occurrence,cur.operation_id,cur.delivery_envelope,cur.delivery_state
+                SELECT cur.id,cur.order_id,cur.publication_occurrence,cur.operation_id,cur.delivery_envelope,cur.delivery_state,
+                    TIMESTAMPDIFF(SECOND,cur.created_at,CURRENT_TIMESTAMP(6))
                 FROM order_publication_client_updates cur
                 WHERE cur.id=? AND cur.delivery_state IN ('READY','DISPATCHING','UNKNOWN')
                     AND cur.next_attempt_at<=CURRENT_TIMESTAMP(6)
@@ -168,9 +173,17 @@ public class OrderPublicationOutbox {
                         WHERE earlier.order_id=cur.order_id AND earlier.id<cur.id
                             AND earlier.delivery_state IN ('READY','DISPATCHING','UNKNOWN')) FOR UPDATE
                 """, (rs, row) -> new Claim(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4),
-                rs.getString(5), UUID.randomUUID().toString(), !"READY".equals(rs.getString(6))), id);
+                rs.getString(5), UUID.randomUUID().toString(), !"READY".equals(rs.getString(6)), rs.getLong(7)), id);
         if (eligible.isEmpty()) return Optional.empty();
         Claim claim = eligible.getFirst();
+        if (!claim.receiptOnly() && claim.ageSeconds() >= STALE_PROGRESS_SECONDS) {
+            // A note older than a day is not sent (owner's decision of 01.12.2026); the order's later notes go on.
+            jdbc.update("""
+                    UPDATE order_publication_client_updates SET delivery_state='SKIPPED',claim_token=NULL,
+                        last_error_code='stale_progress' WHERE id=? AND delivery_state='READY'
+                    """, id);
+            return Optional.empty();
+        }
         if (!claim.receiptOnly() && !sendEnabled) {
             jdbc.update("""
                     UPDATE order_publication_client_updates SET next_attempt_at=TIMESTAMPADD(SECOND,30,CURRENT_TIMESTAMP(6)),
@@ -227,14 +240,31 @@ public class OrderPublicationOutbox {
         // Lock occurrence before updating outbox, matching the producer's lock order.
         // If the guarded update loses, roll back this confirmation as well.
         if (sent) occurrences.confirmInCurrentTransaction(claim.orderId(), "progress:" + claim.occurrence(), claim.operationId());
-        String state = sent ? "SENT" : !claim.receiptOnly() && ClientMessageDelivery.isKnownUnsent(result) ? "READY" : "UNKNOWN";
+        String state = sent ? "SENT"
+                // A refusal found in the chat history settles the note: it was never delivered and is not resent.
+                : claim.receiptOnly() && ClientMessageDelivery.isDeliveryRejected(result) ? "REJECTED"
+                : claim.receiptOnly() && closesWithoutReceipt(result, claim.ageSeconds()) ? "ABANDONED"
+                : !claim.receiptOnly() && ClientMessageDelivery.isKnownUnsent(result) ? "READY" : "UNKNOWN";
+        // An unconfirmed note is checked less often as it ages (the check reads the chat history).
+        long retrySeconds = claim.receiptOnly() && "UNKNOWN".equals(state) ? receiptRetryDelaySeconds(claim.ageSeconds()) : 60;
         int changed = jdbc.update("""
                 UPDATE order_publication_client_updates SET delivery_state=?,claim_token=NULL,
-                    next_attempt_at=TIMESTAMPADD(SECOND,60,CURRENT_TIMESTAMP(6)),last_error_code=?,provider_channel=?,provider_message_id=?
+                    next_attempt_at=TIMESTAMPADD(SECOND,?,CURRENT_TIMESTAMP(6)),last_error_code=?,provider_channel=?,provider_message_id=?
                 WHERE id=? AND claim_token=? AND delivery_state IN ('DISPATCHING','UNKNOWN')
-                """, state, errorCode(result), sent ? result.channel() : null, sent ? result.messageId() : null, claim.id(), claim.token());
+                """, state, retrySeconds, errorCode(result), sent ? result.channel() : null, sent ? result.messageId() : null, claim.id(), claim.token());
         if (changed == 0 && sent) throw new IllegalStateException("Obsolete publication delivery claim");
         return changed == 1;
+    }
+
+    /** Older than a day and the history says it was not received (or cannot be read for a week): close without a resend. */
+    static boolean closesWithoutReceipt(ClientMessageSendResult result, long ageSeconds) {
+        if (ageSeconds >= ABANDON_UNREADABLE_SECONDS) return true;
+        String code = result == null ? null : result.errorCode();
+        return ageSeconds >= STALE_PROGRESS_SECONDS && !"whatsapp_history_unavailable".equals(code);
+    }
+
+    static long receiptRetryDelaySeconds(long ageSeconds) {
+        return Math.min(3600, Math.max(60, ageSeconds / 2));
     }
 
     public static boolean confirmed(ClientMessageSendResult result) {
@@ -246,5 +276,6 @@ public class OrderPublicationOutbox {
         return code.substring(0, Math.min(code.length(), 96));
     }
     private static int bounded(int limit) { return Math.max(1, Math.min(limit, 100)); }
-    public record Claim(long id, long orderId, String occurrence, String operationId, String envelope, String token, boolean receiptOnly) {}
+    public record Claim(long id, long orderId, String occurrence, String operationId, String envelope, String token, boolean receiptOnly,
+            long ageSeconds) {}
 }

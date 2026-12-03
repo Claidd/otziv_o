@@ -1260,12 +1260,23 @@ public class CommonInvoiceInitializationService {
             route = legacyTbankRoute(invoice, remainingKopecks);
         } else if (taskRoute.isPresent()) {
             route = taskRoute.get();
-        } else if (bankOnly || numberOnly) {
-            liveAllocation = requireLiveCommonInvoiceAllocation(invoice, bankOnly
-                    ? contractorPaymentLiveRoutingService.reserveOwnerForCommonInvoice(invoice, routeOrders, routeManager, remainingKopecks)
-                    : contractorPaymentLiveRoutingService.reserveContractorForCommonInvoice(invoice, routeOrders, routeManager, remainingKopecks));
-            route = bankOnly ? invoiceRouteSelector.selectCommonInvoiceOwnerAcquiringRoute(routeManager, remainingKopecks)
-                    : contractorCommonPaymentRoute(invoice, liveAllocation);
+        } else if (bankOnly) {
+            liveAllocation = requireLiveCommonInvoiceAllocation(invoice,
+                    contractorPaymentLiveRoutingService.reserveOwnerForCommonInvoice(invoice, routeOrders, routeManager, remainingKopecks));
+            route = invoiceRouteSelector.selectCommonInvoiceOwnerAcquiringRoute(routeManager, remainingKopecks);
+        } else if (numberOnly) {
+            // An employee with a free reserve first; when nobody can accept the sum the invoice goes to the owner like an
+            // ordinary invoice instead of being refused (owner's decision of 01.12.2026). The invoice returns to the
+            // ordinary choice, so the explicit mode does not replace the owner's route on the next preparation.
+            liveAllocation = requireLiveCommonInvoiceAllocation(invoice, contractorPaymentLiveRoutingService
+                    .reserveContractorElseOwnerForCommonInvoice(invoice, routeOrders, routeManager, remainingKopecks, null));
+            if (isContractorRecipient(liveAllocation)) {
+                route = contractorCommonPaymentRoute(invoice, liveAllocation);
+            } else {
+                invoice.setInvoicePaymentMode(InvoicePaymentMode.AUTO_ROUTING);
+                route = invoiceRouteSelector.selectCommonInvoiceOwnerAutomaticRoute(routeManager, remainingKopecks);
+                log.info("Employee requisites unavailable, common invoice goes to the owner: invoiceId={}", invoice.getId());
+            }
         } else if (contractorPaymentLiveRoutingService.enabledForNewRoutes()) {
             try {
                 liveAllocation = requireLiveCommonInvoiceAllocation(invoice, verifiedUnstartedRecovery

@@ -59,6 +59,21 @@ public class ClientChatMessageSender implements com.hunt.otziv.client_messages.a
         this.groupDeliveryBlocks = blocks;
     }
 
+    /** Local stand sender only: the hold a new WhatsApp operation meets before any provider call, or null. */
+    ClientMessageSendResult heldForNewOperation(String clientId, String groupId) {
+        return groupDeliveryHeld(clientId, groupId)
+                ? missingActiveChannel(com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.UNAVAILABLE_CODE,
+                        com.hunt.otziv.whatsapp.api.WhatsAppGroupDeliveryBlocks.UNAVAILABLE_MESSAGE)
+                : null;
+    }
+
+    /** Local stand sender only: a settled refusal holds the group, as {@link #recoverRecordedOutcomeFromChat} does. */
+    void recordGroupRefusal(String clientId, String groupId, String operationId) {
+        if (groupDeliveryBlocks != null && hasText(clientId) && hasText(groupId)) {
+            groupDeliveryBlocks.recordRejected(clientId, groupId, operationId);
+        }
+    }
+
     /** A refused group delivery holds new operations only; a store failure keeps the previous behaviour. */
     private boolean groupDeliveryHeld(String clientId, String groupId) {
         if (groupDeliveryBlocks == null || !hasText(clientId) || !hasText(groupId)) return false;

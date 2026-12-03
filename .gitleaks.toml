@@ -2828,3 +2828,132 @@ regexes = [
   '''^f57cea130839c0af8dc0525274267ae4cfd66bbf$''',
   '''^fd6b4d94ff013dc7ed680d4e864610da5b9751f1$''',
 ]
+
+# C68 immutable public SBOM/advisory hashes; exact rule, path and full value only.
+# Verified against original publication bytes and negative scanner controls.
+
+[[allowlists]]
+description = "C68 reviewed public c68-grafana/anonymous/registry-attestation-0-payload-0.json"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)infrastructure/runtime\-security/proofs/c68\-grafana/anonymous/registry\-attestation\-0\-payload\-0\.json$''']
+regexes = [
+  '''^da39a3ee5e6b4b0d3255bfef95601890afd80709$''',
+]
+
+[[allowlists]]
+description = "C68 reviewed public c68-grafana/publication/registry-attestation-0-payload-0.json"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)infrastructure/runtime\-security/proofs/c68\-grafana/publication/registry\-attestation\-0\-payload\-0\.json$''']
+regexes = [
+  '''^da39a3ee5e6b4b0d3255bfef95601890afd80709$''',
+]
+
+[[allowlists]]
+description = "C68 reviewed public c68-grafana/publication/vulnerabilities.json"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)infrastructure/runtime\-security/proofs/c68\-grafana/publication/vulnerabilities\.json$''']
+regexes = [
+  '''^013f903d0ba219673aebbdd04f74bb5ed82b01f0$''',
+  '''^017b08c7f1018b619991aaf6b2299d4beb9da1d3$''',
+  '''^043333589798a1f52e09ae63f026c6c8fa676d34$''',
+  '''^14cceb8bfa740fe92dea951e90ed4b05216aaefc$''',
+  '''^16e763e3dbf295a5a7046c1e1610f4657744b016$''',
+  '''^171806c93b86bca29e0212ceb8b6ee9c48eb9ac3$''',
+  '''^20514c8dbf0dc37e70f42e6ecfb376b699e5f7bd$''',
+  '''^29af674e98e874364db70732c766e279cc2aecbc$''',
+  '''^2ce9606f1c31438297b40df5875dbceb66afb675$''',
+  '''^3a1412d2b3bc4e4231fbeac2ed42117ae541bb38$''',
+  '''^4f525c8cc204f84b8b4ca40db3be389958f056c6$''',
+  '''^51372daafb234646960eca4d7a13f706324f24d6$''',
+  '''^523a8f58104589f74f743d501c81bf6517155378$''',
+  '''^5331b8c641f7a9091ce2f43dad2a99851c4f4b12$''',
+  '''^562df2f0a917a52d97b05ad7bed33414ada2cd4b$''',
+  '''^5800d14ce89e16148f4ccc2df74235ce7aedf800$''',
+  '''^61f7544ecd8dd63eac23fe3e645702fda92ef02a$''',
+  '''^640a28ff6245f701d464fba53a05b1bc657c37a7$''',
+  '''^650eb1985a0776789c8564122990f588a742356f$''',
+  '''^770e8304d958dced98d76997df9e8fa1db5ca32f$''',
+  '''^7adaabffb7d1facb5cd3de9a522b43bc63373bd4$''',
+  '''^81407c71e96e8351b4600164c1b4d30c8baf41d6$''',
+  '''^8f2a04abeb54b331e2970a0a0dffb7bd6bdde567$''',
+  '''^9379b89d9475ec26adbf463deff410d01a5a7d80$''',
+  '''^945b16e378bc00e44d89d4de8124bba7647fdf4d$''',
+  '''^9569ce3a97c4109e8e53ddde9f3e1bd272613540$''',
+  '''^9b420733fc2ef7607e3287405ebaad144c90775e$''',
+  '''^9d551d828e9c8ee52c5801c1d6046828ebf15752$''',
+  '''^9f318e6e324d6827274829194cf6ac6afbaded12$''',
+  '''^a551ddd5d6cb3913e1a1f47b02f21ae068b5e90a$''',
+  '''^ab28105c4a0197da24f8bfc414bc116055249e1e$''',
+  '''^af438e7198c1df460c07a927bde326f3ab3f3088$''',
+  '''^ba71b09e6ed272e93a669aeaec1e98b1df4cc582$''',
+  '''^bb8ca663db34a0980c9758b40d918fda3b4dbec3$''',
+  '''^bc6912a25cdc7733e0035ed509eceaa4026946e3$''',
+  '''^be22c7f7f0a57cede8119c81136fb00a11ed17a3$''',
+  '''^c65d435b43e5e6b82310e6b18dd4cdcb8ac63a0c$''',
+  '''^c6f9bded17d844b6f1b0bb5766d2c35c0d5c8508$''',
+  '''^c9534a03750bdfae341f10969016090fc11febbd$''',
+  '''^d83228b73d414705c7bf3b97ff4b2611211b69dc$''',
+  '''^d8d6b80e53c059a77e4915da78ba964f3ffea240$''',
+  '''^f0fcfdc2f4da058af6473bc45c4eab62916225b2$''',
+  '''^f482d0e3f6ec36fd4910358472c6b48be6388584$''',
+  '''^f509c801d070f8ea9f7400d5093c888ff1fee02e$''',
+]
+
+[[allowlists]]
+description = "C68 reviewed public c68-grafana/publication/vulnerabilities.sbom.cdx.json"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)infrastructure/runtime\-security/proofs/c68\-grafana/publication/vulnerabilities\.sbom\.cdx\.json$''']
+regexes = [
+  '''^013f903d0ba219673aebbdd04f74bb5ed82b01f0$''',
+  '''^017b08c7f1018b619991aaf6b2299d4beb9da1d3$''',
+  '''^043333589798a1f52e09ae63f026c6c8fa676d34$''',
+  '''^14cceb8bfa740fe92dea951e90ed4b05216aaefc$''',
+  '''^16e763e3dbf295a5a7046c1e1610f4657744b016$''',
+  '''^171806c93b86bca29e0212ceb8b6ee9c48eb9ac3$''',
+  '''^20514c8dbf0dc37e70f42e6ecfb376b699e5f7bd$''',
+  '''^29af674e98e874364db70732c766e279cc2aecbc$''',
+  '''^2ce9606f1c31438297b40df5875dbceb66afb675$''',
+  '''^3a1412d2b3bc4e4231fbeac2ed42117ae541bb38$''',
+  '''^4f525c8cc204f84b8b4ca40db3be389958f056c6$''',
+  '''^51372daafb234646960eca4d7a13f706324f24d6$''',
+  '''^523a8f58104589f74f743d501c81bf6517155378$''',
+  '''^5331b8c641f7a9091ce2f43dad2a99851c4f4b12$''',
+  '''^562df2f0a917a52d97b05ad7bed33414ada2cd4b$''',
+  '''^5800d14ce89e16148f4ccc2df74235ce7aedf800$''',
+  '''^61f7544ecd8dd63eac23fe3e645702fda92ef02a$''',
+  '''^640a28ff6245f701d464fba53a05b1bc657c37a7$''',
+  '''^650eb1985a0776789c8564122990f588a742356f$''',
+  '''^770e8304d958dced98d76997df9e8fa1db5ca32f$''',
+  '''^7adaabffb7d1facb5cd3de9a522b43bc63373bd4$''',
+  '''^81407c71e96e8351b4600164c1b4d30c8baf41d6$''',
+  '''^8f2a04abeb54b331e2970a0a0dffb7bd6bdde567$''',
+  '''^9379b89d9475ec26adbf463deff410d01a5a7d80$''',
+  '''^945b16e378bc00e44d89d4de8124bba7647fdf4d$''',
+  '''^9569ce3a97c4109e8e53ddde9f3e1bd272613540$''',
+  '''^9b420733fc2ef7607e3287405ebaad144c90775e$''',
+  '''^9d551d828e9c8ee52c5801c1d6046828ebf15752$''',
+  '''^9f318e6e324d6827274829194cf6ac6afbaded12$''',
+  '''^a551ddd5d6cb3913e1a1f47b02f21ae068b5e90a$''',
+  '''^ab28105c4a0197da24f8bfc414bc116055249e1e$''',
+  '''^af438e7198c1df460c07a927bde326f3ab3f3088$''',
+  '''^ba71b09e6ed272e93a669aeaec1e98b1df4cc582$''',
+  '''^bb8ca663db34a0980c9758b40d918fda3b4dbec3$''',
+  '''^bc6912a25cdc7733e0035ed509eceaa4026946e3$''',
+  '''^be22c7f7f0a57cede8119c81136fb00a11ed17a3$''',
+  '''^c65d435b43e5e6b82310e6b18dd4cdcb8ac63a0c$''',
+  '''^c6f9bded17d844b6f1b0bb5766d2c35c0d5c8508$''',
+  '''^c9534a03750bdfae341f10969016090fc11febbd$''',
+  '''^d83228b73d414705c7bf3b97ff4b2611211b69dc$''',
+  '''^d8d6b80e53c059a77e4915da78ba964f3ffea240$''',
+  '''^f0fcfdc2f4da058af6473bc45c4eab62916225b2$''',
+  '''^f482d0e3f6ec36fd4910358472c6b48be6388584$''',
+  '''^f509c801d070f8ea9f7400d5093c888ff1fee02e$''',
+]

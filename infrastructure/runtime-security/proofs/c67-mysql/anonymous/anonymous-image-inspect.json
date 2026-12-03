@@ -1,0 +1,90 @@
+[
+    {
+        "Id": "sha256:a8dcbee6e9e41bd8128a0e5e3a3ae53a6caf13afc54a07be823d215c587b9a58",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-01T13:13:16.924540484Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "3306/tcp": {},
+                "33060/tcp": {},
+                "33061/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "MYSQL_UNIX_PORT=/var/lib/mysql/mysql.sock"
+            ],
+            "Cmd": [
+                "mysqld"
+            ],
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "/entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "a1d6903c3342bb5a0808d4a073bcae9ec08bf3d2",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "mysql",
+                "io.buildah.version": "1.33.7"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 1241455927,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/f771235b257543ae3e0dddbfaf6e19ab35e5754621c1f3df5210720613c4b15e/diff:/var/lib/docker/overlay2/e47d36849ea2fadac902c1513b8a238014c06a6717fcf4855d68fc901db82d5c/diff:/var/lib/docker/overlay2/41d5d658381a8de723e478dc9202c4ed669859ef77ab195588a2c91a07ecec71/diff:/var/lib/docker/overlay2/39ab68627b183a12bb5f56f6ed257bdb0baa1908afb2b8d4f79aca002c3b4527/diff:/var/lib/docker/overlay2/2af4bf717612182084268f5fa7b86cf26b79d8a47802df743c761dce6cf34635/diff:/var/lib/docker/overlay2/932b7d0ca3e42bdc63970194dc30372df18022ed0acd3d6c49d20f8093c5aff5/diff:/var/lib/docker/overlay2/67825c72619657b245cbe2ede84ee49797132e6f04ce06e276f4fab1de030395/diff:/var/lib/docker/overlay2/aae1879431de911e5906706444dbc1026bfa5e54ae5d6728d92976ed2f6b1c44/diff:/var/lib/docker/overlay2/18333ca39cb23b3310a6e7387b839c83fce1c4a71a2c21d893262ce005e46add/diff:/var/lib/docker/overlay2/0d4226ec8e69fbb66f4ac2f01b22f8358906c2284a163e0971ba11f091c92a25/diff:/var/lib/docker/overlay2/78bbaa7d66cc5e0a5d447df1f8d13d9f05b5ca25903ee16a30f2c76225479750/diff:/var/lib/docker/overlay2/18072d7ee0ccbc36ff06d0876dd4345e8a8584e8c68fd6e9c8a787167b9f4f29/diff:/var/lib/docker/overlay2/7249f0c821db0283b4d9f24344fd8dd66f884b190337f466e44df6a3503ee154/diff:/var/lib/docker/overlay2/115c53ca078be758f87f5db8ada339b89cc51b37f2a3139c449a03c0bb3e49e3/diff:/var/lib/docker/overlay2/88a3d4d06d165645d49e3ad5aad1f77d03ae45939b4e721fabb0e4aec4a827de/diff:/var/lib/docker/overlay2/c7003d3d1fb5d2672cd6b1038f89c7031f98cd7983904042f88da42adbd857bd/diff:/var/lib/docker/overlay2/0e420ad3c2f2b448b974191d56475dc955f0a7c4ecf3f073e589396ac273c3c6/diff:/var/lib/docker/overlay2/65240d342ef5244759096e81824f761189cd9b32fe62e65d254d403689f922d9/diff:/var/lib/docker/overlay2/c1fbb7e85ed79f3820afc083eddc10df582c8b987958ba873cef1df6851d1c95/diff",
+                "MergedDir": "/var/lib/docker/overlay2/18e9dcd4524a41ba575e3554c224c0af072215dd2f61539920a18c496f39cf71/merged",
+                "UpperDir": "/var/lib/docker/overlay2/18e9dcd4524a41ba575e3554c224c0af072215dd2f61539920a18c496f39cf71/diff",
+                "WorkDir": "/var/lib/docker/overlay2/18e9dcd4524a41ba575e3554c224c0af072215dd2f61539920a18c496f39cf71/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:13c0c862a81f774a58331b5142a12c4d950d7771cf6b77ebd34a610e0026dbf9",
+                "sha256:a4ef66189b2f92063802f44c4868a590b76cae11a3433c7aa744af1a062e26fc",
+                "sha256:30f06ac3ad73d41f8a06b0e7f78f23ebc8164223e8b19afeab9324369e3e4f96",
+                "sha256:f7e0e0c91ffe13c3be8a3ddb535ffe7493570cf7ea37dc7505c204effb574eb4",
+                "sha256:430d43e983d1d1063d0a8e54901e16f5bb188864faa20d4091ca389c51e8deac",
+                "sha256:2f371d47cd5cfa5bb4b6e39852a0d9bf2c5d39f3d935aec1684bf10b9a1cdb45",
+                "sha256:238edd8d38ec1d5e5c16c0b2d49d2052d98b3081e689d9287c24be2c2018c86b",
+                "sha256:a8f9af6e37d164d95921d3f1a011e66417a9055676f9459f1ea0966a056dcfcc",
+                "sha256:3396a65b2f690cce482a00f36d3304d00f56f3863bc5242c7125b53cf61aa8e4",
+                "sha256:421c01eeb411a03f5e2c315a265ae1613cd276452c7a45918d070ccf455e7da1",
+                "sha256:14579904d7f71e36e2f8bc03e235641221a7418b88033d3cff3341990a8702a7",
+                "sha256:2f5cc4b6113cf99c2183974a19f808cb442346a03001ea36a1f4270e47471400",
+                "sha256:44cf11aab20c33869cbc8e8affcfeba86dececdd8cc357fb84115a70600620ff",
+                "sha256:6d309d94823de96145c83eadcb68107f338a5f247655c83508ca262b8131ab80",
+                "sha256:f3bd8cabe080914c98428b980a342cf4b83939d58bb3f5ad38b2cd64e0095db2",
+                "sha256:5d10e90a724c6cea4d1b9f7a735a309bd3fb903324cc04d735b513a251f1f301",
+                "sha256:fff5b4b9b7202b761577fda45e0165d2db89466f163aedf82e1985da12152d22",
+                "sha256:7e6dcdf27333b52e421ed826a96b5ad06f0100397d4da2fda9a9c019da84393a",
+                "sha256:3c6bf787cd201db0e244a94a0f73d886ae5fd0b7c85ef6baa23c078132b64331",
+                "sha256:fbde2d3d408c0d8c6ca7bfe08c7a88666a4560b945c5657e255ffc68cd1c8c4a"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

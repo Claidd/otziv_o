@@ -1,0 +1,78 @@
+[
+    {
+        "Id": "sha256:fbe854b317aedc4fa6c32f25a0abc34dfa8fb9ffd398f8ed795f0bcea54820c6",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-03T21:36:50.336275451Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=24.22.1",
+                "YARN_VERSION=1.22.22"
+            ],
+            "Cmd": [
+                "node"
+            ],
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "af438e7198c1df460c07a927bde326f3ab3f3088",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "node",
+                "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+                "com.otziv.security.node-refresh": "C40: official Node24.22.1/npm11.19.1; compatible official npm package updates; no finding suppression"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 180862113,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/870aa0348d1a34cb61b79e2e23358b4fe36c89f433d203548c82978f941f7224/diff:/var/lib/docker/overlay2/94ba07cf57e726f2700f222ef5cdb4a633fdb0b889f40f897a44dd6e462a6004/diff:/var/lib/docker/overlay2/cdd2764cf3497baaa60ffec631d832c98e25e2cbf0c3feea6a2725da7fabbd70/diff:/var/lib/docker/overlay2/b6de731e908efd433adb4276b96dee65714c6f0446b43482c7b14a97d6180dc0/diff:/var/lib/docker/overlay2/6ed5d5561899997820b464d3f7778f65af26d3173ff2024703c1558d19879203/diff:/var/lib/docker/overlay2/5c01418d5db31659d56fa82e832fb81b84522940fc20ca6b1a363b2239523792/diff:/var/lib/docker/overlay2/277df7b381c08bf7d6a8abf3d20bf12c8bbc0f6f96845e9f7c4c0e77e2ac1325/diff:/var/lib/docker/overlay2/2b4b6b226474a927e8d5131c7802af69a32288720d15b91536936914b43e8a0d/diff:/var/lib/docker/overlay2/b0ab824c7d9be00046d13af460afabff0b8ff25cea5206707717edb0908cda50/diff:/var/lib/docker/overlay2/3fb2823434604f3bedfe0687f5d050a9278687ffada88a62ba2f0edd7107a862/diff",
+                "MergedDir": "/var/lib/docker/overlay2/2ee51b59ab4a201f9f8f6c0e9e37f75db59179aa97bfdff8a2b2bc6fc16b0a2e/merged",
+                "UpperDir": "/var/lib/docker/overlay2/2ee51b59ab4a201f9f8f6c0e9e37f75db59179aa97bfdff8a2b2bc6fc16b0a2e/diff",
+                "WorkDir": "/var/lib/docker/overlay2/2ee51b59ab4a201f9f8f6c0e9e37f75db59179aa97bfdff8a2b2bc6fc16b0a2e/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:75c137aedfb2760f88629236cb7b797630aed0c3d91d626d1d1bb694878fc2ba",
+                "sha256:1e7c31449d3b67bab8f9bdb22fdd16ea983e167875bf91f9655583354477d417",
+                "sha256:a81b85a0b02f451fac1872d6f0abe015d010d800b457270409335029c55c474d",
+                "sha256:bda40d8c442bd04d0ebe75ffa571b1cefc1845146a081ffd7f642ecb24fefe1d",
+                "sha256:d096369b91c3b237d0e54fd0b99604ea01064d38daa0ed27aaf38764d4b6a3ec",
+                "sha256:9e61656a909ee25cfb42eec496e217faea58cea82e8a0748d9d2911c2c0e3490",
+                "sha256:08949529e69a2cdf560896bc8b9e2c4a8a4b3e7dba3aab6abb61ef4d133fccc0",
+                "sha256:51c45f8b24ac27be6d9a6e95b72fb7781d9e101eba870f197a35c6cff4300415",
+                "sha256:0581416a4555175824555d3236bd65fe88c2020f88edb2c83753b623c631dc83",
+                "sha256:27b893f762ceb1e6af8b9ce2e3ef9e04731a0bd0cec1301b35dffe7b73b6a835",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

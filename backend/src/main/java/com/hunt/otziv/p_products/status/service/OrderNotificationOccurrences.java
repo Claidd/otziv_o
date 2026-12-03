@@ -56,6 +56,19 @@ public class OrderNotificationOccurrences {
         confirmCurrent(orderId, kind, operationId);
     }
 
+    /**
+     * WhatsApp refused the send of this operation (settled ACK -1), so the client never received it. Kept, the
+     * operation would only replay the refusal from the gateway ledger, also after the company's group changed: the
+     * next preparation gets a new one. Changes nothing unless this exact operation is still current and unconfirmed.
+     */
+    @Transactional(propagation=Propagation.MANDATORY)
+    public boolean releaseRejectedInCurrentTransaction(long orderId,String kind,String operationId) {
+        if(orderId<=0||kind==null||kind.isBlank()||operationId==null||operationId.isBlank())return false;
+        return jdbc.update("UPDATE order_client_message_occurrences SET operation_id=?,generation=generation+1 "
+                + "WHERE order_id=? AND logical_kind=? AND operation_id=? AND confirmed=FALSE",
+                UUID.randomUUID().toString(),orderId,kind,operationId)==1;
+    }
+
     private void confirmCurrent(long orderId,String kind,String operationId) {
         int changed=jdbc.update("UPDATE order_client_message_occurrences SET confirmed=TRUE WHERE order_id=? AND logical_kind=? AND operation_id=?",
                 orderId,kind,operationId);
