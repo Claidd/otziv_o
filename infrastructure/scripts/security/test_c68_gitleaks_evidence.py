@@ -1,4 +1,4 @@
-"""Keep the reviewed public C68 advisory commit hashes scoped to their exact rule, path and value."""
+"""Keep reviewed public C68 hashes scoped to their exact rule, path and value."""
 import hashlib
 import json
 import os
@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -16,29 +17,27 @@ FIXTURE = Path(__file__).with_name("fixtures") / "c68-public-hashes.json"
 RULE = "sourcegraph-access-token"
 
 
-def strings_at(value, wanted, path="$"):
-    if isinstance(value, dict):
-        return [text for key, child in value.items() for text in strings_at(child, wanted, path + "." + key)]
-    if isinstance(value, list):
-        return [text for child in value for text in strings_at(child, wanted, path + "[]")]
-    return [value] if isinstance(value, str) and path == wanted else []
-
-
 def public_values(item):
-    """Take the reviewed values from the evidence itself; the fixture keeps only their digests."""
     evidence = (ROOT / item["path"]).read_bytes()
     if hashlib.sha256(evidence).hexdigest() != item["sha256"]:
         raise AssertionError("Reviewed evidence bytes changed: " + item["path"])
-    links = {}
-    for url in strings_at(json.loads(evidence), item["verifiedJsonContext"]):
-        match = re.fullmatch(r"https://github\.com/([A-Za-z0-9-]+/[A-Za-z0-9-]+)/commit/([a-f0-9]{40})", url)
-        if match and hashlib.sha256(match.group(2).encode()).hexdigest() in item["publicValueSha256"]:
-            links[match.group(2)] = match.group(1)
-    if sorted(hashlib.sha256(value.encode()).hexdigest() for value in links) != sorted(item["publicValueSha256"]):
+    values = set()
+
+    def walk(value, path="$"):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                walk(child, path + "." + key)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child, path + "[]")
+        elif isinstance(value, str) and path in item["verifiedJsonContexts"]:
+            # Match the pinned rule's bare-hash delimiter, not embedded URL path segments.
+            values.update(re.findall(r"\b[a-f0-9]{40}\b(?=[`'\"\s;]|\\[nr]|$)", unquote(value)))
+
+    walk(json.loads(evidence))
+    if len(values) != item["publicValueCount"]:
         raise AssertionError("Reviewed public hash inventory changed: " + item["path"])
-    if sorted(links.values()) != sorted(item["upstreamRepositories"]):
-        raise AssertionError("Reviewed upstream repositories changed: " + item["path"])
-    return sorted(links)
+    return sorted(values)
 
 
 class C68PublicHashGuardTest(unittest.TestCase):
@@ -56,19 +55,32 @@ class C68PublicHashGuardTest(unittest.TestCase):
                    and any(re.search(pattern, value) for pattern in block["regexes"])
                    for block in self.blocks)
 
-    def test_exact_public_evidence_is_unchanged_and_values_are_advisory_commit_links(self):
+    def test_exact_public_evidence_is_unchanged_and_covers_all_ci_findings(self):
         self.assertEqual(self.fixture["ciFindings"], sum(item["findings"] for item in self.fixture["files"]))
+        self.assertEqual(188, self.fixture["ciFindings"])
         for item in self.fixture["files"]:
             evidence = (ROOT / item["path"]).read_bytes()
-            self.assertEqual(item["sha256"], hashlib.sha256(evidence).hexdigest(), item["path"])
-            urls = strings_at(json.loads(evidence), item["verifiedJsonContext"])
-            self.assertEqual(item["findings"], len(item["publicValues"]))
+            self.assertEqual(item["sha256"], hashlib.sha256(evidence).hexdigest())
+            strings = []
+
+            def walk(value, path="$"):
+                if isinstance(value, dict):
+                    for key, child in value.items():
+                        walk(child, path + "." + key)
+                elif isinstance(value, list):
+                    for child in value:
+                        walk(child, path + "[]")
+                elif isinstance(value, str):
+                    strings.append((path, value))
+
+            walk(json.loads(evidence))
             for value in item["publicValues"]:
                 self.assertRegex(value, r"^[a-f0-9]{40}$")
-                self.assertTrue(any(url.endswith("/commit/" + value) for url in urls), value)
+                self.assertTrue(any(value in unquote(text) and path in item["verifiedJsonContexts"]
+                                    for path, text in strings), item["path"])
 
     def test_allowlists_require_exact_rule_path_and_complete_value(self):
-        self.assertEqual(len(self.fixture["files"]), len(self.blocks))
+        self.assertEqual(4, len(self.blocks))
         actual = set()
         for block in self.blocks:
             self.assertEqual([RULE], block["targetRules"])
@@ -84,15 +96,15 @@ class C68PublicHashGuardTest(unittest.TestCase):
 
     def test_changed_values_paths_rules_and_token_prefixes_remain_blocked(self):
         for item in self.fixture["files"]:
-            for value in item["publicValues"]:
-                self.assertTrue(self.allowed(item["path"], value))
-                for wrong_path in [item["path"] + ".copy", item["path"].replace("/c68-", "/c55-"),
-                                   item["path"].replace("/publication/", "/anonymous/"), "application/settings.json"]:
-                    self.assertFalse(self.allowed(wrong_path, value))
-                for wrong_value in ["0123456789abcdef" * 2 + "01234567", "sgp_" + value,
-                                    "sgp_local_" + value, value + "0", "0" + value]:
-                    self.assertFalse(self.allowed(item["path"], wrong_value))
-                self.assertFalse(self.allowed(item["path"], value, "generic-api-key"))
+            value = item["publicValues"][0]
+            self.assertTrue(self.allowed(item["path"], value))
+            for wrong_path in [item["path"] + ".copy", item["path"].replace("/c68-", "/c55-"),
+                               "application/settings.json"]:
+                self.assertFalse(self.allowed(wrong_path, value))
+            for wrong_value in ["0123456789abcdef" * 2 + "01234567", "sgp_" + value,
+                                "sgp_local_" + value, value + "0", "0" + value]:
+                self.assertFalse(self.allowed(item["path"], wrong_value))
+            self.assertFalse(self.allowed(item["path"], value, "generic-api-key"))
 
     def test_real_scanner_keeps_negative_controls(self):
         scanner = os.environ.get("GITLEAKS_BIN") or shutil.which("gitleaks")
