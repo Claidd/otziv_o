@@ -138,6 +138,13 @@ on:
           - c48-keycloak
           - c66-keycloak
           - c67-mysql
+          - c68-nginx
+          - c68-phpmyadmin
+          - c68-minio
+          - c68-mc
+          - c68-grafana
+          - c68-certbot
+          - c68-node
           - c48-alloy
   pull_request:
   push:

@@ -10,6 +10,7 @@ import { combinedScanSummary } from './scan-verdict.mjs';
 import { summarizeReport } from './scan.mjs';
 import { adjudicateOpenfgaRisk, loadOpenfgaDecision, OPENFGA_ACCEPTED_STATUS,
   verifyOpenfgaPreconditions } from './grafana-openfga-acceptance.mjs';
+import { C68_OVERLAY_LABEL } from './owner-risk-acceptances.mjs';
 
 const proof = new URL('./adjudications/grafana-openfga-c55/', import.meta.url);
 const repository = new URL('../../', import.meta.url);
@@ -65,6 +66,34 @@ test('another binary, image, report or an unproven Grafana binary is refused', a
   relabelled.Metadata.ImageConfig.config.Labels['org.opencontainers.image.version'] = '12.4.11+otziv.1';
   const other = await adjudicateOpenfgaRisk(relabelled, Buffer.from(JSON.stringify(relabelled)), grafana, { now: during });
   assert.deepEqual([other.status, other.reason], ['REJECTED', 'openfga_acceptance_image_mismatch']);
+});
+
+test('the C68 package-only overlay of the same Grafana binary keeps the acceptance', async () => {
+  const overlay = clone(report);
+  overlay.Metadata.ImageID = 'sha256:' + 'e'.repeat(64);
+  overlay.Metadata.ImageConfig.config.Labels[C68_OVERLAY_LABEL.name] = C68_OVERLAY_LABEL.value;
+  const bytes = encoded(overlay);
+  const accepted = await adjudicateOpenfgaRisk(overlay, bytes, provenFor(bytes), { now: during });
+  assert.equal(accepted.status, OPENFGA_ACCEPTED_STATUS, accepted.reason);
+  assert.equal(verdict(overlay, accepted, provenFor(bytes)).result, 'PASS');
+
+  const cases = [
+    [image => { delete image.Metadata.ImageConfig.config.Labels[C68_OVERLAY_LABEL.name]; }, null,
+      'openfga_acceptance_image_mismatch'],
+    [image => { image.Metadata.ImageConfig.config.Labels[C68_OVERLAY_LABEL.name] = 'C68: another recipe'; }, null,
+      'openfga_acceptance_image_mismatch'],
+    [image => { image.Metadata.ImageConfig.config.Labels['org.opencontainers.image.version'] = '12.4.11+otziv.1'; }, null,
+      'openfga_acceptance_image_mismatch'],
+    [() => {}, proof => ({ ...proof, binarySha256: 'a'.repeat(64) }), 'openfga_acceptance_binary_unproven'],
+  ];
+  for (const [mutate, proofChange, reason] of cases) {
+    const changed = clone(overlay);
+    mutate(changed);
+    const changedBytes = encoded(changed);
+    const proof = proofChange ? proofChange(provenFor(changedBytes)) : provenFor(changedBytes);
+    const result = await adjudicateOpenfgaRisk(changed, changedBytes, proof, { now: during });
+    assert.deepEqual([result.status, result.reason], ['REJECTED', reason]);
+  }
 });
 
 test('a different OpenFGA version, fix or package for the same CVE is refused', async () => {

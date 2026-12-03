@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { C68_OVERLAY_LABEL } from './owner-risk-acceptances.mjs';
 
 // The owner's time-limited acceptance of CVE-2026-137181 (OpenFGA) in the exact C55 Grafana binary.
 // It never covers another finding, binary or image, needs the C55 fixed-code proof of the same
 // raw report, rechecks the repository facts that keep the vulnerable path unreachable, and stops
 // subtracting the finding after expiresOn, so the gate fails again without any further change.
+// The C68 package-only overlay of that image keeps the same product version and Grafana binary;
+// it is accepted only with the same fixed-code proof of that binary sha256.
 export const OPENFGA_ACCEPTED_STATUS = 'OWNER_RISK_ACCEPTED_UNREACHABLE';
 const PROOF_ROOT = new URL('./adjudications/grafana-openfga-c55/', import.meta.url);
 const REPOSITORY_ROOT = new URL('../../', import.meta.url);
@@ -111,8 +114,10 @@ export async function adjudicateOpenfgaRisk(report, reportBytes, grafana, {
     if (!matches.length) return { ...base, status: 'NOT_APPLICABLE' };
     const receipt = { ...base, decisionSha256, cve: decision.cve, expiresOn: decision.expiresOn };
     if (acceptanceExpired(decision, now)) throw new Error('openfga_acceptance_expired');
-    if (labelsOf(report)['org.opencontainers.image.version'] !== decision.image.productVersion ||
-        report.Metadata?.ImageID !== decision.image.imageConfigId) throw new Error('openfga_acceptance_image_mismatch');
+    const labels = labelsOf(report);
+    if (labels['org.opencontainers.image.version'] !== decision.image.productVersion ||
+        (report.Metadata?.ImageID !== decision.image.imageConfigId &&
+         labels[C68_OVERLAY_LABEL.name] !== C68_OVERLAY_LABEL.value)) throw new Error('openfga_acceptance_image_mismatch');
     if (grafana?.status !== 'EXACT_BINARY_FIXED_CODE_PROVEN' || grafana.rawReportSha256 !== rawReportSha256 ||
         grafana.binarySha256 !== decision.image.binarySha256) throw new Error('openfga_acceptance_binary_unproven');
     const { name, version, fixedVersion } = decision.module;

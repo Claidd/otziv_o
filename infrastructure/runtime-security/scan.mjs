@@ -7,6 +7,7 @@ import { assertLocalDocker } from '../recovery/drill.mjs';
 import { buildTriage } from './triage-report.mjs';
 import { adjudicateGrafanaImage } from './grafana-tempo-adjudication.mjs';
 import { adjudicateOpenfgaRisk } from './grafana-openfga-acceptance.mjs';
+import { adjudicateOwnerAcceptances } from './owner-risk-acceptances.mjs';
 import { adjudicateAlloyImage, adjudicatePostgresImage } from './ssl-refresh.mjs';
 import { adjudicateAlloyC43Image, C43_ALLOY_PROOF_LABEL } from './alloy-c43-adjudication.mjs';
 import { adjudicatePostgresGosu } from './postgres-gosu-adjudication.mjs';
@@ -105,6 +106,9 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     const adjudication = kind === 'image' ? await adjudicateGrafanaImage(report, reportBytes, immutableImageId, scratch) : null;
     // Only the owner's dated acceptance of one OpenFGA finding in the proven C55 Grafana binary.
     const openfga = kind === 'image' ? await adjudicateOpenfgaRisk(report, reportBytes, adjudication) : null;
+    // Only the owner's dated acceptances of 2026-12-03: npm's bundled tar in the development Node
+    // image and the OpenTelemetry receivers of Tempo and Alloy, with their exposure rechecked.
+    const owner = kind === 'image' ? await adjudicateOwnerAcceptances(report, reportBytes) : null;
     const alloyProofLabel = report.Metadata?.ImageConfig?.config?.Labels?.['com.otziv.security.proof'];
     const alloy = kind === 'image' ? await ([C43_ALLOY_PROOF_LABEL, 'alloy-daemon-c55'].includes(alloyProofLabel)
       ? adjudicateAlloyC43Image(report, reportBytes, immutableImageId, scratch)
@@ -153,8 +157,10 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     }
     if (adjudication) await writeFile(destination.replace(/\.json$/, '') + '.adjudications.json',
       JSON.stringify({ ...adjudication, alloy, ...(postgres?.status !== 'NOT_APPLICABLE' && postgres ? { postgres } : {}), ...(gosu ? { gosu } : {}),
-        ...(openfga?.status !== 'NOT_APPLICABLE' && openfga ? { openfga } : {}) }, null, 2) + '\n');
-    return { ...combinedScanSummary(summary, { grafana: adjudication, alloy, postgres, gosu, openfga }), scannerImage: TRIVY_IMAGE };
+        ...(openfga?.status !== 'NOT_APPLICABLE' && openfga ? { openfga } : {}),
+        ...(owner?.status !== 'NOT_APPLICABLE' && owner ? { owner } : {}) }, null, 2) + '\n');
+    return { ...combinedScanSummary(summary, { grafana: adjudication, alloy, postgres, gosu, openfga, owner }),
+      scannerImage: TRIVY_IMAGE };
   } finally {
     // local is the exact fresh directory returned by mkdtemp, never a configured parent.
     await rm(local, { recursive: true, force: true });

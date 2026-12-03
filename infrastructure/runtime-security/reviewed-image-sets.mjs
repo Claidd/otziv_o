@@ -159,6 +159,15 @@ const EXPLICIT_RELEASE_SETS = {
   'c66-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c66-keycloak.json',
     context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.passkeys' },
   'c67-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c67-mysql.json', context: 'infrastructure/runtime-security/builds/c67-mysql', dockerfile: 'infrastructure/runtime-security/builds/c67-mysql/Dockerfile' },
+  // C68 adds only the official Alpine busybox and OpenSSL packages (CVE-2026-140044, CVE-2026-107494,
+  // CVE-2026-124709) to the active reviewed image of each component.
+  'c68-nginx': { component: 'nginx', path: 'infrastructure/runtime-security/reviewed-images-c68-nginx.json', context: 'infrastructure/runtime-security/builds/c68-nginx', dockerfile: 'infrastructure/runtime-security/builds/c68-nginx/Dockerfile' },
+  'c68-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c68-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c68-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c68-phpmyadmin/Dockerfile' },
+  'c68-minio': { component: 'minio', path: 'infrastructure/runtime-security/reviewed-images-c68-minio.json', context: 'infrastructure/runtime-security/builds/c68-minio', dockerfile: 'infrastructure/runtime-security/builds/c68-minio/Dockerfile' },
+  'c68-mc': { component: 'mc', path: 'infrastructure/runtime-security/reviewed-images-c68-mc.json', context: 'infrastructure/runtime-security/builds/c68-mc', dockerfile: 'infrastructure/runtime-security/builds/c68-mc/Dockerfile' },
+  'c68-grafana': { component: 'grafana', path: 'infrastructure/runtime-security/reviewed-images-c68-grafana.json', context: 'infrastructure/runtime-security/builds/c68-grafana', dockerfile: 'infrastructure/runtime-security/builds/c68-grafana/Dockerfile' },
+  'c68-certbot': { component: 'certbot', path: 'infrastructure/runtime-security/reviewed-images-c68-certbot.json', context: 'infrastructure/runtime-security/builds/c68-certbot', dockerfile: 'infrastructure/runtime-security/builds/c68-certbot/Dockerfile' },
+  'c68-node': { component: 'node', path: 'infrastructure/runtime-security/reviewed-images-c68-node.json', context: 'infrastructure/runtime-security/builds/c68-node', dockerfile: 'infrastructure/runtime-security/builds/c68-node/Dockerfile' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
