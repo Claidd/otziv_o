@@ -27,7 +27,7 @@
       "puppeteer": "$puppeteer"
     },
     "glob": "14.0.7",
-    "minimatch": "11.0.3"
+    "minimatch": "11.0.10"
   },
   "engines": {
     "node": ">=22.12.0"
