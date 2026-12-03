@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {validateC64Runtime,c64Receipt,effectiveC64Summary} from './postgres-c64-adjudication.mjs';
+import {validateC64Runtime,c64Receipt,effectiveC64Summary,quicReviewOpen,QUIC_REVIEW_EXTENDED_UNTIL} from './postgres-c64-quic-extension.mjs';
+import {createHash} from 'node:crypto';
 import {summarizeReport} from './scan.mjs';
 
 // Local stopped-image fixtures are tests, never publication or deployment evidence.
@@ -43,4 +44,28 @@ test('another fixed or unfixed finding remains blocking, and QUIC review cannot 
   assert.ok(d);
   d.fixedHighOrCritical=true; d.unfixedHighOrCritical=false;
   assert.throws(()=>effectiveC64Summary(summary,changed));
+});
+
+test('the owner extension keeps the original receipt window and ends after 31 January 2027',async()=>{
+  assert.equal(receipt.validUntil,'2026-12-02T00:00:00Z');
+  assert.equal(QUIC_REVIEW_EXTENDED_UNTIL,'2027-02-01T00:00:00Z');
+  assert.ok(quicReviewOpen(new Date('2026-12-03T00:00:00Z')));
+  assert.ok(quicReviewOpen(new Date('2027-01-31T23:59:59.999Z')));
+  assert.ok(!quicReviewOpen(new Date('2027-02-01T00:00:00Z')));
+  // The reviewed module itself stays the bytes the C64 acceptance executed.
+  const accepted=JSON.parse(await readFile(new URL('proofs/c64-postgres/acceptance.json',import.meta.url),'utf8'));
+  const bound=accepted.executedSources['infrastructure/runtime-security/postgres-c64-adjudication.mjs'];
+  const actual=createHash('sha256').update(await readFile(new URL('postgres-c64-adjudication.mjs',import.meta.url))).digest('hex');
+  assert.equal(actual,bound);
+});
+
+test('a Debian fix for a QUIC CVE is never covered by the extended review',async()=>{
+  const fixed=structuredClone(raw);
+  const finding=fixed.Results.flatMap(r=>r.Vulnerabilities||[]).find(f=>f.VulnerabilityID==='CVE-2026-107494');
+  assert.ok(finding);
+  finding.FixedVersion='3.5.9-1~deb13u2';
+  const bytes=Buffer.from(JSON.stringify(fixed));
+  const changed=await c64Receipt(fixed,bytes,runtime.candidate.reference,runtimeBytes,revision);
+  assert.ok(!changed.decisions.some(d=>d.cve==='CVE-2026-107494'&&d.package===finding.PkgName));
+  assert.equal(effectiveC64Summary(summarizeReport(fixed),changed).result,'FAIL');
 });

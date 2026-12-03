@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {hash} from './postgres-c51-adjudication.mjs';
-import {c64Receipt, C64_PARENT as PARENT, C64_PARENT_CONFIG as PARENT_ID} from './postgres-c64-adjudication.mjs';
+import {c64Receipt, C64_PARENT as PARENT, C64_PARENT_CONFIG as PARENT_ID} from './postgres-c64-quic-extension.mjs';
 import {C48_KEYCLOAK_REFERENCE, C48_KEYCLOAK_CONFIG, C51_REQUIRED_CHECKS,
   validatePostgresRehearsal} from './postgres-c51-activation.mjs';
 import {validateC58Transition} from './postgres-c58-activation.mjs';

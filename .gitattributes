@@ -249,3 +249,6 @@ infrastructure/runtime-security/proofs/c66-*/** -text
 infrastructure/runtime-security/*c67* text eol=lf
 infrastructure/runtime-security/builds/c67-*/** text eol=lf
 infrastructure/runtime-security/proofs/c67-*/** -text
+infrastructure/runtime-security/adjudications/grafana-openfga-c55/** -text
+infrastructure/runtime-security/grafana-openfga-acceptance*.mjs text eol=lf
+infrastructure/runtime-security/postgres-c64-quic-extension.mjs text eol=lf

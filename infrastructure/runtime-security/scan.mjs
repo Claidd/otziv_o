@@ -6,6 +6,7 @@ import { run, startProcess } from '../recovery/process.mjs';
 import { assertLocalDocker } from '../recovery/drill.mjs';
 import { buildTriage } from './triage-report.mjs';
 import { adjudicateGrafanaImage } from './grafana-tempo-adjudication.mjs';
+import { adjudicateOpenfgaRisk } from './grafana-openfga-acceptance.mjs';
 import { adjudicateAlloyImage, adjudicatePostgresImage } from './ssl-refresh.mjs';
 import { adjudicateAlloyC43Image, C43_ALLOY_PROOF_LABEL } from './alloy-c43-adjudication.mjs';
 import { adjudicatePostgresGosu } from './postgres-gosu-adjudication.mjs';
@@ -13,7 +14,7 @@ import { adjudicatePostgresC36Image } from './postgres-c36-adjudication.mjs';
 import { adjudicatePostgresC51Image, C51_POSTGRES_PROOF_LABEL } from './postgres-c51-adjudication.mjs';
 import { adjudicateC54 } from './postgres-c54-adjudication.mjs';
 import { adjudicateC58 } from './postgres-c58-adjudication.mjs';
-import { adjudicateC64, C64_LABEL } from './postgres-c64-adjudication.mjs';
+import { adjudicateC64, C64_LABEL } from './postgres-c64-quic-extension.mjs';
 import { combinedScanSummary } from './scan-verdict.mjs';
 
 export const TRIVY_IMAGE = 'aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969'; // 0.74.0
@@ -102,6 +103,8 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     // Preserve ALL findings above. The automatic remediation gate blocks actionable fixes;
     // unresolved vendor findings remain explicit release risks, never implicit exemptions.
     const adjudication = kind === 'image' ? await adjudicateGrafanaImage(report, reportBytes, immutableImageId, scratch) : null;
+    // Only the owner's dated acceptance of one OpenFGA finding in the proven C55 Grafana binary.
+    const openfga = kind === 'image' ? await adjudicateOpenfgaRisk(report, reportBytes, adjudication) : null;
     const alloyProofLabel = report.Metadata?.ImageConfig?.config?.Labels?.['com.otziv.security.proof'];
     const alloy = kind === 'image' ? await ([C43_ALLOY_PROOF_LABEL, 'alloy-daemon-c55'].includes(alloyProofLabel)
       ? adjudicateAlloyC43Image(report, reportBytes, immutableImageId, scratch)
@@ -149,8 +152,9 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
         destination.replace(/\.json$/, '') + '.runtime-c51.json.gz');
     }
     if (adjudication) await writeFile(destination.replace(/\.json$/, '') + '.adjudications.json',
-      JSON.stringify({ ...adjudication, alloy, ...(postgres?.status !== 'NOT_APPLICABLE' && postgres ? { postgres } : {}), ...(gosu ? { gosu } : {}) }, null, 2) + '\n');
-    return { ...combinedScanSummary(summary, { grafana: adjudication, alloy, postgres, gosu }), scannerImage: TRIVY_IMAGE };
+      JSON.stringify({ ...adjudication, alloy, ...(postgres?.status !== 'NOT_APPLICABLE' && postgres ? { postgres } : {}), ...(gosu ? { gosu } : {}),
+        ...(openfga?.status !== 'NOT_APPLICABLE' && openfga ? { openfga } : {}) }, null, 2) + '\n');
+    return { ...combinedScanSummary(summary, { grafana: adjudication, alloy, postgres, gosu, openfga }), scannerImage: TRIVY_IMAGE };
   } finally {
     // local is the exact fresh directory returned by mkdtemp, never a configured parent.
     await rm(local, { recursive: true, force: true });

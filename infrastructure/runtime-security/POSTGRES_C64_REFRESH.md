@@ -30,6 +30,19 @@ including an unknown unfixed HIGH/CRITICAL, remains blocking. No scanner finding
 is removed or its severity changed. The official zstd update must clear its
 findings in the scanner itself.
 
+Extension of 3 December 2026 (owner's decision): Debian did not ship the fix and
+marked both CVEs for trixie as postponed ("Fix along with future update";
+trixie and trixie-security remain vulnerable). The same review therefore holds
+through 31 January 2027 (until 2027-02-01T00:00:00Z, `QUIC_REVIEW_EXTENDED_UNTIL`
+in `postgres-c64-quic-extension.mjs`). `postgres-c64-adjudication.mjs` is an
+executed source bound by `proofs/c64-postgres/acceptance.json` and stays byte for
+byte unchanged; the extension module repeats its receipt and summary functions
+verbatim except for the deadline, and the scanner, the verdict and the C64
+activation check use it. The published C64 receipt keeps its original
+`validUntil` of 2 December 2026 byte for byte. A Debian fix ends the
+review earlier: a QUIC finding with a fixed version is never matched, so the
+scan fails until a refreshed image with the fixed packages is activated.
+
 Publication, anonymous download, exact image inspection, existing-user login,
 database restore, same-volume update and both rollback paths are required before
 activation. Local candidate fixtures under `fixtures/c64-postgres-candidate.*`
