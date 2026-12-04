@@ -8570,14 +8570,124 @@ class PaymentLinkServiceTest {
         when(paymentLinkRepository.findByTbankPaymentIdWithOrder(claims.operationId()))
                 .thenReturn(Optional.empty());
 
-        assertDoesNotThrow(() -> service.handleTochkaWebhook("signed-unknown"));
+        List<ch.qos.logback.classic.spi.ILoggingEvent> events = captureReconciliationLog(
+                () -> assertDoesNotThrow(() -> service.handleTochkaWebhook("signed-unknown"))
+        );
 
         InOrder lookupOrder = inOrder(tochkaWebhookJwtVerifier, paymentLinkRepository);
         lookupOrder.verify(tochkaWebhookJwtVerifier).verify("signed-unknown");
         lookupOrder.verify(paymentLinkRepository).findByTbankOrderIdWithOrder(claims.paymentLinkId());
         lookupOrder.verify(paymentLinkRepository).findByTbankPaymentIdWithOrder(claims.operationId());
         verify(paymentLinkRepository, never()).save(any(PaymentLink.class));
-        verifyNoInteractions(orderRepository, tochkaPaymentProfileResolver);
+        verifyNoInteractions(orderRepository);
+        // The configured retail point's own unknown link is a real gap: it must stay a warning.
+        verify(tochkaPaymentProfileResolver)
+                .isAnotherRetailPointOfConfiguredClient(runtime.customerCode(), runtime.merchantId());
+        org.mockito.Mockito.verifyNoMoreInteractions(tochkaPaymentProfileResolver);
+        assertEquals(1, events.size());
+        assertEquals(ch.qos.logback.classic.Level.WARN, events.get(0).getLevel());
+        assertTrue(events.get(0).getFormattedMessage().contains("payment link not found"));
+    }
+
+    @Test
+    void signedTochkaWebhookOfAnotherRetailPointIsLoggedAsForeignWithoutWrites() {
+        CommonInvoicePaymentOperations commonBilling = org.mockito.Mockito.mock(CommonInvoicePaymentOperations.class);
+        PaymentLinkService service = service(properties(), new TbankTokenSigner(), commonBilling);
+        TochkaPaymentProfile runtime = tochkaRuntimeProfile(false, false);
+        String foreignMerchant = "200000000099398";
+        String foreignLink = "iq-9a4dd1dff72a088eb7cde131bf4aa545";
+        String foreignOperation = "2d7dcdfe-4f19-4bb6-afbb-75a3f3d4d524";
+        TochkaAcquiringInternetPaymentWebhook claims = new TochkaAcquiringInternetPaymentWebhook(
+                runtime.customerCode(),
+                new BigDecimal("3000.00"),
+                "sbp",
+                foreignOperation,
+                "provider-transaction-foreign",
+                "Оплата игры, бронь №23598",
+                null,
+                foreignMerchant,
+                "acquiringInternetPayment",
+                null,
+                null,
+                "APPROVED",
+                foreignLink,
+                null,
+                null,
+                null
+        );
+        when(tochkaWebhookJwtVerifier.verify("signed-foreign")).thenReturn(claims);
+        when(paymentLinkRepository.findByTbankOrderIdWithOrder(foreignLink)).thenReturn(Optional.empty());
+        when(paymentLinkRepository.findByTbankPaymentIdWithOrder(foreignOperation)).thenReturn(Optional.empty());
+        when(tochkaPaymentProfileResolver.isAnotherRetailPointOfConfiguredClient(runtime.customerCode(), foreignMerchant))
+                .thenReturn(true);
+
+        List<ch.qos.logback.classic.spi.ILoggingEvent> events = captureReconciliationLog(
+                () -> assertDoesNotThrow(() -> service.handleTochkaWebhook("signed-foreign"))
+        );
+
+        // Exact CRM bindings are searched first; only an unbound event is classified.
+        InOrder order = inOrder(paymentLinkRepository, commonBilling, tochkaPaymentProfileResolver);
+        order.verify(paymentLinkRepository).findByTbankOrderIdWithOrder(foreignLink);
+        order.verify(paymentLinkRepository).findByTbankPaymentIdWithOrder(foreignOperation);
+        order.verify(commonBilling).handleTochkaWebhook(claims);
+        order.verify(tochkaPaymentProfileResolver)
+                .isAnotherRetailPointOfConfiguredClient(runtime.customerCode(), foreignMerchant);
+        org.mockito.Mockito.verifyNoMoreInteractions(tochkaPaymentProfileResolver, commonBilling);
+        verify(paymentLinkRepository, never()).save(any(PaymentLink.class));
+        verifyNoInteractions(orderRepository);
+        assertEquals(1, events.size());
+        ch.qos.logback.classic.spi.ILoggingEvent event = events.get(0);
+        assertEquals(ch.qos.logback.classic.Level.INFO, event.getLevel());
+        String message = event.getFormattedMessage();
+        assertTrue(message.contains("another retail point"));
+        assertTrue(message.contains("amount=3000.00"));
+        assertFalse(message.contains("payment link not found"));
+        assertFalse(message.contains(foreignLink));
+        assertFalse(message.contains(foreignOperation));
+        assertFalse(message.contains(foreignMerchant));
+        assertFalse(message.contains("бронь"));
+    }
+
+    @Test
+    void appliedCommonInvoiceTochkaWebhookIsNeverClassifiedAsAnotherRetailPoint() {
+        CommonInvoicePaymentOperations commonBilling = org.mockito.Mockito.mock(CommonInvoicePaymentOperations.class);
+        PaymentLinkService service = service(properties(), new TbankTokenSigner(), commonBilling);
+        TochkaPaymentProfile runtime = tochkaRuntimeProfile(false, false);
+        PaymentLink common = payableLink(order(3_671L, "Общий счёт", BigDecimal.ONE), "common", 100L);
+        common.setTbankOrderId("ci-356-da4190aa");
+        common.setTbankPaymentId("tochka-common-operation");
+        TochkaAcquiringInternetPaymentWebhook claims =
+                tochkaWebhook(runtime, common, TochkaPaymentMode.SBP, "APPROVED");
+        when(tochkaWebhookJwtVerifier.verify("signed-common")).thenReturn(claims);
+        when(paymentLinkRepository.findByTbankOrderIdWithOrder(claims.paymentLinkId())).thenReturn(Optional.empty());
+        when(paymentLinkRepository.findByTbankPaymentIdWithOrder(claims.operationId())).thenReturn(Optional.empty());
+        when(commonBilling.handleTochkaWebhook(claims)).thenReturn(true);
+
+        List<ch.qos.logback.classic.spi.ILoggingEvent> events = captureReconciliationLog(
+                () -> assertDoesNotThrow(() -> service.handleTochkaWebhook("signed-common"))
+        );
+
+        verify(commonBilling).handleTochkaWebhook(claims);
+        verifyNoInteractions(tochkaPaymentProfileResolver, orderRepository);
+        assertTrue(events.isEmpty());
+    }
+
+    private List<ch.qos.logback.classic.spi.ILoggingEvent> captureReconciliationLog(Runnable action) {
+        ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+                .getLogger(com.hunt.otziv.payments.service.BankPaymentReconciliationWorkflow.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                new ch.qos.logback.core.read.ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            action.run();
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+        return appender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("Tochka webhook"))
+                .toList();
     }
 
     @Test

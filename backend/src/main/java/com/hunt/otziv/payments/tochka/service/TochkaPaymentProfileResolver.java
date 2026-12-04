@@ -63,6 +63,24 @@ public class TochkaPaymentProfileResolver {
         );
     }
 
+    /**
+     * True only when a signed acquiring event names this configured Tochka client and a retail
+     * point other than the configured one. One client can run several retail points (other
+     * sites), and Tochka delivers their acquiring events to this webhook as well; they never
+     * belong to CRM payments. Anything unclear (missing configuration, another client, no
+     * merchant in the event) is not classified, so it stays a missing-link warning.
+     */
+    public boolean isAnotherRetailPointOfConfiguredClient(String customerCode, String merchantId) {
+        String configuredCustomer = clean(properties.getCustomerCode());
+        String configuredMerchant = clean(properties.getMerchantId());
+        String incomingMerchant = clean(merchantId);
+        return !configuredCustomer.isBlank()
+                && !configuredMerchant.isBlank()
+                && configuredCustomer.equals(clean(customerCode))
+                && !incomingMerchant.isBlank()
+                && !configuredMerchant.equals(incomingMerchant);
+    }
+
     private void requireTochkaProvider(PaymentProfile entity) {
         if (entity == null) {
             throw conflict("Не выбран платежный профиль Точки");

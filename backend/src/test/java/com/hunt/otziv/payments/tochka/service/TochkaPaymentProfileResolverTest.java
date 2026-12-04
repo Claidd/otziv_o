@@ -143,6 +143,38 @@ class TochkaPaymentProfileResolverTest {
         assertTrue(credentialsError.getReason().contains("JWT"));
     }
 
+    @Test
+    void classifiesOnlyAnotherRetailPointOfTheConfiguredClient() {
+        TochkaPaymentProperties properties = configuredProperties();
+        RestTemplate transport = mock(RestTemplate.class);
+        TochkaPaymentProfileResolver resolver = new TochkaPaymentProfileResolver(
+                properties,
+                new TochkaClient(transport, properties)
+        );
+
+        assertTrue(resolver.isAnotherRetailPointOfConfiguredClient("ABC123456", "200000000099398"));
+        assertTrue(resolver.isAnotherRetailPointOfConfiguredClient(" ABC123456 ", " 200000000099398 "));
+        // The configured retail point itself: an unknown link there is a real gap.
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient("ABC123456", "123456789012345"));
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient("ABC123456", " 123456789012345 "));
+        // Another client or an event without a retail point is not explained by this rule.
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient("OTHER0001", "200000000099398"));
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient(null, "200000000099398"));
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient(" ", "200000000099398"));
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient("ABC123456", null));
+        assertFalse(resolver.isAnotherRetailPointOfConfiguredClient("ABC123456", " "));
+        verifyNoInteractions(transport);
+
+        TochkaPaymentProperties noMerchant = configuredProperties();
+        noMerchant.setMerchantId(" ");
+        TochkaPaymentProperties noCustomer = configuredProperties();
+        noCustomer.setCustomerCode("");
+        assertFalse(new TochkaPaymentProfileResolver(noMerchant, new TochkaClient(transport, noMerchant))
+                .isAnotherRetailPointOfConfiguredClient("ABC123456", "200000000099398"));
+        assertFalse(new TochkaPaymentProfileResolver(noCustomer, new TochkaClient(transport, noCustomer))
+                .isAnotherRetailPointOfConfiguredClient("", "200000000099398"));
+    }
+
     private TochkaPaymentProperties configuredProperties() {
         TochkaPaymentProperties properties = new TochkaPaymentProperties();
         properties.setEnabled(true);
