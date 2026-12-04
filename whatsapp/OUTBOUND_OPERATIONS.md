@@ -103,6 +103,9 @@ the group, or the manager's repair, ends the hold.
 HTTP permits live until task work/cleanup completes. Timed operations register
 their underlying promise so Promise.race losers cannot free admission early.
 SIGTERM/SIGINT stop admission, close the HTTP listener, and drain existing work.
+Only the gateway handles those signals: the local browser launches with Puppeteer's
+own SIGINT/SIGTERM handlers off (`LIFECYCLE_OWNED_SIGNAL_OPTIONS`), because they kill
+Chrome or the process at once, before the drain and the lifecycle's browser close.
 `WHATSAPP_DRAIN_TIMEOUT_MS` defaults to 30000 (maximum 300000). An unresolved send
 at process exit retains its fsynced claim and becomes UNKNOWN after restart.
 Configure container stop grace longer than the drain interval plus cleanup margin.
