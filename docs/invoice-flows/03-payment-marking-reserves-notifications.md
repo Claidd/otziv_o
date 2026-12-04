@@ -215,7 +215,8 @@
 | 6 | Тестовый платёж или выключенное применение → `TEST_CONFIRMED`, заказ не трогается | `PaymentLinkSettlementService.java:311-320` |
 | 7 | Заказ ещё не готов к оплате → предоплата | `PaymentLinkSettlementService.java:325-329` |
 | 8 | Иначе заказ переводится в оплату, ссылка `CONFIRMED`, позиция общего счёта синхронизируется | `PaymentLinkSettlementService.java:330-341` |
-| 9 | Webhook Точки: сначала проверка JWT, потом поиск; та же схема | `BankPaymentReconciliationWorkflow.java:160-230` |
+| 9 | Webhook Точки: сначала проверка JWT, потом поиск; та же схема | `BankPaymentReconciliationWorkflow.java:160-236` |
+| 9а | Подписанное уведомление Точки, для которого нет ни ссылки заказа, ни общего счёта, ничего не меняет. Если клиент в нём наш, а торговая точка другая, это оплата другого сайта того же клиента. У владельца это точка NAIGRU.RU (naigru.ru, ссылки `iq-…`, «Оплата игры, бронь №…»): Точка присылает её события сюда же. Такое уведомление пишется в журнал строкой INFO `Signed Tochka webhook of another retail point ignored` с замаскированными номерами и суммой; к CRM оно не относится. Предупреждение WARN `payment link not found` остаётся для своей точки и для неясных случаев (другой клиент, нет точки в событии, не заданы настройки) — это настоящий пробел | `BankPaymentReconciliationWorkflow.java:174-185`; `TochkaPaymentProfileResolver.java:66-82` |
 | 10 | Фоновая сверка каждые 300 000 мс: статусы `INITIATED`, `AUTHORIZED`, `NEEDS_RECONCILIATION`, частичные возвраты; уже рассчитанные — раз в 24 часа | `PaymentBankStatusReconciliationService.java:27-33,40-100` |
 | 11 | Ошибка применения статуса → ссылка `NEEDS_RECONCILIATION`, причина в `lastError` | `BankPaymentReconciliationWorkflow.java:342-378` |
 

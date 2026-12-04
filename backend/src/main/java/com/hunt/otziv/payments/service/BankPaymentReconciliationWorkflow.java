@@ -175,6 +175,12 @@ public class BankPaymentReconciliationWorkflow {
             if (commonBillingService.handleTochkaWebhook(claims)) {
                 return;
             }
+            if (tochkaPaymentProfileResolver.isAnotherRetailPointOfConfiguredClient(claims.customerCode(), claims.merchantId())) {
+                // Another site of the same bank client takes payments through its own retail point;
+                // Tochka sends those events here too. Nothing in CRM belongs to them.
+                log.info("Signed Tochka webhook of another retail point ignored: merchantId={}, amount={}, paymentLinkId={}, operationId={}", maskPaymentId(claims.merchantId()), claims.amount(), maskPaymentId(claims.paymentLinkId()), maskPaymentId(claims.operationId()));
+                return;
+            }
             log.warn("Signed Tochka webhook ignored: payment link not found for paymentLinkId={}, operationId={}", maskPaymentId(claims.paymentLinkId()), maskPaymentId(claims.operationId()));
             return;
         }
