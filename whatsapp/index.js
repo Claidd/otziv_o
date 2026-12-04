@@ -42,7 +42,7 @@ const { observeOperationReceipt } = require("./operation-receipt-observer");
 const { serializedId, installMessageIdentityCompatibility } = require("./message-identity");
 const { installPuppeteerCompatibility } = require("./puppeteer-compatibility");
 const { installDocumentMediaCompatibility } = require("./document-media-compatibility");
-const { chromiumLaunchArgs } = require("./chromium-launch");
+const { LIFECYCLE_OWNED_SIGNAL_OPTIONS, chromiumLaunchArgs } = require("./chromium-launch");
 const { fetchRecentMessagesFromRawChat, groupCoverageSummary } = require("./raw-chat-reconciliation");
 const { createLastSeenLookup } = require("./last-seen");
 const { DurableInboundInbox } = require("./inbound-inbox");
@@ -483,6 +483,7 @@ async function createClient() {
     puppeteer: {
       executablePath: CHROMIUM_PATH,
       headless: true,
+      ...LIFECYCLE_OWNED_SIGNAL_OPTIONS,
       timeout: WHATSAPP_PUPPETEER_TIMEOUT_MS,
       protocolTimeout: WHATSAPP_PUPPETEER_TIMEOUT_MS,
       args: launchArgs,
