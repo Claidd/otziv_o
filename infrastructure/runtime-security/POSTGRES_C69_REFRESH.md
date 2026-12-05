@@ -41,3 +41,15 @@ an additional encrypted database backup, the same data volume and exact table
 fingerprints. Failure restores C64 on that volume before restarting the issuer.
 Ordinary deployment cannot authorize a database image change. The release uses
 `deploy.ps1 -ImageTransport Direct -CoordinatedPostgresRefresh` after exact-main CI.
+
+## Activation
+
+Published by Quality gates run 47455893034 (commit 145e28706, attempt 1) as
+`ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002`
+(config `sha256:45ff54807450e7d53da2f9e8b5b27b2adb0afde3bf813eeccb6472f9472e56f1`).
+The publication scan passed with no OpenSSL finding; the anonymous download
+matched the published digest. The stand rehearsal was replayed against that
+digest with the active C66 Keycloak: all 102 tables, existing-user login, the
+same-volume rollback to C64 and the fresh-restore rollback passed.
+`proofs/c69-postgres/acceptance.json` binds the publication, download, rehearsal
+and executed sources; CI now scans and exercises the activated C69 digest.

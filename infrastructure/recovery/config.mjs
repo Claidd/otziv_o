@@ -13,7 +13,9 @@ export function positive(value, code, maximum = Number.MAX_SAFE_INTEGER) {
 }
 // Keep the recovery runtime paired with the published PostgreSQL activation.
 // Other images in the shared GHCR repository are not PostgreSQL runtimes.
-export const REVIEWED_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052';
+export const REVIEWED_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002';
+// Existing paired backups retain the exact accepted C64 runtime for rollback.
+export const PRE_OPENSSL_REFRESH_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052';
 // Existing paired backups retain the exact accepted C58 runtime for rollback.
 export const PRE_ZSTD_REFRESH_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@sha256:b3eb812fca1c3e2d09a033f0059a5b8b66bf3d6567c5ad09d12c4e4d7bd4a21c';
 // Existing C54 backups retain their original runtime for exact recovery.
@@ -29,7 +31,7 @@ export const SSL_REFRESH_PARENT_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@
 export const PREVIOUS_REVIEWED_POSTGRES_IMAGE = 'ghcr.io/claidd/otziv-security@sha256:07834abbfd80ed7183afa9096db99afc4d93b99fd51aae726e550d07ade65dbf';
 export function assertPostgresImage(value) {
   if (typeof value !== 'string' || (!/^postgres(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[a-f0-9]{64}$/.test(value) &&
-      value !== REVIEWED_POSTGRES_IMAGE && value !== PRE_ZSTD_REFRESH_POSTGRES_IMAGE && value !== PRE_GOSU_REFRESH_POSTGRES_IMAGE && value !== PRE_17_12_POSTGRES_IMAGE && value !== PRE_ZLIB_REFRESH_POSTGRES_IMAGE && value !== PRE_SSL_REFRESH_POSTGRES_IMAGE &&
+      value !== REVIEWED_POSTGRES_IMAGE && value !== PRE_OPENSSL_REFRESH_POSTGRES_IMAGE && value !== PRE_ZSTD_REFRESH_POSTGRES_IMAGE && value !== PRE_GOSU_REFRESH_POSTGRES_IMAGE && value !== PRE_17_12_POSTGRES_IMAGE && value !== PRE_ZLIB_REFRESH_POSTGRES_IMAGE && value !== PRE_SSL_REFRESH_POSTGRES_IMAGE &&
       value !== PREVIOUS_REVIEWED_POSTGRES_IMAGE && value !== SSL_REFRESH_PARENT_POSTGRES_IMAGE)) throw new Error('postgres_image_not_pinned');
 }
 export function validateConfig(config) {

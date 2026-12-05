@@ -2,8 +2,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot '../prod/DeploySnapshot.ps1')
 
-# The C64 PostgreSQL refresh archive is sealed from an exact commit and carries the
-# complete hash-bound C64 and C48 acceptance graph; a changed proof never ships.
+# The C69 PostgreSQL refresh archive is sealed from an exact commit and carries the
+# complete hash-bound C69 and active C66 acceptance graph; a changed proof never ships.
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $tempRoot = Join-Path $repository '.codex-tmp'
 New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
@@ -20,25 +20,24 @@ try {
     $indexPath = $prefix + 'reviewed-image-activations.json'
     $active = Get-Content -Raw -LiteralPath (Join-Path $repository $indexPath) | ConvertFrom-Json
     $pg = @($active.images | Where-Object component -eq 'postgres')[0]
-    $kc = Get-Content -Raw -LiteralPath (Join-Path $repository ($prefix + 'c66-parent-keycloak.json')) | ConvertFrom-Json
-    $currentKc = @($active.images | Where-Object component -eq 'keycloak')[0]
-    if ($currentKc.reference -cne $kc.reference) {
-        try { $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $repository; throw 'Historical PostgreSQL cutover accepted the new issuer.' }
-        catch { if ($_.Exception.Message -cne 'Only the exact accepted PostgreSQL and active C48 Keycloak pair permits this refresh.') { throw } }
-    }
+    $kc = @($active.images | Where-Object component -eq 'keycloak')[0]
+    $kcProofDirectory = $prefix + 'proofs/c66-keycloak/'
     $pgProof = Get-Content -Raw -LiteralPath (Join-Path $repository $pg.databaseTransition.path) | ConvertFrom-Json
     $kcProof = Get-Content -Raw -LiteralPath (Join-Path $repository $kc.migrationAcceptance.path) | ConvertFrom-Json
-    $evidence = @($indexPath, ($prefix + 'c64-postgres-parent.json'), $pg.manifest.path, $kc.manifest.path,
+    # The C66 acceptance names its files relative to its own proof directory.
+    $evidence = @($indexPath, ($prefix + 'c69-postgres-parent.json'), $pg.manifest.path, $kc.manifest.path,
         $pg.databaseTransition.path, $kc.migrationAcceptance.path) + @($pgProof.files.PSObject.Properties.Name) +
-        @($pgProof.executedSources.PSObject.Properties.Name) + @($kcProof.files.PSObject.Properties.Name)
+        @($pgProof.executedSources.PSObject.Properties.Name) +
+        @($kcProof.files.PSObject.Properties.Name | ForEach-Object { $kcProofDirectory + $_ })
     $evidence = @($evidence | Select-Object -Unique)
     foreach ($required in @('infrastructure/runtime-security/reviewed-image-activations.json',
-        'infrastructure/runtime-security/c64-postgres-parent.json',
-        'infrastructure/runtime-security/proofs/c64-postgres/acceptance.json',
-        'infrastructure/runtime-security/proofs/c64-postgres/rehearsal/replay.json',
-        'infrastructure/runtime-security/proofs/c64-postgres/rehearsal/capture-window.json',
-        'infrastructure/runtime-security/postgres-c64-rehearsal.py',
-        'infrastructure/runtime-security/proofs/c48-keycloak/acceptance.json')) {
+        'infrastructure/runtime-security/c69-postgres-parent.json',
+        'infrastructure/runtime-security/proofs/c69-postgres/acceptance.json',
+        'infrastructure/runtime-security/proofs/c69-postgres/rehearsal/replay.json',
+        'infrastructure/runtime-security/proofs/c69-postgres/rehearsal/capture-window.json',
+        'infrastructure/runtime-security/postgres-c69-rehearsal.py',
+        'infrastructure/runtime-security/proofs/c66-keycloak/acceptance.json',
+        'infrastructure/runtime-security/proofs/c66-keycloak/rehearsal/replay.json')) {
         if ($required -notin $evidence) { throw "Reviewed PostgreSQL evidence inventory lacks $required" }
     }
     foreach ($path in $evidence) {
@@ -50,10 +49,17 @@ try {
     $historical = @{schema = $active.schema; images = @($pg, $kc)}
     [IO.File]::WriteAllText((Join-Path $fixture $indexPath), ($historical | ConvertTo-Json -Depth 20))
     $verified = @(Get-OtzivCoordinatedPostgresBundlePaths -Repository $fixture)
-    if (Compare-Object $evidence $verified) { throw 'Historical PostgreSQL evidence inventory changed.' }
+    if (Compare-Object $evidence $verified) { throw 'Reviewed PostgreSQL evidence inventory changed.' }
+    # The OpenSSL refresh is accepted only with the C66 issuer it was rehearsed with.
+    $earlierIssuer = Get-Content -Raw -LiteralPath (Join-Path $repository ($prefix + 'c66-parent-keycloak.json')) | ConvertFrom-Json
+    [IO.File]::WriteAllText((Join-Path $fixture $indexPath), (@{schema = $active.schema; images = @($pg, $earlierIssuer)} | ConvertTo-Json -Depth 20))
+    try { $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $fixture; throw 'PostgreSQL C69 refresh accepted the earlier C48 issuer.' }
+    catch { if ($_.Exception.Message -cne 'Only the exact accepted PostgreSQL and its reviewed Keycloak pair permits this refresh.') { throw } }
+    [IO.File]::WriteAllText((Join-Path $fixture $indexPath), ($historical | ConvertTo-Json -Depth 20))
     $helpers = @('infrastructure/scripts/prod/coordinated_postgres_zlib_refresh.py',
         'infrastructure/scripts/prod/coordinated_postgres_gosu_refresh.py',
         'infrastructure/scripts/prod/coordinated_postgres_zstd_refresh.py',
+        'infrastructure/scripts/prod/coordinated_postgres_openssl_refresh.py',
         'infrastructure/scripts/prod/coordinated_postgres_cutover.py',
         'infrastructure/scripts/prod/coordinated_ssl_refresh.py',
         'infrastructure/scripts/prod/database_image_guard.py')
@@ -84,7 +90,7 @@ try {
             throw "Reviewed PostgreSQL evidence missing or changed in the prepared archive: $path"
         }
     }
-    $replay = Join-Path $fixture 'infrastructure/runtime-security/proofs/c64-postgres/rehearsal/replay.json'
+    $replay = Join-Path $fixture 'infrastructure/runtime-security/proofs/c69-postgres/rehearsal/replay.json'
     [IO.File]::AppendAllText($replay, 'tampered')
     $rejected = $false
     try { $null = Get-OtzivDeployBundlePaths -Repository $fixture -CoordinatedPostgresRefresh }
@@ -103,7 +109,7 @@ try {
         $rejected = $true
     }
     if (-not $rejected) { throw 'An uncommitted PostgreSQL proof change entered the prepared archive.' }
-    Write-Output 'c64-postgres committed archive includes the exactly bound C64/C48 proof and rejects altered rehearsal.'
+    Write-Output 'c69-postgres committed archive includes the exactly bound C69/C66 proof and rejects altered rehearsal or another issuer.'
 } finally {
     $resolved = [IO.Path]::GetFullPath($fixture)
     $allowed = [IO.Path]::GetFullPath($tempRoot).TrimEnd([char[]]@('/', '\')) + [IO.Path]::DirectorySeparatorChar

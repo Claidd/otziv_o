@@ -1113,6 +1113,7 @@ $deployBundlePaths = @(
     "infrastructure\scripts\prod\coordinated_postgres_zlib_refresh.py",
     "infrastructure\scripts\prod\coordinated_postgres_gosu_refresh.py",
     "infrastructure\scripts\prod\coordinated_postgres_zstd_refresh.py",
+    "infrastructure\scripts\prod\coordinated_postgres_openssl_refresh.py",
     "infrastructure\scripts\prod\coordinated_postgres_cutover.py",
     "infrastructure\scripts\prod\deployment_capacity.py",
     "infrastructure\scripts\prod\whatsapp_deploy_state.py",

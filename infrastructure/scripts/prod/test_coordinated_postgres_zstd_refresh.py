@@ -191,6 +191,7 @@ class CoordinatedPostgresGosuRefreshTest(unittest.TestCase):
         paths = {PREFIX + "reviewed-image-activations.json", refresh.PARENT_PATH}
         entries = {entry["component"]: entry for entry in json.loads(
             (ROOT / PREFIX / "reviewed-image-activations.json").read_bytes())["images"]}
+        entries["postgres"] = json.loads((ROOT / PREFIX / "c69-postgres-parent.json").read_bytes())
         entries["keycloak"] = json.loads((ROOT / PREFIX / "c66-parent-keycloak.json").read_bytes())
         for entry, key in ((entries["postgres"], "postgresC64Acceptance"), (entries["keycloak"], "aptRefreshAcceptance")):
             paths |= {entry["manifest"]["path"], entry[key]["path"]}

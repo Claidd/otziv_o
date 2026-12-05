@@ -18,6 +18,7 @@ import { validateActivation } from './reviewed-image-defaults.mjs';
 import { validatePostgresC36ActivationScan } from './postgres-c36-activation.mjs';
 import { validatePostgresC51ActivationScan } from './postgres-c51-activation.mjs';
 import { validateC64Scan } from './postgres-c64-activation.mjs';
+import { validateC69Scan } from './postgres-c69-activation.mjs';
 import { validateC58Scan } from './postgres-c58-activation.mjs';
 import { validateC54Scan } from './postgres-c54-activation.mjs';
 import { summarizeReport, TRIVY_IMAGE } from './scan.mjs';
@@ -32,7 +33,7 @@ const LIBRARY_PATCH_SETS = new Set(['c43-tempo', 'c43-loki', 'c43-alloy', 'c43-g
   ...C68_COMPONENTS.map(component => 'c68-' + component)]);
 const MYSQL_REFRESH_SETS = new Set(['c37-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql']);
 // Official OS package refreshes of the accepted C36 PostgreSQL; the database cutover stays separate.
-const POSTGRES_REFRESH_SETS = new Set(['c51-postgres','c54-postgres','c58-postgres','c64-postgres']);
+const POSTGRES_REFRESH_SETS = new Set(['c51-postgres','c54-postgres','c58-postgres','c64-postgres','c69-postgres']);
 const REGISTRY_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-[0-9]+(?:-payload-[0-9]+)?)\.json$/;
 const PUBLICATION_FILE = /^(?:publication\.json|build-metadata\.json|known-runtime-dependencies\.json|vulnerabilities\.[A-Za-z0-9.-]+)$/;
 const ANONYMOUS_FILE = /^(?:anonymous-(?:download|image-inspect|job-failure)\.json|anonymous-pull\.(?:stdout|stderr)\.log|before-(?:image-ids|reference-inspect)\.txt|docker-client-isolation\.json)$/;
@@ -198,7 +199,9 @@ export async function prepareActivationPair({ manifestSet, publicationFiles, ano
       ? 'Official OS package overlay comparison and parent-issuer authentication/rollback acceptance'
       : 'Official OS package overlay comparison binding the unchanged Alloy binary review' };
   }
-  if (manifestSet === 'c64-postgres') {
+  if (manifestSet === 'c69-postgres') {
+    await validateC69Scan(publication,entry.publication.path,read);
+  } else if (manifestSet === 'c64-postgres') {
     await validateC64Scan(publication,entry.publication.path,read);
   } else if (manifestSet === 'c58-postgres') {
     await validateC58Scan(publication,entry.publication.path,read);
