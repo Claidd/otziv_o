@@ -6352,6 +6352,7 @@ class PaymentLinkServiceTest {
         String firstToken = notifications.getAllValues().get(0).callbackToken();
         String secondToken = notifications.getAllValues().get(1).callbackToken();
         assertNotEquals(firstToken, secondToken);
+        assertEquals("ссылка на чат не указана", notifications.getAllValues().get(1).clientChat());
         assertEquals(0, approvalRef.get().getAttemptCount());
         assertNull(approvalRef.get().getLastAttemptAt());
         assertEquals(95L, approvalRef.get().getId());
@@ -6412,6 +6413,7 @@ class PaymentLinkServiceTest {
     void ownerTargetedManualTaskWaitsForApprovalAndSettlesFrozenTaskOnce() throws Exception {
         PaymentLinkService service = service(properties());
         Order order = order(25276L, "Платёжное задание Марии", BigDecimal.valueOf(1000));
+        order.getCompany().setUrlChat(" https://T.me/+clientGroup ");
         order.getManager().setAuditTelegramGroupChatId(-10025276L);
         order.getCompany().setManager(order.getManager());
         ManualPaymentTask task = new ManualPaymentTask();
@@ -6482,6 +6484,8 @@ class PaymentLinkServiceTest {
         ArgumentCaptor<ManualCardPaymentReviewNotificationService.OwnerApprovalRequest> request =
                 ArgumentCaptor.forClass(ManualCardPaymentReviewNotificationService.OwnerApprovalRequest.class);
         verify(manualCardPaymentReviewNotificationService).notifyOwnerApprovalAfterCommit(request.capture());
+        // The owner is told which messenger the client's group is in, from the link the delivery uses.
+        assertEquals("Telegram", request.getValue().clientChat());
         User owner = new User();
         owner.setId(7L);
         owner.setUsername("owner@example.ru");

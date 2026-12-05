@@ -206,10 +206,17 @@ class ManualCardPaymentReviewNotificationServiceTest {
                         "Клиент оплатил на старый Альфа-Банк",
                         "INITIATED",
                         17L,
-                        -100_000_000_017L
+                        -100_000_000_017L,
+                        "WhatsApp"
                 )
         );
 
+        verify(telegramService).sendMessageWithInlineButton(
+                eq(-100_000_000_017L),
+                contains("Компания: Вита-мед\nГруппа клиента: WhatsApp\nСумма: 2000 ₽"),
+                eq("✅ Подтвердить поступление владельцу"),
+                eq("ompa:a:91:callback-token")
+        );
         verify(telegramService).sendMessageWithInlineButton(
                 eq(-100_000_000_017L),
                 contains("Нажмите кнопку только после проверки поступления"),
@@ -241,7 +248,8 @@ class ManualCardPaymentReviewNotificationServiceTest {
                         "Клиент оплатил на счёт владельца",
                         "MANUAL_REPORTED",
                         18L,
-                        200L
+                        200L,
+                        null
                 )
         );
 
@@ -251,7 +259,7 @@ class ManualCardPaymentReviewNotificationServiceTest {
                 eq(ManualCardPaymentReviewNotificationService.OWNER_APPROVAL_REMINDER_SOURCE),
                 eq(92L),
                 eq("Подтвердить поступление владельцу по заказу №25271"),
-                contains("Сумма: 2000 ₽")
+                contains("Группа клиента: ссылка на чат не указана\nСумма: 2000 ₽")
         );
     }
 

@@ -55,6 +55,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
@@ -764,7 +765,8 @@ class PaymentScenarioMatrixMySqlIntegrationTest {
     void commonOwnerButtonsFollowTheOwnerAndShareOneDecision() {
         Person specialist = world.specialist("Специалист");
         world.payable(specialist, ContractorRole.SPECIALIST, 10_000_00);
-        long order = world.order(world.company("Школа"), specialist, 3_000_00, STATUS_PUBLISHED);
+        long school = world.company("Школа");
+        long order = world.order(school, specialist, 3_000_00, STATUS_PUBLISHED);
         CommonInvoiceSeed invoice = world.commonInvoice("Школа", order);
         issue(invoice);
         login(world.manager);
@@ -772,6 +774,16 @@ class PaymentScenarioMatrixMySqlIntegrationTest {
         billing.markPaidWithAttributions(invoice.invoiceId(), request, world.manager.auth());
         long id = jdbc.queryForObject("SELECT id FROM common_owner_receipt_approval WHERE pending_invoice_id=?",
                 Long.class, invoice.invoiceId());
+        // The account sends its invoices to another company's chat, in Telegram; the order's own chat is WhatsApp.
+        long invoiceChat = world.company("Чат счетов");
+        jdbc.update("UPDATE companies SET company_url_chat=? WHERE company_id=?", "https://chat.whatsapp.com/School", school);
+        jdbc.update("UPDATE companies SET company_url_chat=? WHERE company_id=?", " https://T.me/+InvoiceChat ", invoiceChat);
+        jdbc.update("UPDATE common_billing_accounts SET invoice_company_id=? WHERE account_id=?", invoiceChat, invoice.accountId());
+        String companyTitle = "SELECT company_title FROM companies WHERE company_id=?";
+        String invoiceChatLines = "\nКомпания: " + jdbc.queryForObject(companyTitle, String.class, invoiceChat)
+                + "\nГруппа клиента: Telegram\n";
+        String orderChatLines = "\nКомпания: " + jdbc.queryForObject(companyTitle, String.class, school)
+                + "\nГруппа клиента: WhatsApp\n";
         // Select a different manager of the same owner as the designated group.
         var groupManager = PaymentScenarioWorld.open(context).manager;
         jdbc.update("INSERT INTO common_owner_receipt_chat_route VALUES(?,?,?)",
@@ -788,9 +800,20 @@ class PaymentScenarioMatrixMySqlIntegrationTest {
             ownerNotices.deliverPending();
             assertThat(jdbc.queryForObject("SELECT state FROM common_owner_receipt_notice WHERE report_id=? AND chat_id=?",
                     String.class, id, world.admin.telegramChatId)).isEqualTo("RETRY");
+            // Without an invoice company the chat is the first order's company, as for the invoice messages.
+            jdbc.update("UPDATE common_billing_accounts SET invoice_company_id=NULL WHERE account_id=?", invoice.accountId());
             jdbc.update("UPDATE common_owner_receipt_notice SET attempted_at=NOW()-INTERVAL 6 MINUTE WHERE report_id=? AND state='RETRY'", id);
             ownerNotices.deliverPending();
             ownerNotices.deliverPending();
+            ArgumentCaptor<String> groupText = ArgumentCaptor.forClass(String.class);
+            verify(staffTelegram).sendPaymentReviewNoticeOnce(eq(groupManager.groupChatId), groupText.capture(),
+                    anyString(), anyString());
+            assertThat(groupText.getValue()).contains(invoiceChatLines);
+            ArgumentCaptor<String> adminTexts = ArgumentCaptor.forClass(String.class);
+            verify(staffTelegram, times(2)).sendPaymentReviewNoticeOnce(eq(world.admin.telegramChatId),
+                    adminTexts.capture(), anyString(), anyString());
+            assertThat(adminTexts.getAllValues().get(0)).contains(invoiceChatLines);
+            assertThat(adminTexts.getAllValues().get(1)).contains(orderChatLines).doesNotContain("Telegram");
             String tokenSql = "SELECT callback_token FROM common_owner_receipt_notice WHERE report_id=? AND chat_id=? AND state='SENT'";
             String group = jdbc.queryForObject(tokenSql, String.class, id, groupManager.groupChatId);
             String copy = jdbc.queryForObject(tokenSql, String.class, id, world.admin.telegramChatId);
