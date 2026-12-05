@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { prepareActivationPair, readArtifactDirectory, stageActivationPair } from './prepare-c36-activation.mjs';
 import { validatePostgresC51ActivationScan } from './postgres-c51-activation.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const proof = resolve(root, 'infrastructure/runtime-security/proofs/c29-dozzle');

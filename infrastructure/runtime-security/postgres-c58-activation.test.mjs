@@ -4,6 +4,10 @@ import test from 'node:test';
 import {validateC58Acceptance} from './postgres-c58-activation.mjs';
 import {effectiveC58Summary} from './postgres-c58-adjudication.mjs';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const folder = 'infrastructure/runtime-security/proofs/c58-postgres/';
 const read = path => readFile(new URL('../../'+path,import.meta.url));

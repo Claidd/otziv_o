@@ -1,0 +1,32 @@
+{
+  "schema": "otziv-jtidy-renewal-v1",
+  "reviewedAt": "2026-12-05T11:15:00Z",
+  "expiresAt": "2027-04-01T00:00:00Z",
+  "advisory": "CVE-2023-34623",
+  "parentReview": {
+    "path": "../jtidy/review.json",
+    "sha256": "e7b90192f3c851c811e7cd5d6b5db822685c235ff85c4b179bef22eb0659a091",
+    "expiresAt": "2027-01-01T00:00:00Z"
+  },
+  "artifact": {
+    "purl": "pkg:maven/com.github.jtidy/jtidy@1.0.5",
+    "sha1": "e57994fdeb7077b11a8ba05c93e3cb89c3ad8ed0",
+    "sha256": "7cea4360710adb44c588e13afdcdc0171fc1a3e61cc4562703ddb1f0a36f0ca4"
+  },
+  "findings": [
+    "The flagged build-support artifact is unchanged: backend/build-support, dependency-audit and test-transport still pin com.github.jtidy:jtidy:1.0.5, the exact JAR whose HTML nesting bound the parent review verified in source and bytecode.",
+    "Maven Central still lists 1.0.5 as the latest com.github.jtidy release (metadata lastUpdated 20230917141655), so no newer artifact can replace it.",
+    "NVD still describes the record as jtidy through r938 with the single criterion versionEndIncluding r938 (lastModified 2026-06-17T06:03:52.903); the match on 1.0.5 remains the r938-versus-release comparison the maintainer identified.",
+    "Only the expiry and one notes sentence of the rule change; the selector stays this archive SHA-1 and this one CVE."
+  ],
+  "evidence": {
+    "evidence/maven-metadata.xml": "ebc095ccd41381561a8929a6883fe5f0265c0f5f68153ba976aaefe05997dd2c",
+    "evidence/nvd-CVE-2023-34623.json": "fe853d0725355453592b825cc4514a73a50e4225bf7f842f9df9ebd6814997de"
+  },
+  "rule": {
+    "until": "2027-04-01Z",
+    "previousUntil": "2027-01-01Z",
+    "note": "Renewed on 2026-12-05 (infrastructure/runtime-security/proofs/jtidy-renewal-2026-12): 1.0.5 is still the latest com.github.jtidy release and NVD still limits the record to r938. The rule expires on 2027-04-01 UTC.",
+    "previousNote": "The rule expires on 2027-01-01 UTC."
+  }
+}

@@ -5,6 +5,10 @@ import {validateSslRefreshTransition} from './ssl-refresh-activation.mjs';
 import {validatePostgresC36Acceptance,validatePostgresC36Rehearsal,
   C35_KEYCLOAK_REFERENCE,C35_KEYCLOAK_CONFIG} from './postgres-c36-activation.mjs';
 import {PARENT_REFERENCE,PARENT_CONFIG_ID,hash} from './postgres-c36-adjudication.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const reference='ghcr.io/claidd/otziv-security@sha256:'+'a'.repeat(64);
 const image='sha256:'+'b'.repeat(64);

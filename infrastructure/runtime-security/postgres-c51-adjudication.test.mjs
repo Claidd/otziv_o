@@ -8,6 +8,10 @@ import {loadC36PostgresParent,loadC51ZlibPackage,expectedC51Files,validatePostgr
   deriveC51Decisions,effectivePostgresC51Summary,hash,C51_CHANGED_FILES,C51_POSTGRES_PROOF_LABEL,PARENT_REFERENCE,
   PARENT_CONFIG_ID,PARENT_ACCEPTANCE_SHA256,PARENT_RUNTIME_SHA256,ZLIB_VERSION,ZLIB_PREVIOUS_VERSION,ZLIB_DEB_SHA256,
   ZLIB_PACKAGE_SHA256,ZLIB_LIBRARY,ZLIB_LIBRARY_SHA256,ZLIB_ADVISORIES} from './postgres-c51-adjudication.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const image='sha256:'+'a'.repeat(64);
 const revision='c'.repeat(40);

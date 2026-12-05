@@ -5,6 +5,10 @@ import {gunzipSync} from 'node:zlib';
 import {validateC69Runtime,c69Receipt,effectiveC69Summary,c69ReviewOpen,C69_REVIEW_UNTIL,C69_LABEL} from './postgres-c69-adjudication.mjs';
 import {combinedScanSummary} from './scan-verdict.mjs';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 // Local stopped-image fixtures are tests, never publication or deployment evidence.
 const runtimeBytes=await readFile(new URL('fixtures/c69-postgres-candidate.runtime.json.gz',import.meta.url));

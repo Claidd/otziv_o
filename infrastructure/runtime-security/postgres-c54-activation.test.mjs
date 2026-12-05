@@ -4,6 +4,10 @@ import test from 'node:test';
 import {validateC54Acceptance} from './postgres-c54-activation.mjs';
 import {effectiveC54Summary} from './postgres-c54-adjudication.mjs';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const folder = 'infrastructure/runtime-security/proofs/c54-postgres/';
 const read = path => readFile(new URL('../../'+path,import.meta.url));

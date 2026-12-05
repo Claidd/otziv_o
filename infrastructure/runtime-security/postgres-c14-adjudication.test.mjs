@@ -6,6 +6,10 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 import {loadPostgresProof,matchingPostgresFindings,validatePostgresObserved,runtimeIdentity,
   effectivePostgresSummary,inventoryTar} from './postgres-c14-adjudication.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const root=new URL('./proofs/c14-postgres/',import.meta.url);
 const zipped=async path=>JSON.parse(gunzipSync(await readFile(new URL(path,root))));

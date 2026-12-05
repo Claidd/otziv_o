@@ -5,6 +5,10 @@ import {resolve} from 'node:path';
 import {hash} from './ssl-refresh.mjs';
 import {createEvidenceReader} from './reviewed-image-defaults.mjs';
 import {validateSslRefreshTransition,coupleSslRefresh} from './ssl-refresh-activation.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const root=resolve(new URL('../../',import.meta.url).pathname.replace(/^\/([A-Z]:)/i,'$1'));
 const read=await createEvidenceReader(root);
 const entries=JSON.parse(await read('infrastructure/runtime-security/reviewed-image-activations.json')).images;
