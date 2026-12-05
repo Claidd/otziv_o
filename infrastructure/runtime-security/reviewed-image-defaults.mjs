@@ -25,6 +25,7 @@ import {coupleC64WithC66, validateC66Acceptance, manifest as passkeyManifest} fr
 import {selectPostgresC64Fixture} from './ci-postgres-c64-fixture.mjs';
 import {validateC69Acceptance,validateC69Transition,coupleC69WithC66} from './postgres-c69-activation.mjs';
 import {selectPostgresC69Fixture} from './ci-postgres-c69-fixture.mjs';
+import {withPostgresReviewRenewal} from './postgres-review-renewal.mjs';
 import {validateC61ActivationScan} from './c61-refresh.mjs';
 import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
@@ -255,7 +256,12 @@ export async function validateGrafanaC43ActivationScan(publication, publicationP
   assert.equal(expected.unresolvedRiskReview, 'NONE', 'activation_grafana_c43_unresolved');
 }
 
-export async function validateActivation(image, entry, manifestBytes, read) {
+// One activation, for example the CI issuer fixture, replays under the same PostgreSQL review renewal.
+export async function validateActivation(...args) {
+  return withPostgresReviewRenewal(() => validateActivationReplayed(...args));
+}
+
+async function validateActivationReplayed(image, entry, manifestBytes, read) {
   assert.equal(entry.component, image.component, 'activation_component_mismatch');
   assert.match(entry.commit || '', /^[a-f0-9]{40}$/, 'activation_commit_missing');
   for (const key of ['run', 'attempt']) assert.match(entry[key] || '', /^[1-9][0-9]*$/, 'activation_run_missing');
@@ -445,7 +451,13 @@ export async function coupleRegisteredKeycloak(readiness, issuer, read) {
   return coupleKeycloakC22(readiness, issuer, read);
 }
 
-export async function validateReviewedDefaults(rows, manifestBytes, activations, read, includeSupplementalSources = false) {
+// Historical PostgreSQL proofs replayed anywhere in the activation graph read the review renewal of
+// 2026-12-05 instead of their September 2026 expiry; every other clock reader keeps the real time.
+export async function validateReviewedDefaults(...args) {
+  return withPostgresReviewRenewal(() => validateReviewedDefaultsReplayed(...args));
+}
+
+async function validateReviewedDefaultsReplayed(rows, manifestBytes, activations, read, includeSupplementalSources = false) {
   assert.equal(typeof includeSupplementalSources, 'boolean', 'activation_supplemental_sources_flag');
   const images = [...validateManifest(JSON.parse(manifestBytes)), ...(includeSupplementalSources ? supplementalReviewedSources() : [])];
   if (activations) assert.equal(activations.schema, 'otziv-reviewed-image-activations-v1', 'activation_index_schema');

@@ -7,6 +7,10 @@ import { summarizeReport } from './scan.mjs';
 import { effectiveScanSummary } from './grafana-tempo-adjudication.mjs';
 import { effectiveAlloySummary } from './alloy-daemon-adjudication.mjs';
 import { loadPostgresProof, matchingPostgresFindings } from './postgres-c14-adjudication.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const report = JSON.parse(gunzipSync(await readFile(new URL('./proofs/c14-postgres/raw/candidate.json.gz', import.meta.url))));
 const review = (await loadPostgresProof()).review;

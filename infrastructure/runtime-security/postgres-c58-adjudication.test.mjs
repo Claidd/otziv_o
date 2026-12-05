@@ -5,6 +5,10 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {validateC58Runtime,c58Receipt,effectiveC58Summary} from './postgres-c58-adjudication.mjs';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const root=new URL('./',import.meta.url),hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const parent=JSON.parse(gunzipSync(await readFile(new URL('proofs/c54-postgres/publication/vulnerabilities.runtime-c54.json.gz',root))));
 const original=JSON.parse(await readFile(new URL('proofs/c54-postgres/publication/vulnerabilities.json',root)));

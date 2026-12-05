@@ -8,6 +8,10 @@ import {validatePostgresActivationScan} from './postgres-activation-proof.mjs';
 import {validateActivation} from './reviewed-image-defaults.mjs';
 import {summarizeReport} from './scan.mjs';
 import {buildTriage} from './triage-report.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const prefix='infrastructure/runtime-security/proofs/c14-postgres-published/';

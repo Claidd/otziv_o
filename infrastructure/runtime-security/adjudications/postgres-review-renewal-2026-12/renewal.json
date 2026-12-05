@@ -1,0 +1,114 @@
+{
+  "schema": "otziv-postgres-review-renewal-v1",
+  "status": "RENEWED_NOT_AFFECTED",
+  "reviewedAt": "2026-12-05T11:15:00Z",
+  "validUntil": "2027-04-01T00:00:00Z",
+  "scope": "Renewal of the September 2026 PostgreSQL source and absent-implementation reviews that the active C69 image inherits. Every inherited decision was checked again on 2026-12-05 against the Debian security tracker and against the exact C69 runtime inventory. The original reviews, receipts and executed sources stay byte-identical; they are replayed as of reviewedAt, and only this document decides whether they still hold now. No new finding, package, version or advisory is covered.",
+  "renewedReviews": [
+    {
+      "path": "proofs/c14-postgres/review.json",
+      "sha256": "8a78fb92b557c7557568a39ce2c31ab31b2c1361558840e77459f2072397c264",
+      "reviewedAt": "2026-09-08T14:17:44.225Z",
+      "validUntil": "2027-01-01T00:00:00Z"
+    },
+    {
+      "path": "proofs/c15-postgres-libxml/review.json",
+      "sha256": "ef3d2b811cb6db96215318467d6a5defed8bd6ac1e211f491405fc30cc2dc983",
+      "reviewedAt": "2026-09-10T19:58:15.452326+00:00",
+      "validUntil": "2027-01-01T00:00:00Z"
+    },
+    {
+      "path": "proofs/c16-postgres/review.json",
+      "sha256": "c52ea7697261a4a1d3eed1540f14aa9048f44a63ff0631dd349443905e09fd67",
+      "reviewedAt": "2026-09-12T10:00:00Z",
+      "validUntil": "2027-01-01T00:00:00Z"
+    },
+    {
+      "path": "proofs/c17-postgres-libxml/review.json",
+      "sha256": "39a4c77f58af36c026e86e32a50d3618cd04bcabf217c3cd7afc5aa502af16e5",
+      "reviewedAt": "2026-09-17T00:00:00Z",
+      "validUntil": "2027-01-01T00:00:00Z"
+    },
+    {
+      "path": "proofs/c58-postgres/publication/vulnerabilities.adjudications.json",
+      "sha256": "7f60e10cfc9ea6a48e7f0672e2755760909b0cacaebc3e8747b2182eeff19d1c",
+      "validUntil": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "lineageReplays": [
+    {
+      "module": "postgres-c64-quic-extension.mjs",
+      "validUntil": "2027-02-01T00:00:00Z",
+      "reason": "The owner's QUIC decision concerns OpenSSL 3.5.7 of the replaced C64 image. C69 replaced libssl3t64, openssl and openssl-provider-legacy byte for byte and inherits no OpenSSL decision, so the C64 chain is replayed only as the provenance of C69, as of reviewedAt."
+    }
+  ],
+  "activeImage": {
+    "reference": "ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002",
+    "receipt": {
+      "path": "proofs/c69-postgres/publication/vulnerabilities.adjudications.json",
+      "sha256": "fbee9dd0f681203007f21897becf2eaa3f768ce37bbb1e4a208d9bbbc2c2e717"
+    },
+    "runtime": {
+      "path": "proofs/c69-postgres/publication/vulnerabilities.runtime-c69.json.gz",
+      "sha256": "5053f591833ef4959ecd805bf77598ffdae1a88f1e0d7f77d84d23a304036216"
+    }
+  },
+  "implementations": {
+    "systemd-homed": {
+      "advisory": "https://github.com/systemd/systemd/security/advisories/GHSA-jm29-p7hh-vjhv",
+      "absent": "(^|/)(systemd-homed|systemd-homework|homectl|pam_systemd_home\\.so)$|/systemd/home",
+      "present": ["usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0"]
+    },
+    "infocmp": {
+      "advisory": "https://invisible-island.net/ncurses/NEWS.html#index-t20251213",
+      "absent": "(^|/)(infocmp|tic|captoinfo|infotocap|toe)$",
+      "present": ["usr/lib/x86_64-linux-gnu/libtinfo.so.6.5"]
+    },
+    "util-linux-mount": {
+      "advisory": "https://github.com/util-linux/util-linux/security/advisories",
+      "absent": "(^|/)(mount|umount|nsenter|mount\\.[a-z0-9]+)$|(^|/)libmount\\.so",
+      "present": ["usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0"]
+    },
+    "libxml2-2.15.4-source": {
+      "advisory": "https://gitlab.gnome.org/GNOME/libxml2/-/tags/v2.15.4",
+      "absent": "(^|/)usr/lib/x86_64-linux-gnu/libxml2\\.so",
+      "present": ["usr/local/lib/libxml2.so.16.1.4"]
+    },
+    "libxml2-python-bindings": {
+      "advisory": "https://gitlab.gnome.org/GNOME/libxml2/-/work_items/1076",
+      "absent": "python|libxml2mod|drv_libxml2",
+      "present": ["usr/local/lib/libxml2.so.16.1.4"]
+    }
+  },
+  "decisions": [
+    {"package": "libsystemd0", "version": "257.13-1~deb13u1", "cve": "CVE-2026-16742", "justification": "vulnerable_implementation_absent", "implementation": "systemd-homed", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-16742.html"},
+    {"package": "libtinfo6", "version": "6.5+20250216-2", "cve": "CVE-2025-69720", "justification": "vulnerable_implementation_absent", "implementation": "infocmp", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2025-69720.html"},
+    {"package": "ncurses-base", "version": "6.5+20250216-2", "cve": "CVE-2025-69720", "justification": "vulnerable_implementation_absent", "implementation": "infocmp", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2025-69720.html"},
+    {"package": "libuuid1", "version": "2.41.5-0+deb13u1", "cve": "CVE-2026-76642", "justification": "vulnerable_implementation_absent", "implementation": "util-linux-mount", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-76642.html"},
+    {"package": "libuuid1", "version": "2.41.5-0+deb13u1", "cve": "CVE-2026-78408", "justification": "vulnerable_implementation_absent", "implementation": "util-linux-mount", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-78408.html"},
+    {"package": "libuuid1", "version": "2.41.5-0+deb13u1", "cve": "CVE-2026-78409", "justification": "vulnerable_implementation_absent", "implementation": "util-linux-mount", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-78409.html"},
+    {"package": "libuuid1", "version": "2.41.5-0+deb13u1", "cve": "CVE-2026-78410", "justification": "vulnerable_implementation_absent", "implementation": "util-linux-mount", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-78410.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-6653", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-6653.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-74860", "justification": "vulnerable_python_bindings_absent", "implementation": "libxml2-python-bindings", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-74860.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-86138", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-86138.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-86140", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-86140.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-86142", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-86142.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-86143", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-86143.html"},
+    {"package": "libxml2-16", "version": "2.15.4", "cve": "CVE-2026-86144", "justification": "fixed_upstream_source", "implementation": "libxml2-2.15.4-source", "debianTrixie": "no-dsa", "evidence": "debian-tracker/CVE-2026-86144.html"}
+  ],
+  "evidence": {
+    "debian-tracker/CVE-2025-69720.html": "d03a08e05159bc3b6efbb81faab9ebd0d755fe2d3ae02441ac89297459550842",
+    "debian-tracker/CVE-2026-16742.html": "b4979035d2bc0c118625e2f3deb636cc5d54de66f8b9ba52b5d1384ae4a86122",
+    "debian-tracker/CVE-2026-6653.html": "b379e4e953b8e99720551608f72bf7d0a15b58d276ebb333f9363935f16d75e8",
+    "debian-tracker/CVE-2026-74860.html": "cc8ae0ec73b57a8230747652a7ea20cc3e9067691930452eb9aa6b5687fb317c",
+    "debian-tracker/CVE-2026-76642.html": "2bf0e37b25f79354b8c6d1261bd9fb182eab5d0c776ae30dcf2500c4649e6079",
+    "debian-tracker/CVE-2026-78408.html": "fe81f02b66db591df487907d4ef665a7b465f435090451d124ee7236f2341649",
+    "debian-tracker/CVE-2026-78409.html": "8d2f59cc0280040991ee99cf958e068740d2c22d4ba8db75910c555b2649256e",
+    "debian-tracker/CVE-2026-78410.html": "f9eef1d55f76f5f7277159797ce418b09e182d55545d962bc8b3b1bbfe566768",
+    "debian-tracker/CVE-2026-86138.html": "4ea5493f5caeaf2de440c15bae5646afcad93734940b3c62b9f5cff128a2bd6e",
+    "debian-tracker/CVE-2026-86140.html": "9d868704561e204640b051830c52bc6123d3e3e9c51735f4ff11df0aafbe0ac5",
+    "debian-tracker/CVE-2026-86142.html": "9b98629575c516694f3aac4e57b728a3e7dcf19caf0763d051d73f358ced529a",
+    "debian-tracker/CVE-2026-86143.html": "5a0ea0fd498018e0a24b08f73ea7920a15765f12f02dffd48ffe671a3de944ad",
+    "debian-tracker/CVE-2026-86144.html": "5836c8f0848d0677ede6ea4b33255a54592519b1d0f5c373f9dadebbab2ab5ce"
+  }
+}

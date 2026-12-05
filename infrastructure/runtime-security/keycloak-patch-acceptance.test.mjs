@@ -4,6 +4,10 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {createEvidenceReader,validateActivation} from './reviewed-image-defaults.mjs';
 import {validatePostgresTransitionReadiness,assertPostgresKeycloakCoupling} from './postgres-transition-readiness.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const read=await createEvidenceReader(root),hash=b=>createHash('sha256').update(b).digest('hex');
 const base=await read('infrastructure/runtime-security/reviewed-images.json');

@@ -5,6 +5,10 @@ import {gunzipSync} from 'node:zlib';
 import {validateC64Runtime,c64Receipt,effectiveC64Summary,quicReviewOpen,QUIC_REVIEW_EXTENDED_UNTIL} from './postgres-c64-quic-extension.mjs';
 import {createHash} from 'node:crypto';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 // Local stopped-image fixtures are tests, never publication or deployment evidence.
 const runtimeBytes=await readFile(new URL('fixtures/c64-postgres-candidate.runtime.json.gz',import.meta.url));

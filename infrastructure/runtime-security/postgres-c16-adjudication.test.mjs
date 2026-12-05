@@ -7,6 +7,10 @@ import {loadPostgresC16Proof,validatePostgresC16Observed,adjudicatePostgresC16Ob
 import {matchRules} from './postgres-c15-adjudication.mjs';
 import {summarizeReport} from './scan.mjs';
 import {combinedScanSummary} from './scan-verdict.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const root=new URL('./proofs/c16-postgres/',import.meta.url);
 const rawBytes=gunzipSync(await readFile(new URL('scanner-report.json.gz',root)));
 const raw=JSON.parse(rawBytes);

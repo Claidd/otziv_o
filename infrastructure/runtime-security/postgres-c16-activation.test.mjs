@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {validatePostgresActivationScan,validatePostgresTransitionReadiness,POSTGRES_C16_REFERENCE} from './postgres-c16-activation.mjs';
 import {validateActivation,createEvidenceReader,validateRepositoryDefaults} from './reviewed-image-defaults.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const root=new URL('../../',import.meta.url),R='infrastructure/runtime-security/',P=R+'proofs/c16-postgres-published/';
 const read=await createEvidenceReader(root.pathname.replace(/^\/(\w:)/,'$1'));
 const pub=JSON.parse(await read(P+'publication/publication.json'));

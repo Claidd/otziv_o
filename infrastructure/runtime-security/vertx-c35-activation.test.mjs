@@ -5,6 +5,10 @@ import {C26_REFERENCE, C26_CONFIG, C23_POSTGRES, C23_POSTGRES_CONFIG, C35_JARS, 
   validateC35LibraryScan} from './vertx-c35-activation.mjs';
 import {createEvidenceReader, coupleRegisteredKeycloak, validateActivation} from './reviewed-image-defaults.mjs';
 import {validateSslRefreshTransition} from './ssl-refresh-activation.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const candidate = 'ghcr.io/claidd/otziv-security@sha256:' + 'b'.repeat(64);
 const candidateConfig = 'sha256:' + 'c'.repeat(64);

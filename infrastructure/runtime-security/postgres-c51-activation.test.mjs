@@ -8,6 +8,10 @@ import {validatePostgresC51Acceptance, validatePostgresC51Rehearsal, validatePos
   validatePostgresC51Transition, couplePostgresC51WithKeycloakC48, C36_ACTIVATION_SHA256, C48_KEYCLOAK_REFERENCE,
   C48_KEYCLOAK_CONFIG, C51_ACCEPTANCE, C51_MANIFEST, C51_PROOF} from './postgres-c51-activation.mjs';
 import {PARENT_REFERENCE, PARENT_CONFIG_ID, hash} from './postgres-c51-adjudication.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = await createEvidenceReader(root);

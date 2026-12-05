@@ -8,6 +8,10 @@ import {createEvidenceReader,validateActivation,validateReviewedDefaults} from '
 import {inventory} from './upstream-images.mjs';
 import {validatePostgresTransitionFoundation,checkKeycloakMigrationRuntime,checkPostgresSourceContinuity,
   checkPublishedKeycloakRuntimeComparison,validatePostgresTransitionReadiness,validatePublishedKeycloakMigrationAcceptance,assertPostgresKeycloakCoupling} from './postgres-transition-readiness.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const CONTEXT='infrastructure/keycloak/security-generation/c14-migration-fix/';

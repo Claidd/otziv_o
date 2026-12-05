@@ -5,6 +5,10 @@ import test from 'node:test';
 import {loadPostgresProof,loadPostgresLibxmlProof,adjudicatePostgresLibxml,matchingPostgresFindings,
   effectivePostgresSummary} from './postgres-c15-adjudication.mjs';
 import {summarizeReport} from './scan.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 
 const zipped=async path=>JSON.parse(gunzipSync(await readFile(new URL(path,import.meta.url))));
 async function fixtures(){

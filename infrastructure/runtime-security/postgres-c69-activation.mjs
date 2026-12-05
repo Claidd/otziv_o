@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {hash} from './postgres-c51-adjudication.mjs';
-import {c69Receipt, C69_PARENT as PARENT, C69_PARENT_CONFIG as PARENT_ID} from './postgres-c69-adjudication.mjs';
+import {C69_PARENT as PARENT, C69_PARENT_CONFIG as PARENT_ID} from './postgres-c69-adjudication.mjs';
+// The C69 receipt and its C64 lineage replay under the PostgreSQL review renewal of 2026-12-05.
+import {c69Receipt, verifyRenewedActiveImage, withPostgresReviewRenewal} from './postgres-review-renewal.mjs';
 import {C48_KEYCLOAK_REFERENCE, C48_KEYCLOAK_CONFIG, C51_REQUIRED_CHECKS,
   validatePostgresRehearsal} from './postgres-c51-activation.mjs';
 import {validateC64Transition} from './postgres-c64-activation.mjs';
@@ -79,6 +81,8 @@ export async function validateC69Acceptance(entry,read) {
     assert.equal(hash(await read(path)),sha,'postgres_c69_evidence_changed:'+path);
   }
   await validateC69Scan(publication,entry.publication.path,read);
+  const renewed = await verifyRenewedActiveImage(read);
+  assert.deepEqual([renewed.reference,renewed.imageConfigId],[entry.reference,accepted.imageConfigId],'postgres_c69_renewal_image');
   await validatePostgresRehearsal(accepted,read,transition);
   return accepted;
 }
@@ -87,7 +91,7 @@ export async function validateC69Transition(entry,image,read) {
   const accepted = await validateC69Acceptance(entry,read);
   const bytes = await read(source+'c69-postgres-parent.json');
   assert.equal(hash(bytes),parentHash);
-  const parent = await validateC64Transition(JSON.parse(bytes),image,read);
+  const parent = await withPostgresReviewRenewal(() => validateC64Transition(JSON.parse(bytes),image,read));
   assert.equal(parent.postgresReference,PARENT);
   assert.equal(parent.postgresConfigId,PARENT_ID);
   return {...parent,postgresReference:entry.reference,postgresConfigId:accepted.imageConfigId,

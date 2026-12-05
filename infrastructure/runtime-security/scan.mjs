@@ -16,7 +16,8 @@ import { adjudicatePostgresC51Image, C51_POSTGRES_PROOF_LABEL } from './postgres
 import { adjudicateC54 } from './postgres-c54-adjudication.mjs';
 import { adjudicateC58 } from './postgres-c58-adjudication.mjs';
 import { adjudicateC64, C64_LABEL } from './postgres-c64-quic-extension.mjs';
-import { adjudicateC69, C69_LABEL } from './postgres-c69-adjudication.mjs';
+// C69 scans apply the PostgreSQL review renewal of 2026-12-05 to the unchanged C69 adjudication.
+import { adjudicateC69, C69_LABEL } from './postgres-review-renewal.mjs';
 import { combinedScanSummary } from './scan-verdict.mjs';
 
 export const TRIVY_IMAGE = 'aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969'; // 0.74.0

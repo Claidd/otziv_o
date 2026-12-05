@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEvidenceReader,validateRepositoryDefaults} from './reviewed-image-defaults.mjs';
 import {checkKeycloakC22Evidence,validateKeycloakC22Acceptance,coupleKeycloakC22,KEYCLOAK_C22_ROOT as root} from './keycloak-c22-acceptance.mjs';
+import {enterPostgresReviewRenewal} from './postgres-review-renewal.mjs';
+
+// Historical PostgreSQL proofs replay as of the review renewal of 2026-12-05.
+enterPostgresReviewRenewal();
 const read=await createEvidenceReader(process.cwd()),json=async p=>JSON.parse(await read(p));
 const evidence={};
 for(const [key,path] of Object.entries({runtime:'runtime.json',capture:'rehearsal/capture.json',replay:'rehearsal/replay.json',
