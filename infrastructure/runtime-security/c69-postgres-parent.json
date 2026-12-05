@@ -1,0 +1,27 @@
+{
+  "component": "postgres",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+  "commit": "5c05ea9dc719781f31c690ae22b8a430863609d4",
+  "run": "46187501771",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c64-postgres.json",
+    "sha256": "0289ffb160bc9e98f29c1b5c6afb13b44ef5899d7c4f1367a32d305e79b471f8"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c64-postgres/publication/publication.json",
+    "sha256": "378877e309c3f8655f4171f371313d9666ec8c992ae647bb65f6603c05f59f39"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c64-postgres/anonymous/anonymous-download.json",
+    "sha256": "97cca75972d4db692c73fcf9d077f92186d273eb10cff8dd33048d9381ee5f11"
+  },
+  "postgresC64Acceptance": {
+    "path": "infrastructure/runtime-security/proofs/c64-postgres/acceptance.json",
+    "sha256": "3163127cb0ba9455d51bf69a11a095bb00d885fceecdce50d2fba726e87ee56c"
+  },
+  "databaseTransition": {
+    "path": "infrastructure/runtime-security/proofs/c64-postgres/acceptance.json",
+    "sha256": "3163127cb0ba9455d51bf69a11a095bb00d885fceecdce50d2fba726e87ee56c"
+  }
+}

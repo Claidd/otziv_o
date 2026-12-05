@@ -267,7 +267,7 @@ services:
       - internal_net
 
   keycloak-postgres:
-    image: ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052
+    image: ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002
     container_name: otziv-keycloak-postgres
     environment:
       POSTGRES_USER: keycloak

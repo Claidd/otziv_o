@@ -60,6 +60,13 @@ test('browser images refresh Debian security packages and require fixed libexpat
     assert.ok(aptInstall, `${file}: expected explicit apt package install`);
     assert.ok(aptInstall[1].split(/\s+/).includes('libexpat1'), `${file}: install libexpat1 before checking its version`);
     assert.match(dockerfile, /dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' libexpat1\)" ge '2\.9\.0-1~deb13u1'/);
+    // Debian trixie fix for CVE-2026-107494 and CVE-2026-124709 (OpenSSL 3.5.10).
+    for (const pkg of ['openssl', 'libssl3t64', 'openssl-provider-legacy']) {
+      assert.ok(
+        dockerfile.includes(`dpkg --compare-versions "$(dpkg-query -W -f='\${Version}' ${pkg})" ge '3.5.10-1~deb13u1'`),
+        `${file}: require fixed ${pkg}`
+      );
+    }
   }
 });
 

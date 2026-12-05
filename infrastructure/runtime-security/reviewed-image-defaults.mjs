@@ -23,6 +23,8 @@ import {validateC68ActivationScan} from './c68-refresh.mjs';
 import {validateC64Acceptance,validateC64Transition} from './postgres-c64-activation.mjs';
 import {coupleC64WithC66, validateC66Acceptance, manifest as passkeyManifest} from './passkeys-c66-activation.mjs';
 import {selectPostgresC64Fixture} from './ci-postgres-c64-fixture.mjs';
+import {validateC69Acceptance,validateC69Transition,coupleC69WithC66} from './postgres-c69-activation.mjs';
+import {selectPostgresC69Fixture} from './ci-postgres-c69-fixture.mjs';
 import {validateC61ActivationScan} from './c61-refresh.mjs';
 import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
@@ -271,7 +273,9 @@ export async function validateActivation(image, entry, manifestBytes, read) {
   const anonymous = await proof(entry.anonymous);
   const identity = { commit: entry.commit, run: entry.run, attempt: entry.attempt };
   const digest = validatePublication(publication.value, identity, publicationImage, sha256(selected.manifestBytes), selected.manifestSet);
-  if (selected.manifestSet === 'c64-postgres') {
+  if (selected.manifestSet === 'c69-postgres') {
+    await validateC69Acceptance(entry,read);
+  } else if (selected.manifestSet === 'c64-postgres') {
     await validateC64Acceptance(entry,read);
   } else if (selected.manifestSet === 'c58-postgres') {
     await validateC58Acceptance(entry,read);
@@ -416,8 +420,11 @@ const SSL_REFRESH_KEYCLOAK_MANIFESTS = new Set([
 ]);
 
 export async function coupleRegisteredKeycloak(readiness, issuer, read) {
+  // The C66 issuer was accepted with C64 and rehearsed again with the C69 OpenSSL refresh.
   if (issuer?.manifest?.path === passkeyManifest)
-    return coupleC64WithC66(readiness, issuer, read, validateActivation);
+    return readiness?.postgresC69Acceptance
+      ? coupleC69WithC66(readiness, issuer, read, validateActivation)
+      : coupleC64WithC66(readiness, issuer, read, validateActivation);
   // A C51 database transition is accepted only with its own C48 issuer pairing.
   if (readiness?.postgresC51Acceptance)
     return couplePostgresC51WithKeycloakC48(readiness, issuer, read, validateActivation);
@@ -445,7 +452,9 @@ export async function validateReviewedDefaults(rows, manifestBytes, activations,
   const entries = activations?.images || [];
   assert.ok(Array.isArray(entries), 'activation_index_images');
   if (entries.some(entry => entry.component === 'keycloak' && entry.manifest?.path === passkeyManifest)) {
-    selectPostgresC64Fixture(activations, rows);
+    const postgres = entries.find(entry => entry.component === 'postgres');
+    (postgres?.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c69-postgres.json'
+      ? selectPostgresC69Fixture : selectPostgresC64Fixture)(activations, rows);
   }
   const registered = new Map();
   const databasePreparations = new Map();
@@ -458,6 +467,8 @@ export async function validateReviewedDefaults(rows, manifestBytes, activations,
         ? validateDatabaseTransitionReadiness(entry, image, read)
         : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c23-postgres.json'
           ? validateSslRefreshTransition(entry, image, read)
+          : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c69-postgres.json'
+            ? validateC69Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c64-postgres.json'
             ? validateC64Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c58-postgres.json'

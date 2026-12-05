@@ -257,3 +257,8 @@ infrastructure/runtime-security/adjudications/owner-acceptances-c68/** -text
 infrastructure/runtime-security/*c68* text eol=lf
 infrastructure/runtime-security/builds/c68-*/** text eol=lf
 infrastructure/runtime-security/proofs/c68-*/** -text
+
+# C69 PostgreSQL OpenSSL package refresh and byte-bound evidence.
+infrastructure/runtime-security/*c69* text eol=lf
+infrastructure/runtime-security/builds/c69-postgres/** text eol=lf
+infrastructure/runtime-security/proofs/c69-postgres/** -text

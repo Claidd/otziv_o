@@ -20,6 +20,8 @@ export const C51_MANIFEST='infrastructure/runtime-security/reviewed-images-c51-p
 export const C51_PROOF='infrastructure/runtime-security/proofs/c51-postgres/';
 export const C51_ACCEPTANCE=C51_PROOF+'acceptance.json';
 const C48_KEYCLOAK_MANIFEST='infrastructure/runtime-security/reviewed-images-c48-keycloak.json';
+// Earlier generations rehearsed with the C48 issuer; a later transition names its own exact issuer pair.
+const C48_ISSUER=Object.freeze({reference:C48_KEYCLOAK_REFERENCE,config:C48_KEYCLOAK_CONFIG});
 const C36_MANIFEST='infrastructure/runtime-security/reviewed-images-c36-postgres.json';
 // Exact bytes of the C36 activation entry that C51 replaces.
 export const C36_ACTIVATION_SHA256='e817ee13121794b59975bc4d5a25b715dcd4f76abbeac4e8f0d80dd2176b4367';
@@ -162,7 +164,7 @@ export function validatePostgresC51Rehearsal(value,read){
 }
 
 export async function validatePostgresRehearsal(value,read,transition){
-  const {generation,source,sourceConfig,sourceVersion='17.11',targetVersion,checks} = transition;
+  const {generation,source,sourceConfig,sourceVersion='17.11',targetVersion,checks,issuer=C48_ISSUER} = transition;
   assert.ok(['17.11','17.12'].includes(sourceVersion),'postgres_rehearsal_source_version_unsupported');
   const capture=JSON.parse(await read(value.capturePath)),replay=JSON.parse(await read(value.replayPath));
   for(const record of [capture,replay]){
@@ -174,8 +176,8 @@ export async function validatePostgresRehearsal(value,read,transition){
     assert.equal(record.sourceScope,'LOCAL_PROD_LIKE_KEYCLOAK','postgres_c51_rehearsal_scope');
     assert.equal(record.sourcePostgres,source,'postgres_c51_rehearsal_parent');
     assert.equal(record.sourcePostgresConfig,sourceConfig,'postgres_c51_rehearsal_parent_config');
-    assert.equal(record.keycloak,C48_KEYCLOAK_REFERENCE,'postgres_c51_rehearsal_issuer');
-    assert.equal(record.keycloakConfig,C48_KEYCLOAK_CONFIG,'postgres_c51_rehearsal_issuer_config');
+    assert.equal(record.keycloak,issuer.reference,'postgres_c51_rehearsal_issuer');
+    assert.equal(record.keycloakConfig,issuer.config,'postgres_c51_rehearsal_issuer_config');
     assert.equal(record.executedScriptSha256,value.executedSources?.[SOURCE+'postgres-'+generation+'-rehearsal.py'],
       'postgres_c51_rehearsal_script');
   }
@@ -183,8 +185,8 @@ export async function validatePostgresRehearsal(value,read,transition){
   checksPassed(replay,checks,'postgres_c51_rehearsal');
   assert.equal(replay.candidatePostgres,value.reference,'postgres_c51_rehearsal_candidate');
   sameId(replay.candidatePostgresLocalId,value.imageConfigId,value.reference);
-  assert.equal(replay.candidate,C48_KEYCLOAK_REFERENCE,'postgres_c51_rehearsal_candidate_keycloak');
-  sameId(replay.candidateLocalId,C48_KEYCLOAK_CONFIG,C48_KEYCLOAK_REFERENCE);
+  assert.equal(replay.candidate,issuer.reference,'postgres_c51_rehearsal_candidate_keycloak');
+  sameId(replay.candidateLocalId,issuer.config,issuer.reference);
   assert.match(capture.dumpSha256||'',/^[a-f0-9]{64}$/,'postgres_c51_rehearsal_dump_missing');
   assert.equal(replay.dumpSha256,capture.dumpSha256,'postgres_c51_rehearsal_dump');
   assert.deepEqual(replay.ownedResourcesRemaining,{container:0,volume:0,network:0},'postgres_c51_rehearsal_cleanup');
@@ -212,7 +214,7 @@ export function validatePostgresC51CaptureWindow(window,capture,captureSha256,so
 }
 
 function validateCaptureWindow(window,capture,captureSha256,sourceSha256,transition){
-  const {generation,source:databaseSource,sourceConfig} = transition;
+  const {generation,source:databaseSource,sourceConfig,issuer=C48_ISSUER} = transition;
   assert.equal(window.schema,'otziv-postgres-'+generation+'-capture-window-v1','postgres_c51_window_schema');
   assert.equal(window.result,'PASS','postgres_c51_window_failed');
   assert.match(sourceSha256||'',/^[a-f0-9]{64}$/,'postgres_c51_window_source_missing');
@@ -227,12 +229,12 @@ function validateCaptureWindow(window,capture,captureSha256,sourceSha256,transit
     'postgres_c51_window_ownership');
   assert.equal(window.temporaryNetwork.internal,true,'postgres_c51_window_not_internal');
   assert.equal(window.temporaryNetworkRemaining,0,'postgres_c51_window_network_leak');
-  const images={keycloak:C48_KEYCLOAK_REFERENCE,'keycloak-postgres':databaseSource};
+  const images={keycloak:issuer.reference,'keycloak-postgres':databaseSource};
   assert.deepEqual(Object.keys(window.before||{}).sort(),Object.keys(images).sort(),'postgres_c51_window_services');
   const keys=['id','imageId','startedAt','restarts','running','networks','portBindings'];
   for(const [service,reference]of Object.entries(images)){
     const before=window.before[service],after=window.after?.[service],isolated=window.isolated?.[service];
-    const config=service==='keycloak'?C48_KEYCLOAK_CONFIG:sourceConfig;
+    const config=service==='keycloak'?issuer.config:sourceConfig;
     assert.ok([config,'sha256:'+reference.split('@sha256:')[1]].includes(before.imageId),'postgres_c51_window_image:'+service);
     assert.deepEqual([before.running,before.networks,before.portBindings],[true,[window.originalNetwork],{}],
       'postgres_c51_window_source_state:'+service);

@@ -1,0 +1,585 @@
+{
+  "schema": "otziv-postgres-c69-rehearsal-v1",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "local_docker_only",
+      "passed": true
+    },
+    {
+      "name": "internal_network",
+      "passed": true
+    },
+    {
+      "name": "restored_critical_records_exact",
+      "passed": true
+    },
+    {
+      "name": "capture_stable_tables_restored_exact",
+      "passed": true
+    },
+    {
+      "name": "source-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "source-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "source-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "source_existing_password_login",
+      "passed": true
+    },
+    {
+      "name": "source_roles_and_credentials_preserved",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_source-kc",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_source-pg",
+      "passed": true
+    },
+    {
+      "name": "same_volume_all_tables_exact",
+      "passed": true
+    },
+    {
+      "name": "server_version_unchanged",
+      "passed": true
+    },
+    {
+      "name": "postgres_indexes_valid",
+      "passed": true
+    },
+    {
+      "name": "same_volume_encoding",
+      "passed": true
+    },
+    {
+      "name": "same_volume_locale",
+      "passed": true
+    },
+    {
+      "name": "same_volume_clusterIdentifier",
+      "passed": true
+    },
+    {
+      "name": "same_volume_extensions",
+      "passed": true
+    },
+    {
+      "name": "same_volume_configSha256",
+      "passed": true
+    },
+    {
+      "name": "same_volume_hbaSha256",
+      "passed": true
+    },
+    {
+      "name": "same_volume_identSha256",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "candidate-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "existing_admin_password_login",
+      "passed": true
+    },
+    {
+      "name": "existing_roles_and_credentials_preserved",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated_provider_denied",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_candidate-kc",
+      "passed": true
+    },
+    {
+      "name": "library_patch_no_schema_migration",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_candidate-pg",
+      "passed": true
+    },
+    {
+      "name": "same_volume_rollback_preserves_all_post_upgrade_writes",
+      "passed": true
+    },
+    {
+      "name": "same-volume-old-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "same-volume-old-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "same-volume-old-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "same_volume_old_issuer_login",
+      "passed": true
+    },
+    {
+      "name": "same_volume_old_issuer_credentials_preserved",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_same-volume-old-kc",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_rollback-pg",
+      "passed": true
+    },
+    {
+      "name": "fresh_rollback_restore_preserves_all_post_upgrade_writes",
+      "passed": true
+    },
+    {
+      "name": "restored-kc_oidc_discovery",
+      "passed": true
+    },
+    {
+      "name": "restored-kc_health_ready",
+      "passed": true
+    },
+    {
+      "name": "restored-kc_existing_admin_read",
+      "passed": true
+    },
+    {
+      "name": "restored_existing_password_login",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_restored-kc",
+      "passed": true
+    },
+    {
+      "name": "restored_roles_and_credentials_preserved",
+      "passed": true
+    },
+    {
+      "name": "clean_stop_restored-pg",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_http",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_source-pg",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_source-kc",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_candidate-pg",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_candidate-kc",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_rollback-pg",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_same-volume-old-kc",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_restored-pg",
+      "passed": true
+    },
+    {
+      "name": "no_published_ports_restored-kc",
+      "passed": true
+    }
+  ],
+  "startedAt": "2026-12-05T00:42:24.006698+00:00",
+  "productionWrites": false,
+  "sourceScope": "LOCAL_PROD_LIKE_KEYCLOAK",
+  "privateRowsPublished": false,
+  "publishedPorts": 0,
+  "sourcePostgres": "ghcr.io/claidd/otziv-security@sha256:424d740556e05b53387471e87ce10c8e11399bef1b2f97aad294dd9c955a9052",
+  "sourcePostgresConfig": "sha256:3b23eda4460c197a4843e151e00862f8d21f102acc92fbac4aeae7b8a1e546b6",
+  "keycloak": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "keycloakConfig": "sha256:41dd58dcb9f4efd361de01bd173724301ecc22a21fed5b7924a6bc9a4e3103b7",
+  "executedScriptSha256": "9008369793c835a90054a4e40529ddaa94ac53691b47dce6497fca080a3a63d6",
+  "candidate": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "candidateLocalId": "sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "candidatePostgres": "ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002",
+  "candidatePostgresLocalId": "sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002",
+  "dumpSha256": "2341391067b32ffa2f1f63752384cad0f31747f575dc6967150fa54885821a61",
+  "keycloakChecks": {
+    "source-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "candidate-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "same-volume-old-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    },
+    "restored-kc": {
+      "adminCredentialsAvailable": true,
+      "adminRead": true,
+      "realmCount": 2
+    }
+  },
+  "tableCount": 102,
+  "stableTableCount": 102,
+  "sourceDatabase": {
+    "locale": {
+      "ctype": "en_US.utf8",
+      "collate": "en_US.utf8",
+      "provider": "c",
+      "actualVersion": "2.41",
+      "providerLocale": null,
+      "recordedVersion": "2.41"
+    },
+    "encoding": "UTF8",
+    "settings": {
+      "jit": "on",
+      "lc_time": "en_US.utf8",
+      "TimeZone": "Asia/Irkutsk",
+      "wal_level": "replica",
+      "lc_numeric": "en_US.utf8",
+      "lc_messages": "en_US.utf8",
+      "lc_monetary": "en_US.utf8",
+      "archive_mode": "off",
+      "wal_log_hints": "off",
+      "data_checksums": "off",
+      "jit_above_cost": "100000",
+      "max_connections": "100",
+      "max_wal_senders": "10",
+      "max_replication_slots": "10"
+    },
+    "hbaSha256": "af0fdb739b67d1a552cd82c19311b813e753d4f651a61e6b563f48b55dca5e74",
+    "extensions": [
+      {
+        "name": "plpgsql",
+        "version": "1.0"
+      }
+    ],
+    "inRecovery": false,
+    "roleCounts": {
+      "login": 1,
+      "total": 16,
+      "superuser": 1,
+      "replication": 1
+    },
+    "identSha256": "b4dfef08731a7d20a3bb724ad4cf3e1cd91ec01fbe51349c6a3acc5704072965",
+    "replication": {
+      "slots": 0,
+      "activeSlots": 0,
+      "logicalSlots": 0,
+      "physicalSlots": 0
+    },
+    "configSha256": "e9b2854430bb3fb0801fcf5df82729344a3f730c4921fd64f0da83fcbd5375c5",
+    "jitAvailable": false,
+    "publications": 0,
+    "schemaCounts": {
+      "total": 4,
+      "application": 1
+    },
+    "databaseBytes": 13588147,
+    "queryReadOnly": "off",
+    "serverVersion": "17.12",
+    "subscriptions": 0,
+    "foreignServers": 0,
+    "usedCollations": [
+      {
+        "oid": "100",
+        "custom": false,
+        "provider": "d",
+        "catalogName": "default",
+        "actualVersion": "2.41",
+        "deterministic": true,
+        "recordedVersion": null
+      }
+    ],
+    "clusterIdentifier": "7715613927850631206",
+    "customTablespaces": 0,
+    "preloadConfigured": false,
+    "applicationObjects": {
+      "views": 0,
+      "tables": 102,
+      "indexes": 248,
+      "sequences": 0,
+      "foreignTables": 0,
+      "unloggedTables": 0
+    },
+    "availableExtensions": [
+      "amcheck",
+      "autoinc",
+      "bloom",
+      "btree_gin",
+      "btree_gist",
+      "citext",
+      "cube",
+      "dblink",
+      "dict_int",
+      "dict_xsyn",
+      "earthdistance",
+      "file_fdw",
+      "fuzzystrmatch",
+      "hstore",
+      "insert_username",
+      "intagg",
+      "intarray",
+      "isn",
+      "lo",
+      "ltree",
+      "moddatetime",
+      "pageinspect",
+      "pg_buffercache",
+      "pg_freespacemap",
+      "pg_prewarm",
+      "pg_stat_statements",
+      "pg_surgery",
+      "pg_trgm",
+      "pg_visibility",
+      "pg_walinspect",
+      "pgcrypto",
+      "pgrowlocks",
+      "pgstattuple",
+      "plpgsql",
+      "postgres_fdw",
+      "refint",
+      "seg",
+      "sslinfo",
+      "tablefunc",
+      "tcn",
+      "tsm_system_rows",
+      "tsm_system_time",
+      "unaccent",
+      "uuid-ossp",
+      "xml2"
+    ],
+    "serverVersionNumber": "170012",
+    "databaseRoleSettings": 0,
+    "nonTemplateDatabases": [
+      {
+        "oid": "5",
+        "bytes": 7602703,
+        "ctype": "en_US.utf8",
+        "collate": "en_US.utf8",
+        "encoding": "UTF8",
+        "provider": "c",
+        "actualVersion": "2.41",
+        "recordedVersion": "2.41"
+      },
+      {
+        "oid": "16384",
+        "bytes": 13588147,
+        "ctype": "en_US.utf8",
+        "collate": "en_US.utf8",
+        "encoding": "UTF8",
+        "provider": "c",
+        "actualVersion": "2.41",
+        "recordedVersion": "2.41"
+      }
+    ],
+    "localPreloadConfigured": false,
+    "replicationConnections": 0,
+    "archiveCommandConfigured": false,
+    "sessionPreloadConfigured": false
+  },
+  "candidateDatabase": {
+    "locale": {
+      "ctype": "en_US.utf8",
+      "collate": "en_US.utf8",
+      "provider": "c",
+      "actualVersion": "2.41",
+      "providerLocale": null,
+      "recordedVersion": "2.41"
+    },
+    "encoding": "UTF8",
+    "settings": {
+      "jit": "on",
+      "lc_time": "en_US.utf8",
+      "TimeZone": "Asia/Irkutsk",
+      "wal_level": "replica",
+      "lc_numeric": "en_US.utf8",
+      "lc_messages": "en_US.utf8",
+      "lc_monetary": "en_US.utf8",
+      "archive_mode": "off",
+      "wal_log_hints": "off",
+      "data_checksums": "off",
+      "jit_above_cost": "100000",
+      "max_connections": "100",
+      "max_wal_senders": "10",
+      "max_replication_slots": "10"
+    },
+    "hbaSha256": "af0fdb739b67d1a552cd82c19311b813e753d4f651a61e6b563f48b55dca5e74",
+    "extensions": [
+      {
+        "name": "plpgsql",
+        "version": "1.0"
+      }
+    ],
+    "inRecovery": false,
+    "roleCounts": {
+      "login": 1,
+      "total": 16,
+      "superuser": 1,
+      "replication": 1
+    },
+    "identSha256": "b4dfef08731a7d20a3bb724ad4cf3e1cd91ec01fbe51349c6a3acc5704072965",
+    "replication": {
+      "slots": 0,
+      "activeSlots": 0,
+      "logicalSlots": 0,
+      "physicalSlots": 0
+    },
+    "configSha256": "e9b2854430bb3fb0801fcf5df82729344a3f730c4921fd64f0da83fcbd5375c5",
+    "jitAvailable": false,
+    "publications": 0,
+    "schemaCounts": {
+      "total": 4,
+      "application": 1
+    },
+    "databaseBytes": 13588147,
+    "queryReadOnly": "off",
+    "serverVersion": "17.12",
+    "subscriptions": 0,
+    "foreignServers": 0,
+    "usedCollations": [
+      {
+        "oid": "100",
+        "custom": false,
+        "provider": "d",
+        "catalogName": "default",
+        "actualVersion": "2.41",
+        "deterministic": true,
+        "recordedVersion": null
+      }
+    ],
+    "clusterIdentifier": "7715613927850631206",
+    "customTablespaces": 0,
+    "preloadConfigured": false,
+    "applicationObjects": {
+      "views": 0,
+      "tables": 102,
+      "indexes": 248,
+      "sequences": 0,
+      "foreignTables": 0,
+      "unloggedTables": 0
+    },
+    "availableExtensions": [
+      "amcheck",
+      "autoinc",
+      "bloom",
+      "btree_gin",
+      "btree_gist",
+      "citext",
+      "cube",
+      "dblink",
+      "dict_int",
+      "dict_xsyn",
+      "earthdistance",
+      "file_fdw",
+      "fuzzystrmatch",
+      "hstore",
+      "insert_username",
+      "intagg",
+      "intarray",
+      "isn",
+      "lo",
+      "ltree",
+      "moddatetime",
+      "pageinspect",
+      "pg_buffercache",
+      "pg_freespacemap",
+      "pg_prewarm",
+      "pg_stat_statements",
+      "pg_surgery",
+      "pg_trgm",
+      "pg_visibility",
+      "pg_walinspect",
+      "pgcrypto",
+      "pgrowlocks",
+      "pgstattuple",
+      "plpgsql",
+      "postgres_fdw",
+      "refint",
+      "seg",
+      "sslinfo",
+      "tablefunc",
+      "tcn",
+      "tsm_system_rows",
+      "tsm_system_time",
+      "unaccent",
+      "uuid-ossp",
+      "xml2"
+    ],
+    "serverVersionNumber": "170012",
+    "databaseRoleSettings": 0,
+    "nonTemplateDatabases": [
+      {
+        "oid": "5",
+        "bytes": 7602703,
+        "ctype": "en_US.utf8",
+        "collate": "en_US.utf8",
+        "encoding": "UTF8",
+        "provider": "c",
+        "actualVersion": "2.41",
+        "recordedVersion": "2.41"
+      },
+      {
+        "oid": "16384",
+        "bytes": 13588147,
+        "ctype": "en_US.utf8",
+        "collate": "en_US.utf8",
+        "encoding": "UTF8",
+        "provider": "c",
+        "actualVersion": "2.41",
+        "recordedVersion": "2.41"
+      }
+    ],
+    "localPreloadConfigured": false,
+    "replicationConnections": 0,
+    "archiveCommandConfigured": false,
+    "sessionPreloadConfigured": false
+  },
+  "ownedResourcesRemaining": {
+    "container": 0,
+    "volume": 0,
+    "network": 0
+  },
+  "completedAt": "2026-12-05T00:45:33.935642+00:00"
+}
