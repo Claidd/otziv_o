@@ -6,6 +6,7 @@ import { effectiveGosuSummary } from './postgres-gosu-adjudication.mjs';
 import { effectivePostgresC36Summary } from './postgres-c36-adjudication.mjs';
 import { effectiveC58Summary } from './postgres-c58-adjudication.mjs';
 import { effectiveC64Summary } from './postgres-c64-quic-extension.mjs';
+import { effectiveC69Summary } from './postgres-c69-adjudication.mjs';
 import { effectiveC54Summary } from './postgres-c54-adjudication.mjs';
 import { effectivePostgresC51Summary } from './postgres-c51-adjudication.mjs';
 import { effectiveRiskAcceptanceSummary, OPENFGA_ACCEPTED_STATUS } from './grafana-openfga-acceptance.mjs';
@@ -62,6 +63,11 @@ export function combinedScanSummary(summary, { grafana = null, alloy = null, pos
   if (postgres.schema === 'otziv-postgres-c58-adjudication-v1') {
     assert.equal(gosu, null, 'postgres_c58_duplicate_gosu_review');
     const reviewed = effectiveC58Summary(counters, postgres);
+    return rejected ? { ...reviewed, result: 'FAIL' } : reviewed;
+  }
+  if (postgres.schema === 'otziv-postgres-c69-adjudication-v1') {
+    assert.equal(gosu, null, 'postgres_c69_duplicate_gosu_review');
+    const reviewed = effectiveC69Summary(counters, postgres);
     return rejected ? { ...reviewed, result: 'FAIL' } : reviewed;
   }
   if (postgres.schema === 'otziv-postgres-c64-adjudication-v1') {

@@ -16,6 +16,7 @@ import { adjudicatePostgresC51Image, C51_POSTGRES_PROOF_LABEL } from './postgres
 import { adjudicateC54 } from './postgres-c54-adjudication.mjs';
 import { adjudicateC58 } from './postgres-c58-adjudication.mjs';
 import { adjudicateC64, C64_LABEL } from './postgres-c64-quic-extension.mjs';
+import { adjudicateC69, C69_LABEL } from './postgres-c69-adjudication.mjs';
 import { combinedScanSummary } from './scan-verdict.mjs';
 
 export const TRIVY_IMAGE = 'aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969'; // 0.74.0
@@ -117,8 +118,11 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     const postgresC51 = alloyProofLabel === C51_POSTGRES_PROOF_LABEL;
     const postgresC58 = alloyProofLabel === 'postgres-c58-gosu-go1274';
     const postgresC64 = alloyProofLabel === C64_LABEL;
+    const postgresC69 = alloyProofLabel === C69_LABEL;
     const postgresC54 = alloyProofLabel === 'postgres-17.12';
-    const postgres = kind === 'image' ? await (postgresC64
+    const postgres = kind === 'image' ? await (postgresC69
+      ? adjudicateC69(report, reportBytes, immutableImageId, scratch)
+      : postgresC64
       ? adjudicateC64(report, reportBytes, immutableImageId, scratch)
       : postgresC58
       ? adjudicateC58(report, reportBytes, immutableImageId, scratch)
@@ -129,7 +133,7 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
       : postgresC36
         ? adjudicatePostgresC36Image(report, reportBytes, immutableImageId, scratch)
         : adjudicatePostgresImage(report, reportBytes, immutableImageId, scratch)) : null;
-    const gosu = kind === 'image' && !postgresC36 && !postgresC51 && !postgresC54 && !postgresC58 && !postgresC64
+    const gosu = kind === 'image' && !postgresC36 && !postgresC51 && !postgresC54 && !postgresC58 && !postgresC64 && !postgresC69
       ? await adjudicatePostgresGosu(report, reportBytes, immutableImageId, scratch, postgres) : null;
     for (const receipt of [alloy, postgres]) if (receipt?.sslRefresh) {
       await copyFile(join(scratch, receipt.sslRefresh.component + '-runtime-refresh.json.gz'),
@@ -146,6 +150,10 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     if (postgresC64 && postgres?.runtimeProofSha256) {
       await copyFile(join(scratch, 'postgres-runtime-c64.json.gz'),
         destination.replace(/\.json$/, '') + '.runtime-c64.json.gz');
+    }
+    if (postgresC69 && postgres?.runtimeProofSha256) {
+      await copyFile(join(scratch, 'postgres-runtime-c69.json.gz'),
+        destination.replace(/\.json$/, '') + '.runtime-c69.json.gz');
     }
     if (postgresC54 && postgres?.runtimeProofSha256) {
       await copyFile(join(scratch, 'postgres-runtime-c54.json.gz'),
