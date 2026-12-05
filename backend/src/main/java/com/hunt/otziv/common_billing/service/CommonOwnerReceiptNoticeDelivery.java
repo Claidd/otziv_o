@@ -2,6 +2,7 @@ package com.hunt.otziv.common_billing.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hunt.otziv.c_companies.api.ClientChatMessenger;
 import com.hunt.otziv.common_billing.api.CommonOwnerReceiptConfirmation;
 import com.hunt.otziv.common_billing.dto.CommonManualPaymentAttributionRequest;
 import com.hunt.otziv.contractor_payments.model.ContractorRecipientType;
@@ -43,14 +44,24 @@ public class CommonOwnerReceiptNoticeDelivery {
         }
     }
 
-    private record Report(long invoiceId, String title, String reporter, String requestJson) {}
+    private record Report(long invoiceId, String title, String reporter, String requestJson,
+                          String companyTitle, String chatLink) {}
 
     private void deliver(long reportId) {
+        // The chat company is the one the invoice messages go to (CommonInvoiceInitializationService.chatCompany):
+        // the account's invoice company, otherwise the company of the first order still in the invoice.
         var report = jdbc.query("""
-                SELECT i.invoice_id, i.title, r.reported_by, r.request_json
+                SELECT i.invoice_id, i.title, r.reported_by, r.request_json, c.company_title, c.company_url_chat
                 FROM common_owner_receipt_approval r JOIN common_invoices i ON i.invoice_id=r.pending_invoice_id
+                LEFT JOIN common_billing_accounts a ON a.account_id=i.account_id
+                LEFT JOIN companies c ON c.company_id=COALESCE(a.invoice_company_id, (
+                    SELECT o.order_company FROM common_invoice_orders io JOIN orders o ON o.order_id=io.order_id
+                    WHERE io.invoice_id=i.invoice_id AND o.order_company IS NOT NULL
+                      AND (io.silence_archived_at IS NULL OR io.active_membership=TRUE OR i.status='ARCHIVED')
+                    ORDER BY io.invoice_order_id LIMIT 1))
                 WHERE r.id=?
-                """, (rs, n) -> new Report(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4)),
+                """, (rs, n) -> new Report(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6)),
                 reportId).stream().findFirst().orElse(null);
         if (report == null) return;
         var route = chats.forInvoice(report.invoiceId()).orElse(null);
@@ -108,7 +119,12 @@ public class CommonOwnerReceiptNoticeDelivery {
                 .mapToLong(row -> row.amountKopecks()).sum();
         long total = request.attributions().stream().mapToLong(row -> row.amountKopecks()).sum();
         String amount = rubles(owner) + (total == owner ? "" : " из " + rubles(total) + " по счёту");
+        String company = report.companyTitle() == null || report.companyTitle().isBlank()
+                ? "" : "\nКомпания: " + report.companyTitle().trim();
         return "Общий счёт №" + report.invoiceId() + " · " + report.title()
+                + company
+                // Where the client's chat is, so the owner finds the receipt without searching every messenger.
+                + "\nГруппа клиента: " + ClientChatMessenger.label(report.chatLink())
                 + "\nМенеджер " + report.reporter() + " отметил перевод владельцу. Владельцу: " + amount
                 + "\nКомментарий: " + request.reason()
                 + "\n\nСверьте поступление с выпиской. Кнопка подтвердит перевод и закроет общий счёт. "

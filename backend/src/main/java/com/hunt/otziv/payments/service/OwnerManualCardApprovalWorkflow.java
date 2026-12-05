@@ -1,5 +1,6 @@
 package com.hunt.otziv.payments.service;
 
+import com.hunt.otziv.c_companies.api.ClientChatMessenger;
 import com.hunt.otziv.c_companies.model.Company;
 import com.hunt.otziv.contractor_payments.model.ContractorCashDestinationKind;
 import com.hunt.otziv.contractor_payments.model.ContractorRecipientType;
@@ -235,7 +236,8 @@ public class OwnerManualCardApprovalWorkflow {
                         approval.getRequestedBy(), approval.getReason(),
                         link.getStatus() == null ? null : link.getStatus().name(),
                         companyManager == null ? null : companyManager.getId(),
-                        companyManager == null ? null : companyManager.getAuditTelegramGroupChatId()));
+                        companyManager == null ? null : companyManager.getAuditTelegramGroupChatId(),
+                        ClientChatMessenger.label(company == null ? null : company.getUrlChat())));
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

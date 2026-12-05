@@ -1,5 +1,6 @@
 package com.hunt.otziv.payments.service;
 
+import com.hunt.otziv.c_companies.api.ClientChatMessenger;
 import com.hunt.otziv.personal_reminders.service.PersonalReminderService;
 import com.hunt.otziv.t_telegrambot.service.TelegramService;
 import com.hunt.otziv.u_users.model.User;
@@ -391,6 +392,8 @@ public class ManualCardPaymentReviewNotificationService {
                 + "не подтверждает это поступление автоматически."
                 + "\nЗаказ: №" + request.orderId()
                 + "\nКомпания: " + company
+                // Where the client's chat is, so the owner finds the receipt without searching every messenger.
+                + "\nГруппа клиента: " + valueOrDefault(request.clientChat(), ClientChatMessenger.MISSING)
                 + "\nСумма: " + rubles(request.amountKopecks()) + " ₽"
                 + "\nМенеджер: " + valueOrDefault(request.actor(), "не указан")
                 + "\nПричина: " + valueOrDefault(request.reason(), "не указана")
@@ -488,7 +491,8 @@ public class ManualCardPaymentReviewNotificationService {
             String reason,
             String linkStatus,
             Long managerId,
-            Long managerGroupChatId
+            Long managerGroupChatId,
+            String clientChat
     ) {
     }
 }
