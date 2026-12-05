@@ -53,3 +53,12 @@ digest with the active C66 Keycloak: all 102 tables, existing-user login, the
 same-volume rollback to C64 and the fresh-restore rollback passed.
 `proofs/c69-postgres/acceptance.json` binds the publication, download, rehearsal
 and executed sources; CI now scans and exercises the activated C69 digest.
+
+## Before 1 January 2027
+
+The inherited C58-origin decisions, and with them every C69 scan, lapse on
+1 January 2027 together with their C16 source review. A renewed review or a new
+reviewed PostgreSQL generation must be active before that date; otherwise the
+upstream image gate blocks every release. Main CI of the C69 activation once
+failed only on a transient registry pull of the unchanged observer fixture: such
+a failure needs a fresh commit on main, never a rerun of the same Quality gates run.
