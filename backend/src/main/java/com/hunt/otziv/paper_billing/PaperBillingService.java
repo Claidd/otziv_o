@@ -73,6 +73,8 @@ public class PaperBillingService implements com.hunt.otziv.common_billing.api.Ba
         if(payers!=null) payers.remember(company,payer,auth.getName());else store.savePayer(company,encode(payer),auth.getName());
     }
     public Document issue(Target target,IssueRequest request,Authentication auth) {
+        if(target.kind().equals("COMMON_PART"))
+            throw problem("Для нового комплекта откройте общий счёт");
         return issue(target,request,auth,true);
     }
     Document automaticIssue(Target target,IssueRequest request,Authentication auth) {return issue(target,request,auth,false);}
@@ -113,7 +115,8 @@ public class PaperBillingService implements com.hunt.otziv.common_billing.api.Ba
             if(target.kind().equals("COMMON_PART") && !payer((String)existing.get().get("payer_json")).equals(request.payer())) throw problem("Этот запрос уже выпустил счёт с другими реквизитами. Обновите форму");
             return store.document(existing.get());
         }
-        requireNoPartsForWholeTarget(target);
+        if(target.kind().equals("ORDER")) targets.requireStandaloneOrder(target.id());
+        requireBillableWholeTarget(target);
         if(store.hasUnresolvedReceipt(target,null)) throw problem("По прежнему счёту есть несверенное поступление. Новый комплект пока не выпускается");
         requireCancellationNotice(target);
         // Persist buyer independently: a bank/delivery failure must not discard completed form data.
@@ -130,7 +133,7 @@ public class PaperBillingService implements com.hunt.otziv.common_billing.api.Ba
         transaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
         return transaction.execute(status -> {
             var prepared=targets.prepare(target,auth); // canonical Order locks precede the document row
-            requireNoPartsForWholeTarget(target); // Fences an older full-invoice request racing a subset reservation.
+            requireBillableWholeTarget(target);
             if(payers!=null) {
                 var scope=targets.payerCompanies(target,company);payers.lockCompanies(scope);
                 payers.validateSelection(scope,request.payerChoiceId(),request.payerChoiceVersion(),request.payer());
@@ -175,14 +178,19 @@ public class PaperBillingService implements com.hunt.otziv.common_billing.api.Ba
         targets.waitForBankBeforeIssue(target, actor, payload);
     }
 
-    private void requireNoPartsForWholeTarget(Target target) {
-        if(parts!=null && target.kind().equals("COMMON_INVOICE") && !parts.partIds(target.id()).isEmpty())
-            throw problem("Для этого общего счёта уже создавались отдельные комплекты. Выберите свободные заказы для нового счёта; единый счёт на всю сумму недоступен");
+    private void requireBillableWholeTarget(Target target) {
+        if(!target.kind().equals("COMMON_INVOICE")) return;
+        if(!parts.partIds(target.id()).isEmpty())
+            throw problem("По этому общему счёту уже создавались документы. Откройте форму, чтобы выставить комплект на остаток");
+        var positions=parts.positions(target.id());
+        if(positions.isEmpty() || positions.stream().anyMatch(p -> !p.ready() || !p.needsDocument()))
+            throw problem("Для полного комплекта все заказы общего счёта должны быть готовы и ожидать выставления документов");
     }
     private Document issuePart(Target parent,IssueRequest request,Authentication actor,boolean rememberSettings,boolean modeVerified,BankSetup setup) {
         String key=clean(request.requestKey());
         if(!key.matches("[A-Za-z0-9-]{8,64}")) throw problem("Обновите форму перед созданием счёта");
         long company = targets.company(parent,actor);
+        parts.validateSelection(parent.id(),request.orderIds(),key);
         requireCancellationNotice(parent);
         var bankSettings = setup == null ? bankSetup() : setup;
         if (!modeVerified) {

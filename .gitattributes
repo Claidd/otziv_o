@@ -266,3 +266,8 @@ infrastructure/runtime-security/proofs/c69-postgres/** -text
 # PostgreSQL review renewal of December 2026 and its byte-bound evidence.
 infrastructure/runtime-security/postgres-review-renewal*.mjs text eol=lf
 infrastructure/runtime-security/adjudications/postgres-review-renewal-2026-12/** -text
+
+# Node development runtime and byte-bound publication evidence.
+infrastructure/runtime-security/*c70* text eol=lf
+infrastructure/runtime-security/builds/c70-node/** text eol=lf
+infrastructure/runtime-security/proofs/c70-node/** -text

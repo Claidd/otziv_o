@@ -53,6 +53,7 @@ export class PayPageComponent {
   readonly sbpBanksError = signal('');
   readonly selectedSbpBankId = signal('');
   readonly refreshingPayment = signal(false);
+  readonly statusCheckFailed = signal(false);
 
   private lastReturnRefreshAt = 0;
 
@@ -185,6 +186,8 @@ export class PayPageComponent {
     const email = this.email().trim();
     return Boolean(
       this.payment()?.payable &&
+      !this.refreshingPayment() &&
+      !this.statusCheckFailed() &&
       email &&
       email.includes('@') &&
       this.offerConsent() &&
@@ -353,11 +356,11 @@ export class PayPageComponent {
           return;
         }
         if (response.paymentUrl) {
+          this.bankSubmitting.set(false);
           if (this.navigatePayment(response.paymentUrl, 'payment')) {
             return;
           }
           this.error.set('Банк вернул недопустимую ссылку оплаты. Переход отменен.');
-          this.bankSubmitting.set(false);
           return;
         }
         this.message.set('Банк не вернул ссылку на оплату. Попробуйте еще раз позже.');
@@ -473,13 +476,16 @@ export class PayPageComponent {
     }
 
     this.loading.set(true);
-    this.paymentRouteRequest.start(this.paymentsApi.getPublicPaymentLink(token), {
+    this.paymentRouteRequest.start(this.paymentsApi.getPublicPaymentLink(token, true), {
       next: (payment) => {
         if (!this.isActiveRoute(routeTicket)) {
           return;
         }
         this.applyPayment(payment);
         this.loading.set(false);
+        if (!payment.payable) {
+          this.refreshPayment(token);
+        }
       },
       error: (err) => {
         if (!this.isActiveRoute(routeTicket)) {
@@ -508,14 +514,17 @@ export class PayPageComponent {
       return;
     }
 
-    this.lastReturnRefreshAt = now;
-    this.refreshingPayment.set(true);
+    this.refreshPayment();
+  }
+
+  refreshPayment(token = this.token()): void {
     const routeTicket = this.captureRoute();
-    const token = this.token();
-    if (!routeTicket || !token) {
-      this.refreshingPayment.set(false);
+    if (!routeTicket || !token || this.refreshingPayment() || this.sbpSubmitting() || this.bankSubmitting()) {
       return;
     }
+    this.lastReturnRefreshAt = Date.now();
+    this.refreshingPayment.set(true);
+    this.statusCheckFailed.set(false);
     this.paymentRouteRequest.start(this.paymentsApi.getPublicPaymentLink(token), {
       next: (payment) => {
         if (!this.isActiveRoute(routeTicket)) {
@@ -531,6 +540,8 @@ export class PayPageComponent {
         if (error instanceof ClientContractError) {
           this.payment.set(null);
           this.error.set('Данные платежа изменились. Обновите страницу перед оплатой.');
+        } else {
+          this.statusCheckFailed.set(true);
         }
         this.refreshingPayment.set(false);
       }
@@ -544,8 +555,6 @@ export class PayPageComponent {
     if (!preserveEmail || !typedEmail) {
       this.email.set(payment.payerEmail ?? '');
     }
-    this.sbpSubmitting.set(false);
-    this.bankSubmitting.set(false);
     if (!payment.payable || this.isFinalStatus(payment.status)) {
       this.sbpPaymentPayload.set('');
       this.sbpPaymentUrl.set('');
@@ -643,6 +652,7 @@ export class PayPageComponent {
     this.sbpBanksError.set('');
     this.selectedSbpBankId.set('');
     this.refreshingPayment.set(false);
+    this.statusCheckFailed.set(false);
     this.lastReturnRefreshAt = 0;
   }
 
@@ -689,6 +699,13 @@ export class PayPageComponent {
         return 'Тестовая оплата подтверждена';
       case 'EXPIRED':
         return 'Срок истек';
+      case 'REFUNDED':
+        return 'Возврат средств';
+      case 'PARTIAL_REFUNDED':
+        return 'Частичный возврат';
+      case 'REVERSED':
+      case 'PARTIAL_REVERSED':
+        return 'Отмена операции';
       case 'NEEDS_RECONCILIATION':
         return 'Сверяем платеж с банком';
       case 'CANCELED':

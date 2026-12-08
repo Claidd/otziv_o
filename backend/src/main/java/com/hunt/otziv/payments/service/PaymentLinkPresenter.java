@@ -80,10 +80,14 @@ public class PaymentLinkPresenter {
     }
 
     PublicPaymentLinkResponse toPublicResponse(PaymentLink link) {
+        return toPublicResponse(link, true);
+    }
+
+    PublicPaymentLinkResponse toPublicResponse(PaymentLink link, boolean includePaymentActions) {
         Order order = link.getOrder();
         ManualRouteReadView requisites = manualRouteReadView(link);
-        boolean payable = link.getBadReviewBankCheckAt() == null && isPayable(link, requisites);
-        boolean contractorRequisitesVisible = !requisites.contractorRoute() || (requisites.available() && payable);
+        boolean payable = includePaymentActions && link.getBadReviewBankCheckAt() == null && isPayable(link, requisites);
+        boolean contractorRequisitesVisible = includePaymentActions && (!requisites.contractorRoute() || (requisites.available() && payable));
         String provider = publicPaymentProvider(link);
         boolean tochkaProvider = PaymentProfile.PROVIDER_TOCHKA.equals(provider);
         TochkaPaymentProfile publicTochkaProfile = tochkaProvider ? resolvePublicTochkaProfile(link.getPaymentProfile()) : null;

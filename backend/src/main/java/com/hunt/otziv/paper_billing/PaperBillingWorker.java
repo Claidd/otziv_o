@@ -51,7 +51,7 @@ public class PaperBillingWorker {
                 if(!"PENDING".equals(r.get("message_delivery")) || !store.claimMessage(id)) return;
                 String outcome="UNKNOWN";
                 try {
-                    var result=delivery.sendIntro(r);
+                    var result=delivery.sendIntro(store.row(id));
                     outcome=result.sent() && result.messageId()!=null?"SENT":ClientMessageDelivery.isKnownUnsent(result)?"PENDING":"UNKNOWN";
                     store.messageDelivery(id,outcome,result.messageId());
                     if(!outcome.equals("SENT")) store.deliveryFailure(id,"Сообщение",result.errorCode(),result.errorMessage());

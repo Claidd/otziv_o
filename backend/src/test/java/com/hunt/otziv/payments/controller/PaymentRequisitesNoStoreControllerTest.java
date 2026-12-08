@@ -45,11 +45,15 @@ class PaymentRequisitesNoStoreControllerTest {
                 mock(WebhookClientIpResolver.class)
         );
 
-        assertNoStore(controller.paymentLink("ordinary-token"), readBody);
+        assertNoStore(controller.paymentLink("ordinary-token", false), readBody);
+        PublicPaymentLinkResponse snapshot = mock(PublicPaymentLinkResponse.class);
+        when(service.publicLinkSnapshot("ordinary-token")).thenReturn(snapshot);
+        assertNoStore(controller.paymentLink("ordinary-token", true), snapshot);
         assertThatThrownBy(() -> controller.reportManualPayment("ordinary-token"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("410 GONE");
         verify(service).publicLink("ordinary-token");
+        verify(service).publicLinkSnapshot("ordinary-token");
         verifyNoMoreInteractions(service);
     }
 

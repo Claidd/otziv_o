@@ -71,9 +71,9 @@ for (const component of C68_COMPONENTS) {
     assert.equal(reviewedImageSetForComponent(component, path).name, `c68-${component}`);
     const parentFolder = PREFIX + 'proofs/' + C68_PARENTS[component] + '/publication/';
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
-    const active = activations.images.find(entry => entry.component === component);
-    // The parent is the image of the component that was active before C68, as published by its reviewed set;
-    // the activation now points at the C68 publication built on top of it.
+    const active = component === 'node'
+      ? JSON.parse(await read(PREFIX + 'proofs/c68-node/activation-candidate.json'))
+      : activations.images.find(entry => entry.component === component);
     assert.equal(parent.reference, image.candidateBaseRef);
     assert.equal(active.manifest.path, path);
     const published = JSON.parse(await read(PREFIX + `proofs/c68-${component}/publication/publication.json`));

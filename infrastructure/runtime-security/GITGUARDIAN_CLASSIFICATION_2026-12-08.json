@@ -1,0 +1,14 @@
+{
+  "schema": "otziv-gitguardian-incident-classification-v1",
+  "observedDate": "2026-12-08",
+  "workspace": "561166",
+  "incident": "39749287",
+  "occurrencesInRelease": ["322722939", "322722940"],
+  "url": "https://dashboard.gitguardian.com/workspace/561166/incidents/39749287?occurrence=322722939",
+  "observedStatus": "Ignored",
+  "observedReason": "Not a secret (false positive)",
+  "verification": "Authenticated incident view highlighted the property name SPDXID in the file inventory entry for etc/passwd. The C70 publication and anonymous SPDX payloads are byte-identical. The incident view confirmed the disposition after owner approval.",
+  "scope": "One incident with 58 occurrences at the time of review",
+  "globalIgnoreRuleCreated": false,
+  "scannerDisabled": false
+}

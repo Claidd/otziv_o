@@ -51,39 +51,73 @@ class CommonPaperPartsMySqlIntegrationTest {
     List<CommonInvoiceOrder> rows(){return jdbc.queryForList("SELECT * FROM common_invoice_orders").stream().map(r->{var i=new CommonInvoiceOrder();var o=new Order();o.setId(((Number)r.get("order_id")).longValue());i.setOrder(o);i.setReady(Boolean.TRUE.equals(r.get("ready")));i.setPaid(Boolean.TRUE.equals(r.get("paid")));i.setActiveMembership(true);i.setOrdinaryAfterPaperCancel(Boolean.TRUE.equals(r.get("ordinary_after_paper_cancel")));i.setAmountKopecks(((Number)r.get("amount_kopecks")).longValue());return i;}).toList();}
     <T>T write(Supplier<T> action){return tx.execute(s->action.get());}
     long part(String key,Long...ids){return write(()->service.create(8,List.of(ids),key));}
-    @Test void sixOrdersCanBeReservedAsThreeTwoAndOneWithoutOverlap() {
-        long a=part("request-a",1L,2L,3L),b=part("request-b",4L,5L),c=part("request-c",6L);
+    long historicalPart(String key,Long...ids) {
+        jdbc.update("INSERT INTO common_invoice_paper_parts(invoice_id,request_key,amount_kopecks,composition_hash) VALUES(8,?,?,?)",
+                key,10000L*ids.length,"0".repeat(64));
+        long id=jdbc.queryForObject("SELECT part_id FROM common_invoice_paper_parts WHERE invoice_id=8 AND request_key=?",Long.class,key);
+        for(long order:ids) jdbc.update("""
+                INSERT INTO common_invoice_paper_part_orders(part_id,order_id,company_id,company_title,amount_kopecks)
+                SELECT ?,o.order_id,c.company_id,c.company_title,10000 FROM orders o JOIN companies c ON c.company_id=o.order_company WHERE o.order_id=?
+                """,id,order);
+        jdbc.update("UPDATE common_invoice_paper_parts SET composition_hash=? WHERE part_id=?",service.composition(id),id);
+        return id;
+    }
+    @Test void readyInvoiceBillsOnlyTheEntireRemainderAndReplaysHistoricalRequests() {
+        long a=historicalPart("request-a",1L,2L,3L),b=historicalPart("request-b",4L,5L),c=part("request-c",6L);
         assertEquals(30000,service.read(a).amountKopecks());assertEquals(20000,service.read(b).amountKopecks());assertEquals(10000,service.read(c).amountKopecks());
         assertEquals(a,part("request-a",3L,2L,1L));assertThrows(RuntimeException.class,()->part("request-d",3L,4L));assertThrows(RuntimeException.class,()->part("request-a",4L));
         assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_parts",Integer.class));
     }
     @Test void invalidSelectionAndOuterFailureLeaveNoReservations() {
-        jdbc.update("UPDATE common_invoice_orders SET ready=FALSE WHERE order_id=2");assertThrows(RuntimeException.class,()->part("notready",1L,2L));assertThrows(RuntimeException.class,()->part("duplicate",1L,1L));
-        assertThrows(RuntimeException.class,()->write(()->{service.create(8,List.of(1L),"rollback");throw new IllegalStateException("delivery validation failed");}));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_parts",Integer.class));
+        jdbc.update("UPDATE common_invoice_orders SET ready=FALSE WHERE order_id=2");
+        assertThrows(RuntimeException.class,()->part("notready",1L));
+        assertThrows(RuntimeException.class,()->part("allnotready",1L,2L,3L,4L,5L,6L));
+        jdbc.update("UPDATE common_invoice_orders SET ready=TRUE WHERE order_id=2");
+        assertThrows(RuntimeException.class,()->part("subset",1L));
+        assertThrows(RuntimeException.class,()->part("duplicate",1L,1L));
+        assertThrows(IllegalStateException.class,()->write(()->{service.create(8,List.of(1L,2L,3L,4L,5L,6L),"rollback");throw new IllegalStateException("delivery validation failed");}));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_parts",Integer.class));
+    }
+    @Test void staleFormAndQueuedDocumentsRecheckCompositionAndReadiness() {
+        var ids=List.of(1L,2L,3L,4L,5L,6L);
+        service.validateSelection(8,ids,"request-a");
+        jdbc.update("UPDATE common_invoice_orders SET ready=FALSE WHERE order_id=6");
+        assertThrows(RuntimeException.class,()->write(()->service.create(8,ids,"request-a")));
+        long old=historicalPart("old",1L);
+        assertFalse(service.readyForDelivery(8,old,false));
+        jdbc.update("UPDATE common_invoice_orders SET ready=TRUE WHERE order_id=6");
+        assertFalse(service.readyForDelivery(8,old,false));
+        jdbc.update("UPDATE common_invoice_paper_parts SET delivered_at=NOW() WHERE part_id=?",old);
+        long remainder=part("remainder",2L,3L,4L,5L,6L);
+        assertTrue(service.readyForDelivery(8,remainder,false));
+        jdbc.update("UPDATE common_invoice_orders SET paid=TRUE WHERE order_id=2");
+        assertFalse(service.readyForDelivery(8,remainder,false));
+        assertTrue(service.readyForDelivery(8,remainder,true));
+        jdbc.update("UPDATE common_invoice_orders SET ready=FALSE WHERE order_id=2");
+        assertFalse(service.readyForDelivery(8,remainder,false));
     }
     @Test void compositionDriftPreventsAnyFinancialApplication() {
-        long a=part("request-a",1L,2L);jdbc.update("UPDATE common_invoice_orders SET amount_kopecks=20000 WHERE order_id=2");assertThrows(RuntimeException.class,()->write(()->{service.settle(a,20000,"transfer");return null;}));verifyNoInteractions(financial);
+        long a=historicalPart("request-a",1L,2L);jdbc.update("UPDATE common_invoice_orders SET amount_kopecks=20000 WHERE order_id=2");assertThrows(RuntimeException.class,()->write(()->{service.settle(a,20000,"transfer");return null;}));verifyNoInteractions(financial);
     }
     @Test void verifiedBankCompositionDoesNotDependOnManagerBrowserAuthentication() {
-        long a=part("request-a",1L,2L);
+        long a=historicalPart("request-a",1L,2L);
         doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"No browser user")).when(delivery).ensureCommonInvoiceVisibleForCurrentUser(any());
         assertThrows(RuntimeException.class,()->service.positions(8));
         assertEquals(64,service.composition(a).length());
         assertDoesNotThrow(()->write(()->{service.settle(a,20000,"signed-bank-receipt");return null;}));
     }
     @Test void eachPaymentClosesOnlyItsOrdersAndParentClosesAfterAllParts() throws Exception {
-        long a=part("request-a",1L,2L,3L),b=part("request-b",4L,5L),c=part("request-c",6L);
+        long a=historicalPart("request-a",1L,2L,3L),b=historicalPart("request-b",4L,5L),c=part("request-c",6L);
         write(()->{service.settle(a,30000,"first");return null;});assertEquals("PARTIALLY_PAID",invoice().getStatus().name());assertEquals(30000,invoice().getPaidKopecks());verify(financial,never()).closePaidInvoice(any(),anyList());verify(financial,times(3)).closeBankPaperPositionAsPaid(any());
         write(()->{service.settle(b,20000,"second");return null;});assertEquals(50000,invoice().getPaidKopecks());verify(financial,never()).closePaidInvoice(any(),anyList());
         write(()->{service.settle(c,10000,"last");return null;});assertEquals(CommonInvoiceStatus.PAID,invoice().getStatus());verify(financial,times(1)).closePaidInvoice(any(),argThat(list->list.size()==6));
         assertThrows(RuntimeException.class,()->write(()->{service.settle(a,30000,"duplicate");return null;}));
     }
     @Test void cancellationReleasesOnlyItsSubsetAndNeverPaidSiblings() {
-        long a=part("request-a",1L,2L),b=part("request-b",3L,4L);write(()->{service.bind(a,"doc-a");service.bind(b,"doc-b");return null;});
-        write(()->{service.cancelled(a,"doc-a");return null;});assertEquals("doc-b",invoice().getPaperBankDocumentId());assertNull(service.positions(8).getFirst().documentId());assertThrows(RuntimeException.class,()->part("overlap",3L));assertTrue(part("replacement",1L,2L)>b);
+        long a=historicalPart("request-a",1L,2L),b=historicalPart("request-b",3L,4L);write(()->{service.bind(a,"doc-a");service.bind(b,"doc-b");return null;});
+        write(()->{service.cancelled(a,"doc-a");return null;});assertEquals("doc-b",invoice().getPaperBankDocumentId());assertNull(service.positions(8).getFirst().documentId());assertThrows(RuntimeException.class,()->part("overlap",3L));assertTrue(part("replacement",1L,2L,5L,6L)>b);
     }
     @Test void staleAccountListSnapshotCannotOverwriteTheFinalBankPayment() throws Exception {
-        long a=part("request-a",1L,2L,3L),b=part("request-b",4L,5L),c=part("request-c",6L);
+        long a=historicalPart("request-a",1L,2L,3L),b=historicalPart("request-b",4L,5L),c=part("request-c",6L);
         write(()->{service.bind(a,"doc-a");service.settle(a,30000,"first");service.settle(b,20000,"second");return null;});
         // The account list has read the parent, but its positions query runs after the final bank transaction.
         var stale=invoice();assertEquals(CommonInvoiceStatus.PARTIALLY_PAID,stale.getStatus());
@@ -99,7 +133,7 @@ class CommonPaperPartsMySqlIntegrationTest {
         assertEquals(60000,invoice().getPaidKopecks());
     }
     @Test void ordinaryHandoffKeepsAllMembershipsAndOnlySwitchesTheCancelledSubset() {
-        long a=part("a",1L,2L),b=part("b",3L,4L,5L,6L);
+        long a=historicalPart("a",1L,2L),b=part("b",3L,4L,5L,6L);
         write(()->{service.bind(a,"a-doc");service.bind(b,"b-doc");service.cancelled(a,"a-doc");service.resumeOrdinaryInvoice(a);return null;});
         assertEquals(6,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_orders WHERE active_membership",Integer.class));
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_orders WHERE ordinary_after_paper_cancel",Integer.class));
@@ -111,7 +145,7 @@ class CommonPaperPartsMySqlIntegrationTest {
         assertThrows(RuntimeException.class,()->part("new-paper",1L));
     }
     @Test void ordinaryQueueFailureRollsBackTheWholeSelectedSubset() {
-        long a=part("a",1L,2L);
+        long a=historicalPart("a",1L,2L);
         write(()->{service.bind(a,"a-doc");service.cancelled(a,"a-doc");return null;});
         jdbc.execute("CREATE TABLE ordinary_queue(order_id BIGINT PRIMARY KEY)");
         doAnswer(call->{long order=call.getArgument(0);jdbc.update("INSERT INTO ordinary_queue VALUES(?)",order);if(order==2L)throw new IllegalStateException("queue failed");return null;}).when(orders).resumeCommonOrdinaryInvoice(anyLong());
@@ -122,8 +156,8 @@ class CommonPaperPartsMySqlIntegrationTest {
     @Test void concurrentOverlappingSelectionsReserveOrdersOnlyOnce() throws Exception {
         var start=new java.util.concurrent.CountDownLatch(1);var successes=new java.util.concurrent.atomic.AtomicInteger();
         try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var futures=new ArrayList<java.util.concurrent.Future<?>>();for(int i=0;i<2;i++){String key="request-"+i;futures.add(pool.submit(()->{try{start.await();part(key,1L,2L);successes.incrementAndGet();}catch(org.springframework.web.server.ResponseStatusException expected){}catch(InterruptedException e){throw new RuntimeException(e);}}));}start.countDown();for(var f:futures)f.get(10,java.util.concurrent.TimeUnit.SECONDS);
+            var futures=new ArrayList<java.util.concurrent.Future<?>>();for(int i=0;i<2;i++){String key="request-"+i;futures.add(pool.submit(()->{try{start.await();part(key,1L,2L,3L,4L,5L,6L);successes.incrementAndGet();}catch(org.springframework.web.server.ResponseStatusException expected){}catch(InterruptedException e){throw new RuntimeException(e);}}));}start.countDown();for(var f:futures)f.get(10,java.util.concurrent.TimeUnit.SECONDS);
         }
-        assertEquals(1,successes.get());assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_part_orders",Integer.class));
+        assertEquals(1,successes.get());assertEquals(6,jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_part_orders",Integer.class));
     }
 }

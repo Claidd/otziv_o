@@ -7,8 +7,12 @@ import java.util.List;
 
 /** Scalar boundary for immutable subsets; all mutations retain canonical order -> invoice locks. */
 public interface BankPaperInvoiceParts {
-    record Position(long orderId,long companyId,String companyTitle,long amountKopecks,boolean ready,boolean paid,String documentId) {}
+    record Position(long orderId,long companyId,String companyTitle,long amountKopecks,boolean ready,boolean paid,String documentId) {
+        public boolean needsDocument() { return !paid && documentId == null; }
+    }
     List<Position> positions(long invoiceId);
+    void validateSelection(long invoiceId,List<Long> orders,String requestKey);
+    boolean readyForDelivery(long invoiceId,Long partId,boolean documentPaid);
     List<Long> partIds(long invoiceId);
     List<Long> historyInvoiceIds(long invoiceId);
     java.time.LocalDateTime nextReminder(long partId);

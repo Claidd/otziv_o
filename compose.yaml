@@ -215,10 +215,23 @@ services:
     networks:
       internal_net:
 
+  frontend-dependencies:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: dev-dependencies
+    pull_policy: build
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - frontend_node_modules:/deps
+
   frontend:
-    image: ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d
+    image: ghcr.io/claidd/otziv-security@sha256:4e5af8e3ef900e45410347be5d69a976977190e9ca8b78f7ecace49175b4b494
     working_dir: /app
-    command: sh -c "npm ci && npm run ng -- serve --host 0.0.0.0 --port 4200 --proxy-config proxy.docker.conf.json"
+    command: ["node", "node_modules/@angular/cli/bin/ng.js", "serve", "--host", "0.0.0.0", "--port", "4200", "--poll", "1000", "--proxy-config", "proxy.docker.conf.json"]
     ports:
       - "127.0.0.1:4200:4200"
     environment:
@@ -227,8 +240,13 @@ services:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules
     depends_on:
-      - app
-      - keycloak
+      app:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      frontend-dependencies:
+        condition: service_completed_successfully
+        restart: true
     networks:
       internal_net:
 

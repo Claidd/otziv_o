@@ -205,21 +205,21 @@
     },
     {
       "component": "node",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d",
-      "commit": "af438e7198c1df460c07a927bde326f3ab3f3088",
-      "run": "47208258691",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:4e5af8e3ef900e45410347be5d69a976977190e9ca8b78f7ecace49175b4b494",
+      "commit": "9db17cf256dcb2e4ad401773d6f0c1472e9f7400",
+      "run": "48058216569",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c68-node.json",
-        "sha256": "637eaa5877fb68494aac01e245e05644c776e680b9511aef53d0517aba582680"
+        "path": "infrastructure/runtime-security/reviewed-images-c70-node.json",
+        "sha256": "6ba8599d2bfbe9427dd6b566ff0e1f49e4d4ecc7f2c0e6f2ef93af9fba2279c4"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c68-node/publication/publication.json",
-        "sha256": "f8d1beed40254e5cbdae5ed2eac24434f2e12097016b37bf6f4088ff5dd1fb0e"
+        "path": "infrastructure/runtime-security/proofs/c70-node/publication/publication.json",
+        "sha256": "0e2bee318b23829e4521c650e14b8409cacbb3a687672c61b1d057886e95c15b"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c68-node/anonymous/anonymous-download.json",
-        "sha256": "604b276e3a9795a9f09838998296a5fafec8930f3a91d617c016aecec87e5299"
+        "path": "infrastructure/runtime-security/proofs/c70-node/anonymous/anonymous-download.json",
+        "sha256": "5e738f959f50a83f9e6a2c496659547a992ebceeb2f146122da50e4da06d2901"
       }
     },
     {

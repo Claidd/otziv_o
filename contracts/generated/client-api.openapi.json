@@ -13720,6 +13720,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "snapshot",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          },
+          "x-server-default" : "false"
         } ],
         "security" : [ ],
         "x-public-capability" : true,
@@ -30100,7 +30108,7 @@
     "sha256" : "63874907475ebf4908482c288f63c1f17801df755503dfe8254623fc16b3c24c"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/controller/PublicPaymentController.java",
-    "sha256" : "ac05c988345b8f30f3023bce295cf067e10c2a235eb238f21fb91f8bfcd7cafb"
+    "sha256" : "08f7d3b8274e0fc182a777a7aff5d17604b432b29b833f54634656a752c77f3c"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/payments/controller/SpecialistManualPaymentReviewAdminController.java",
     "sha256" : "acd9cfda2bdd13bfcfb235c99012ea71733dad24b10786ed84aa9dcdb865941e"

@@ -74,12 +74,59 @@ public class BankPaperInvoicePartsService implements BankPaperInvoiceParts {
     private Position position(Map<String,Object> r) {return new Position(((Number)r.get("order_id")).longValue(),((Number)r.get("company_id")).longValue(),
             (String)r.get("company_title"),((Number)r.get("amount_kopecks")).longValue(),flag(r.get("ready")),flag(r.get("paid")),(String)r.get("document_id"));}
     private boolean flag(Object v) {return Boolean.TRUE.equals(v) || "1".equals(Objects.toString(v));}
+    @Transactional(readOnly=true)
+    public boolean readyForDelivery(long invoice,Long part,boolean documentPaid) {
+        var positions=currentPositions(invoice);
+        if(positions.isEmpty() || positions.stream().anyMatch(p -> !p.ready())) return false;
+        if(documentPaid) return true; // The intro acknowledges the recorded payment.
+        if(part==null) return positions.stream().noneMatch(Position::paid);
+        if(positions.stream().anyMatch(Position::needsDocument)) return false;
+        // An unsent legacy subset cannot become a complete bill just because another
+        // worker reserved the remainder. Previously delivered or paid parts are covered.
+        return !Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM common_invoice_paper_parts
+                    WHERE invoice_id=? AND part_id<>? AND cancelled_at IS NULL
+                      AND delivered_at IS NULL AND paid_at IS NULL)
+                    OR EXISTS(SELECT 1 FROM common_invoice_paper_part_orders po
+                    JOIN common_invoice_orders o ON o.order_id=po.active_order_id AND o.invoice_id=?
+                    WHERE po.part_id=? AND o.paid)
+                """,Boolean.class,invoice,part,invoice,part));
+    }
     @Transactional
     public void configure(long invoice,Principal actor) {
         var value=invoices.findById(invoice).orElseThrow();
         delivery.ensureCommonInvoiceVisibleForCurrentUser(value);
         if(!CommonInvoiceRouteState.isOwnerPaperInvoice(value)) routes.configureBankPaperMode(invoice,actor);
     }
+    @Transactional(readOnly=true)
+    public void validateSelection(long invoice,List<Long> selected,String key) {
+        var all=positions(invoice);
+        var ids=normalize(selected);
+        if (existingPart(invoice,key,ids)==null) completeSelection(all,ids);
+    }
+
+    private Long existingPart(long invoice,String key,List<Long> ids) {
+        var replay=jdbc.queryForList("SELECT part_id FROM common_invoice_paper_parts WHERE invoice_id=? AND request_key=?",Long.class,invoice,key);
+        if(replay.isEmpty()) return null;
+        long part=replay.getFirst();
+        if(jdbc.queryForObject("SELECT cancelled_at IS NOT NULL FROM common_invoice_paper_parts WHERE part_id=?",Boolean.class,part))
+            throw problem("Этот запрос уже отменён. Откройте новую форму счёта");
+        if(!members(part).stream().map(Position::orderId).sorted().toList().equals(ids))
+            throw problem("Повторный запрос содержит другой состав заказов");
+        return part;
+    }
+
+    private List<Position> completeSelection(List<Position> all,List<Long> selected) {
+        if (all.isEmpty() || all.stream().anyMatch(p -> !p.ready()))
+            throw problem("Счёт и акт можно выставить после готовности всех заказов общего счёта");
+        var remaining=all.stream().filter(Position::needsDocument).toList();
+        if (!remaining.stream().map(Position::orderId).sorted().toList().equals(selected))
+            throw problem("Обновите форму. В комплект должны входить все неоплаченные заказы без действующего счёта");
+        if (remaining.stream().anyMatch(p -> p.amountKopecks()<=0))
+            throw problem("Сумма каждой позиции счёта должна быть положительной");
+        return remaining;
+    }
+
     @Transactional
     public long create(long invoice,List<Long> selected,String key) {
         var value=delivery.lockedInvoiceAfterStandalonePaymentPrelude(invoice).invoice();
@@ -87,20 +134,12 @@ public class BankPaperInvoicePartsService implements BankPaperInvoiceParts {
         if(!CommonInvoiceRouteState.isOwnerPaperInvoice(value) || value.isPaperInvoiceReviewHold()
                 || !Set.of(CommonInvoiceStatus.COLLECTING,CommonInvoiceStatus.READY,CommonInvoiceStatus.INVOICED,CommonInvoiceStatus.REMINDER,CommonInvoiceStatus.PARTIALLY_PAID).contains(value.getStatus()))
             throw problem("Общий счёт ещё не готов или требует сверки");
-        var replay=jdbc.queryForList("SELECT part_id FROM common_invoice_paper_parts WHERE invoice_id=? AND request_key=?",Long.class,invoice,key);
         var ids=normalize(selected);
-        if(!replay.isEmpty()) {
-            long part=replay.getFirst();
-            if(jdbc.queryForObject("SELECT cancelled_at IS NOT NULL FROM common_invoice_paper_parts WHERE part_id=?",Boolean.class,part)) throw problem("Этот запрос уже отменён. Откройте новую форму счёта");
-            if(!members(part).stream().map(Position::orderId).sorted().toList().equals(ids)) throw problem("Повторный запрос содержит другой состав заказов");
-            return part;
-        }
+        Long replay=existingPart(invoice,key,ids);
+        if(replay!=null) return replay;
         if(value.getPaperBankDocumentId()!=null && jdbc.queryForObject("SELECT COUNT(*) FROM common_invoice_paper_parts WHERE invoice_id=?",Long.class,invoice)==0)
             throw problem("Уже выставлен единый банковский счёт. Сначала подтвердите его отмену");
-        var all=positions(invoice);
-        var picked=all.stream().filter(p->ids.contains(p.orderId())).toList();
-        if(picked.size()!=ids.size() || picked.stream().anyMatch(p->!p.ready() || p.paid() || p.documentId()!=null || p.amountKopecks()<=0))
-            throw problem("Выберите готовые неоплаченные заказы, ещё не включённые в банковский счёт");
+        var picked=completeSelection(currentPositions(invoice),ids);
         for(var p:picked) if(recovery.shouldPauseActiveOrder(p.orderId())) throw problem("Есть незавершённое восстановление выбранного заказа");
         long amount=picked.stream().mapToLong(Position::amountKopecks).reduce(0,Math::addExact);
         String hash=hash(picked);
@@ -112,7 +151,7 @@ public class BankPaperInvoicePartsService implements BankPaperInvoiceParts {
         return part;
     }
     private List<Long> normalize(List<Long> ids) {
-        if(ids==null || ids.isEmpty() || ids.size()>200 || ids.stream().anyMatch(i->i==null || i<=0) || ids.stream().distinct().count()!=ids.size()) throw problem("Выберите заказы для счёта");
+        if(ids==null || ids.isEmpty() || ids.stream().anyMatch(i->i==null || i<=0) || ids.stream().distinct().count()!=ids.size()) throw problem("Проверьте состав общего счёта");
         return ids.stream().sorted().toList();
     }
     public List<Position> members(long part) {

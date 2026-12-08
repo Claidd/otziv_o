@@ -42,26 +42,11 @@ public class PaperBillingAutomatic {
                 if(store.jdbc().queryForObject("SELECT COUNT(*) FROM paper_invoice_automatic_error WHERE target_kind=? AND target_id=? AND next_attempt_at>NOW(6)",Long.class,target.kind(),target.id())>0)continue;
                 try {
                     if(parent==null) {
-                        if(store.latest(target).isPresent()) continue; // cancellation/unknown outcomes always require an explicit new issue
+                        if(store.hasDocumentHistory(target)) continue; // cancellation/unknown outcomes always require an explicit new issue
                         var payer=active(candidate);
                         service.automaticIssue(target,new IssueRequest(payer.payer(),true),actor);
                     } else {
-                        var groups=new LinkedHashMap<String,List<Long>>();var profiles=new HashMap<String,Payer>();
-                        String invalid=null;
-                        for(var position:parts.positions(parent)) {
-                            if(!position.ready() || position.paid() || position.documentId()!=null) continue;
-                            var rule=orders.automaticOrder(position.orderId());if(rule==null)continue;
-                            if(!enabled(companies.read(rule.companyId())))continue;
-                            try {
-                                var payer=active(rule);groups.computeIfAbsent(payer.profileId(),unused->new ArrayList<>()).add(rule.orderId());profiles.put(payer.profileId(),payer.payer());
-                            } catch(org.springframework.web.server.ResponseStatusException failure) {invalid=failure.getReason();}
-                        }
-                        for(var group:groups.entrySet()) {
-                            var ids=group.getValue().stream().sorted().toList();
-                            String key="auto-"+UUID.nameUUIDFromBytes(ids.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            service.automaticIssue(target,new IssueRequest(profiles.get(group.getKey()),true,ids,key),actor);
-                        }
-                        if(invalid!=null)throw problem(invalid);
+                        issueReadyCommonInvoice(target,actor);
                     }
                     store.jdbc().update("DELETE FROM paper_invoice_automatic_error WHERE target_kind=? AND target_id=?",target.kind(),target.id());
                 } catch(Exception failure) {
@@ -70,6 +55,26 @@ public class PaperBillingAutomatic {
                 }
             }
         } finally {SecurityContextHolder.setContext(previous);}
+    }
+    private void issueReadyCommonInvoice(Target target,UsernamePasswordAuthenticationToken actor) {
+        if(store.hasDocumentHistory(target)) return;
+        var positions=parts.positions(target.id());
+        if(positions.stream().anyMatch(p -> !p.ready())) return;
+        var remaining=positions.stream().filter(BankPaperInvoiceParts.Position::needsDocument).toList();
+        if(remaining.isEmpty()) return;
+
+        Payer payer=null;
+        for(var position:remaining) {
+            var rule=orders.automaticOrder(position.orderId());
+            if(rule==null) throw problem("Проверьте режим автоматического выставления у заказов общего счёта");
+            var selected=active(rule).payer();
+            if(payer!=null && !payer.equals(selected))
+                throw problem("Для заказов указаны разные реквизиты. Выберите одного плательщика для общего счёта");
+            payer=selected;
+        }
+        var ids=remaining.stream().map(BankPaperInvoiceParts.Position::orderId).sorted().toList();
+        String key="auto-"+UUID.nameUUIDFromBytes(ids.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        service.automaticIssue(target,new IssueRequest(payer,true,ids,key),actor);
     }
     private BillingPayerService.Choice active(PaperInvoiceOrderData.AutomaticOrder rule) {
         var info=companies.read(rule.companyId());

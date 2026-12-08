@@ -46,7 +46,7 @@ describe('cached Ionic public payment pages', () => {
         const group = scenario.startsWith('group');
         const fixture = group ? TestBed.createComponent(PublicPayGroupPage) : TestBed.createComponent(PublicPayPage);
         const page = fixture.componentInstance;
-        const url = `/api/payments/public/${group ? 'group/' : ''}A`;
+        const url = group ? '/api/payments/public/group/A' : '/api/payments/public/A?snapshot=true';
         const data = group ? invoice('A') : payment('A');
         requests.expectOne(url).flush(data);
         // First Ionic enter must not duplicate the constructor's initial read.
@@ -86,7 +86,8 @@ describe('cached Ionic public payment pages', () => {
       const fixture = group ? TestBed.createComponent(PublicPayGroupPage) : TestBed.createComponent(PublicPayPage);
       const page = fixture.componentInstance;
       const base = `/api/payments/public/${group ? 'group/' : ''}`;
-      const first = requests.expectOne(base + 'A');
+      const suffix = group ? '' : '?snapshot=true';
+      const first = requests.expectOne(base + 'A' + suffix);
       page.ionViewWillLeave();
       expect(first.cancelled).toBe(true);
       route.next(convertToParamMap({ token: 'B' }));
@@ -94,7 +95,7 @@ describe('cached Ionic public payment pages', () => {
       requests.expectNone(request => request.method === 'GET');
 
       page.ionViewWillEnter();
-      requests.expectOne(base + 'B').flush(group ? invoice('B') : payment('B'));
+      requests.expectOne(base + 'B' + suffix).flush(group ? invoice('B') : payment('B'));
       expect(page.token()).toBe('B');
       requests.expectNone(request => request.method === 'POST');
       fixture.destroy();
@@ -107,7 +108,7 @@ describe('cached Ionic public payment pages', () => {
         router.url = group ? '/pay/group/A' : '/pay/A';
         const fixture = group ? TestBed.createComponent(PublicPayGroupPage) : TestBed.createComponent(PublicPayPage);
         const page = fixture.componentInstance;
-        const url = `/api/payments/public/${group ? 'group/' : ''}A`;
+        const url = group ? '/api/payments/public/group/A' : '/api/payments/public/A?snapshot=true';
         const data = group ? invoice() : payment();
         requests.expectOne(url).flush(data);
         page.email.set('payer@example.test');
@@ -138,13 +139,13 @@ describe('cached Ionic public payment pages', () => {
   it('rejects an old bank error after the same cached page is shown again', () => {
     const fixture = TestBed.createComponent(PublicPayPage);
     const page = fixture.componentInstance;
-    requests.expectOne('/api/payments/public/A').flush(payment());
+    requests.expectOne('/api/payments/public/A?snapshot=true').flush(payment());
     page.email.set('payer@example.test');
     page.offerConsent.set(true); page.privacyConsent.set(true); page.receiptConsent.set(true);
     page.submitBankForm();
     const command = requests.expectOne(request => request.method === 'POST');
     page.ionViewWillLeave(); page.ionViewWillEnter();
-    requests.expectOne('/api/payments/public/A').flush(payment());
+    requests.expectOne('/api/payments/public/A?snapshot=true').flush(payment());
     command.flush({ message: 'Previous attempt failed' }, { status: 504, statusText: 'Gateway Timeout' });
     expect(page.error()).toBe('');
     expect(page.bankSubmitting()).toBe(false);

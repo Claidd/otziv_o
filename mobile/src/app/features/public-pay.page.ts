@@ -58,6 +58,13 @@ import { manualTransferDestinationPresentation } from '../shared/manual-transfer
                 <strong>{{ statusLabel() }}</strong>
               </div>
             </section>
+            @if (refreshingPayment()) {
+              <p role="status">Обновляем статус оплаты…</p>
+            } @else if (statusCheckFailed()) {
+              <button class="state-card error" type="button" (click)="refreshPayment()">
+                <strong>Не удалось обновить статус оплаты. Проверить ещё раз</strong>
+              </button>
+            }
             @if (!isPaymentComplete()) {
               <p>Если нужны другие реквизиты, напишите менеджеру в чат, куда пришёл счёт.</p>
             }
@@ -68,7 +75,7 @@ import { manualTransferDestinationPresentation } from '../shared/manual-transfer
                 <h2>{{ paymentCompleteTitle() }}</h2>
                 <p>{{ paymentCompleteText() }}</p>
               </section>
-            } @else if (payment.payable) {
+            } @else if ((payment.payable && !statusCheckFailed()) || (!manualPayment() && refreshingPayment())) {
               <form class="pay-form" (ngSubmit)="submitPrimaryPayment()">
                 <label>
                   <span>E-mail для чека</span>
@@ -130,7 +137,7 @@ import { manualTransferDestinationPresentation } from '../shared/manual-transfer
                   <a href="https://www.gosuslugi.ru/crt" target="_blank" rel="noopener noreferrer">Госуслугах</a>.
                 </p>
               </form>
-            } @else {
+            } @else if (!refreshingPayment() && !statusCheckFailed()) {
               <section class="state-card"><span class="material-icons-sharp">lock</span><strong>Эта ссылка недоступна для оплаты.</strong></section>
             }
           }
@@ -163,6 +170,7 @@ export class PublicPayPage implements OnDestroy {
   readonly payment = signal<PublicPaymentLink | null>(null);
   readonly loading = signal(true);
   readonly refreshingPayment = signal(false);
+  readonly statusCheckFailed = signal(false);
   readonly sbpSubmitting = signal(false);
   readonly bankSubmitting = signal(false);
   readonly error = signal('');
@@ -212,7 +220,9 @@ export class PublicPayPage implements OnDestroy {
     return !this.showBankPayment() || this.paymentPageMode() !== 'BANK_PRIMARY';
   });
   readonly isPaymentComplete = computed(() => ['CONFIRMED', 'TEST_CONFIRMED'].includes(this.payment()?.status ?? ''));
-  readonly canSubmit = computed(() => Boolean(this.payment()?.payable && this.email().includes('@') && this.offerConsent() && this.privacyConsent() && this.receiptConsent() && !this.sbpSubmitting() && !this.bankSubmitting()));
+  readonly canSubmit = computed(() => Boolean(this.payment()?.payable && !this.refreshingPayment() && !this.statusCheckFailed()
+    && this.email().includes('@') && this.offerConsent() && this.privacyConsent() && this.receiptConsent()
+    && !this.sbpSubmitting() && !this.bankSubmitting()));
   readonly manualPaymentButtonLabel = computed(() => this.payment()?.manualPaymentButtonLabel?.trim() || 'Оплатить через Альфа-Банк');
   readonly manualPaymentUrl = computed(() => configuredPaymentTarget(this.payment()?.manualPaymentUrl));
   readonly manualPaymentDestinationAvailable = computed(() => this.externalManualPayment()
@@ -418,14 +428,21 @@ export class PublicPayPage implements OnDestroy {
     }
     this.paymentLoadSubscription?.unsubscribe();
     this.paymentLoadSubscription = undefined;
+    this.payment.set(null);
+    this.refreshingPayment.set(false);
     this.loading.set(true);
-    const subscription = this.publicPaymentsApi.getPublicPaymentLink(token).subscribe({
+    this.error.set('');
+    this.statusCheckFailed.set(false);
+    const subscription = this.publicPaymentsApi.getPublicPaymentLink(token, true).subscribe({
       next: (payment) => {
         if (!this.isActiveRoute(routeTicket)) {
           return;
         }
         this.applyPayment(payment);
         this.loading.set(false);
+        if (!payment.payable) {
+          this.refreshPayment(token);
+        }
       },
       error: (error) => {
         if (!this.isActiveRoute(routeTicket)) {
@@ -497,14 +514,17 @@ export class PublicPayPage implements OnDestroy {
     if (!this.viewActive || now - this.lastReturnRefreshAt < 1200 || this.loading() || this.refreshingPayment() || !this.token() || this.isPaymentComplete()) {
       return;
     }
-    this.lastReturnRefreshAt = now;
-    this.refreshingPayment.set(true);
+    this.refreshPayment();
+  }
+
+  refreshPayment(token = this.token()): void {
     const routeTicket = this.captureRoute();
-    const token = this.token();
-    if (!routeTicket || !token) {
-      this.refreshingPayment.set(false);
+    if (!this.viewActive || !routeTicket || !token || this.refreshingPayment() || this.sbpSubmitting() || this.bankSubmitting()) {
       return;
     }
+    this.lastReturnRefreshAt = Date.now();
+    this.refreshingPayment.set(true);
+    this.statusCheckFailed.set(false);
     this.paymentLoadSubscription?.unsubscribe();
     this.paymentLoadSubscription = undefined;
     const subscription = this.publicPaymentsApi.getPublicPaymentLink(token).subscribe({
@@ -520,6 +540,8 @@ export class PublicPayPage implements OnDestroy {
           if (error instanceof ClientContractError) {
             this.payment.set(null);
             this.error.set('Данные платежа изменились. Обновите страницу перед оплатой.');
+          } else {
+            this.statusCheckFailed.set(true);
           }
           this.refreshingPayment.set(false);
         }
@@ -551,6 +573,7 @@ export class PublicPayPage implements OnDestroy {
     this.payment.set(null);
     this.loading.set(false);
     this.refreshingPayment.set(false);
+    this.statusCheckFailed.set(false);
     this.sbpSubmitting.set(false);
     this.bankSubmitting.set(false);
     this.error.set('');
@@ -600,6 +623,10 @@ export class PublicPayPage implements OnDestroy {
       TEST_CONFIRMED: 'Тестовая оплата подтверждена',
       NEEDS_RECONCILIATION: 'Сверяем платеж с банком',
       EXPIRED: 'Срок истек',
+      REFUNDED: 'Возврат средств',
+      PARTIAL_REFUNDED: 'Частичный возврат',
+      REVERSED: 'Отмена операции',
+      PARTIAL_REVERSED: 'Отмена операции',
       CANCELED: 'Недоступна',
       REJECTED: 'Недоступна'
     }[status ?? ''] ?? 'Проверяется';
