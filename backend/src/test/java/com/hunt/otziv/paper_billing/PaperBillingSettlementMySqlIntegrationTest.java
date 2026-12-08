@@ -58,25 +58,37 @@ class PaperBillingSettlementMySqlIntegrationTest {
     }
 
     @Test void unavailableGatewayBacksOffWithoutChangingFilesOrWritingEveryPoll() {
-        jdbc.update("UPDATE paper_invoice_document SET stage='FILES_READY',message_delivery='SENT' WHERE id=?",id);
-        store.pdf(id,false,new PaperBillingPdfSignature.Pdf(new byte[]{1,2,3},new byte[]{4,5},"signature"));
-        var settings=new PaperBillingSettings();settings.setDeliveryEnabled(true);
-        var delivery=mock(PaperBillingDelivery.class);
-        when(delivery.send(anyMap(),eq(false))).thenReturn(com.hunt.otziv.client_messages.dto.ClientMessageSendResult.failed("gateway_not_ready","Unavailable"));
-        var worker=new PaperBillingWorker(store,mock(PaperBillingService.class),settings,mock(PaperBillingBankClient.class),delivery,mock(PaperBillingPdfSignature.class));
-        worker.process(id);
-        var after=store.row(id);
-        for(int i=0;i<20;i++) {assertFalse(store.pending().contains(id));worker.process(id);}
-        verify(delivery,times(1)).send(anyMap(),eq(false));
-        assertEquals(after.get("updated_at"),store.row(id).get("updated_at"));
-        assertEquals(1,((Number)store.row(id).get("work_failures")).intValue());
-        assertTrue(jdbc.queryForObject("SELECT work_next_attempt_at>DATE_ADD(NOW(6),INTERVAL 45 SECOND) FROM paper_invoice_document WHERE id=?",Boolean.class,id));
-        assertArrayEquals(new byte[]{4,5},(byte[])store.row(id).get("invoice_pdf"));
-        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='paper_invoice_document' AND data_type IN ('blob','mediumblob','longblob')",Integer.class));
-        jdbc.update("UPDATE paper_invoice_document SET work_next_attempt_at=DATE_SUB(NOW(6),INTERVAL 1 SECOND) WHERE id=?",id);
-        worker.process(id);
-        verify(delivery,times(2)).send(anyMap(),eq(false));
-        assertTrue(jdbc.queryForObject("SELECT work_next_attempt_at>DATE_ADD(NOW(6),INTERVAL 105 SECOND) FROM paper_invoice_document WHERE id=?",Boolean.class,id));
+        // All polls share a MySQL session so the deadline advances only when the test advances its clock.
+        var transaction=new org.springframework.transaction.support.TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+        transaction.executeWithoutResult(status -> {
+            jdbc.execute("SET @first_attempt=UNIX_TIMESTAMP()+1");
+            jdbc.execute("SET SESSION timestamp=@first_attempt");
+            jdbc.update("UPDATE paper_invoice_document SET stage='FILES_READY',message_delivery='SENT' WHERE id=?",id);
+            store.pdf(id,false,new PaperBillingPdfSignature.Pdf(new byte[]{1,2,3},new byte[]{4,5},"signature"));
+            var settings=new PaperBillingSettings();settings.setDeliveryEnabled(true);
+            var delivery=mock(PaperBillingDelivery.class);
+            when(delivery.send(anyMap(),eq(false))).thenReturn(com.hunt.otziv.client_messages.dto.ClientMessageSendResult.failed("gateway_not_ready","Unavailable"));
+            var worker=new PaperBillingWorker(store,mock(PaperBillingService.class),settings,mock(PaperBillingBankClient.class),delivery,mock(PaperBillingPdfSignature.class));
+            worker.process(id);
+            var after=store.row(id);
+            assertTrue(jdbc.queryForObject("SELECT work_next_attempt_at=DATE_ADD(NOW(6),INTERVAL 60 SECOND) FROM paper_invoice_document WHERE id=?",Boolean.class,id));
+
+            jdbc.execute("SET SESSION timestamp=@first_attempt+59");
+            for(int i=0;i<20;i++) {assertFalse(store.pending().contains(id));worker.process(id);}
+            verify(delivery,times(1)).send(anyMap(),eq(false));
+            var polled=store.row(id);
+            assertEquals(after.get("updated_at"),polled.get("updated_at"));
+            assertEquals(after.get("work_next_attempt_at"),polled.get("work_next_attempt_at"));
+            assertEquals(1,((Number)polled.get("work_failures")).intValue());
+            assertArrayEquals(new byte[]{4,5},(byte[])polled.get("invoice_pdf"));
+            assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='paper_invoice_document' AND data_type IN ('blob','mediumblob','longblob')",Integer.class));
+
+            jdbc.execute("SET SESSION timestamp=@first_attempt+60");
+            assertTrue(store.pending().contains(id));
+            worker.process(id);
+            verify(delivery,times(2)).send(anyMap(),eq(false));
+            assertTrue(jdbc.queryForObject("SELECT work_next_attempt_at=DATE_ADD(NOW(6),INTERVAL 120 SECOND) FROM paper_invoice_document WHERE id=?",Boolean.class,id));
+        });
     }
 
     private PaperBillingService manualDeliveryService(PaperBillingTargets targets) {
