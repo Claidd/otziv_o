@@ -146,6 +146,7 @@ on:
           - c68-grafana
           - c68-certbot
           - c68-node
+          - c70-node
           - c48-alloy
   pull_request:
   push:

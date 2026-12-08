@@ -47,6 +47,7 @@ import {validatePostgresC51Acceptance,validatePostgresC51Transition,
   couplePostgresC51WithKeycloakC48} from './postgres-c51-activation.mjs';
 import {validateC54Acceptance,validateC54Transition} from './postgres-c54-activation.mjs';
 import {validateC58Acceptance,validateC58Transition} from './postgres-c58-activation.mjs';
+import { validateC70NodeInventory } from './c70-node.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const DATABASE_HOLD = new Set(['mysql', 'postgres']);
@@ -112,7 +113,8 @@ export async function resolveActivationManifest(image, entry, manifestBytes, pro
 }
 
 export async function validateUnadjudicatedActivationScan(publication, publicationPath, read) {
-  assert.ok(['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
+  const nodeRuntime = publication.component === 'node' && publication.manifestSet === 'c70-node';
+  assert.ok(nodeRuntime || ['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
     && publication.manifestSet === 'c66-keycloak', 'activation_raw_scan_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes, triageBytes] = await Promise.all([
@@ -134,7 +136,7 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
   assert.equal(raw.Metadata?.ImageID, publication.imageId, 'activation_raw_scan_image');
   assert.equal(triage.scanCreatedAt, raw.CreatedAt, 'activation_raw_scan_created_at');
   const actual = summarizeReport(raw);
-  const applicationPackageType = publication.component === 'keycloak' ? 'jar' : 'gobinary';
+  const applicationPackageType = { keycloak: 'jar', node: 'node-pkg', mc: 'gobinary', minio: 'gobinary' }[publication.component];
   assert.ok(raw.Results.some(result => result.Class === 'os-pkgs' && result.Packages?.length > 0)
     && raw.Results.some(result => result.Type === applicationPackageType && result.Packages?.length > 0), 'activation_raw_scan_coverage');
   const summary = publication.security;
@@ -149,6 +151,10 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
   assert.equal(summary.result, 'PASS', 'activation_raw_scan_failed');
   assert.equal(summary.unresolvedRiskReview, 'NONE', 'activation_raw_scan_unresolved');
   assert.equal(summary.scannerImage, TRIVY_IMAGE, 'activation_raw_scan_scanner');
+  if (nodeRuntime) {
+    assert.ok(!receipt.owner && !summary.ownerAcceptedFixedHighOrCritical, 'c70_owner_exception');
+    await validateC70NodeInventory(raw, read);
+  }
 }
 
 export async function validateAlloyC43ActivationScan(publication, publicationPath, read, generation = 'c43') {
@@ -294,11 +300,10 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   } else if (publicationImage.component === 'postgres' && selected.manifestSet !== 'c23-postgres') {
     await validatePostgresActivationScan(publication.value, entry.publication.path, read);
   }
-  if (['mc', 'minio'].includes(publicationImage.component)) {
+  if (['mc', 'minio'].includes(publicationImage.component) || ['c66-keycloak', 'c70-node'].includes(selected.manifestSet)) {
     await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
   }
   if (selected.manifestSet === 'c66-keycloak') {
-    await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
     await validateC66Acceptance(entry, publication.value, read, validateActivation);
   }
   if (selected.manifestSet === 'c43-alloy') {

@@ -30,7 +30,7 @@ const PREFIX = 'infrastructure/runtime-security/';
 const COMPONENTS = new Set(['dozzle', 'prometheus', 'loki', 'alloy', 'tempo', 'grafana', 'mc', 'minio', 'postgres']);
 const LIBRARY_PATCH_SETS = new Set(['c43-tempo', 'c43-loki', 'c43-alloy', 'c43-grafana', 'c43-keycloak', 'c44-grafana', 'c45-keycloak',
   'c48-keycloak', 'c48-alloy', 'c59-nginx', 'c61-nginx', 'c61-phpmyadmin', 'c65-nginx', 'c65-phpmyadmin', ...C50_COMPONENTS.map(component => 'c50-' + component), ...C55_COMPONENTS.map(component => 'c55-' + component),
-  ...C68_COMPONENTS.map(component => 'c68-' + component)]);
+  ...C68_COMPONENTS.map(component => 'c68-' + component), 'c70-node']);
 const MYSQL_REFRESH_SETS = new Set(['c37-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql']);
 // Official OS package refreshes of the accepted C36 PostgreSQL; the database cutover stays separate.
 const POSTGRES_REFRESH_SETS = new Set(['c51-postgres','c54-postgres','c58-postgres','c64-postgres','c69-postgres']);

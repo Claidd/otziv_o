@@ -169,6 +169,7 @@ const EXPLICIT_RELEASE_SETS = {
   'c68-grafana': { component: 'grafana', path: 'infrastructure/runtime-security/reviewed-images-c68-grafana.json', context: 'infrastructure/runtime-security/builds/c68-grafana', dockerfile: 'infrastructure/runtime-security/builds/c68-grafana/Dockerfile' },
   'c68-certbot': { component: 'certbot', path: 'infrastructure/runtime-security/reviewed-images-c68-certbot.json', context: 'infrastructure/runtime-security/builds/c68-certbot', dockerfile: 'infrastructure/runtime-security/builds/c68-certbot/Dockerfile' },
   'c68-node': { component: 'node', path: 'infrastructure/runtime-security/reviewed-images-c68-node.json', context: 'infrastructure/runtime-security/builds/c68-node', dockerfile: 'infrastructure/runtime-security/builds/c68-node/Dockerfile' },
+  'c70-node': { component: 'node', path: 'infrastructure/runtime-security/reviewed-images-c70-node.json', context: 'infrastructure/runtime-security/builds/c70-node', dockerfile: 'infrastructure/runtime-security/builds/c70-node/Dockerfile' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
