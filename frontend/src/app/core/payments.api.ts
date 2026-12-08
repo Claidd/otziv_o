@@ -570,10 +570,10 @@ export class PaymentsApi {
     );
   }
 
-  getPublicPaymentLink(token: string): Observable<PublicPaymentLink> {
+  getPublicPaymentLink(token: string, snapshot = false): Observable<PublicPaymentLink> {
     return this.http.get<unknown>(
       `${appEnvironment.apiBaseUrl}/api/payments/public/${encodeURIComponent(token)}`,
-      { context: this.publicContext }
+      { context: this.publicContext, params: snapshot ? { snapshot: true } : undefined }
     ).pipe(map(decodePublicPaymentLink));
   }
 

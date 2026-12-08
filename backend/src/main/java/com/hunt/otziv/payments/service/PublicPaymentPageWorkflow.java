@@ -82,6 +82,20 @@ public class PublicPaymentPageWorkflow {
         return commonInvoiceRouteSelector.isFrozenContractorRoute(link);
     }
 
+    /** The first paint reads the stored link. Only an active manual transfer needs no subsequent bank check. */
+    @Transactional(readOnly = true)
+    public PublicPaymentLinkResponse publicLinkSnapshot(String token) {
+        PaymentLink link = findPublicLink(token);
+        boolean manualTransferReady = paymentPresenter.isManualPayment(link)
+                && link.getStatus() == PaymentLinkStatus.WAITING_MANUAL_PAYMENT
+                && link.getExpiresAt() != null && link.getExpiresAt().isAfter(LocalDateTime.now())
+                && link.getBadReviewBankCheckAt() == null
+                && !lifecycleService.hasBankInitReservation(link)
+                && !bankObservations.shouldObserveBankState(link)
+                && !lifecycleService.isAmountChanged(link);
+        return paymentPresenter.toPublicResponse(link, manualTransferReady);
+    }
+
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PublicPaymentLinkResponse publicLink(String token) {
         PaymentLink snapshot = findPublicLink(token);

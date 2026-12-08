@@ -31,11 +31,47 @@ class PaperBillingAutomaticTest {
         when(companies.read(1)).thenReturn(Map.of("paper_billing_automatic",true,"paper_billing_payer_choice_id","saved"));when(payers.choices(List.of(1L))).thenReturn(List.of(choice("saved",1)));
         worker().tick();verify(service).automaticIssue(eq(new Target("ORDER",42L)),argThat(r->r.payer().equals(payer)),any());assertSame(context,SecurityContextHolder.getContext());
     }
-    @Test void commonOrdersWithTheSameImmutableProfileAreGroupedAcrossCompanies() {
+    private BankPaperInvoiceParts.Position position(long id, boolean ready, boolean paid, String document) {
+        return new BankPaperInvoiceParts.Position(id,id,"Company "+id,10000,ready,paid,document);
+    }
+    private void common(BankPaperInvoiceParts.Position...positions) {
         when(orders.automaticCandidates(0,100)).thenReturn(List.of(new PaperInvoiceOrderData.AutomaticOrder(1,1,"a")));
-        when(parts.parentForOrder(1)).thenReturn(8L);when(parts.positions(8)).thenReturn(List.of(new BankPaperInvoiceParts.Position(1,1,"A",10000,true,false,null),new BankPaperInvoiceParts.Position(2,2,"B",10000,true,false,null),new BankPaperInvoiceParts.Position(3,3,"C",10000,true,false,null)));
-        for(long i=1;i<=3;i++){when(orders.automaticOrder(i)).thenReturn(new PaperInvoiceOrderData.AutomaticOrder(i,i,"saved-"+i));when(companies.read(i)).thenReturn(Map.of("paper_billing_automatic",i!=3));if(i<3)when(payers.choices(List.of(i))).thenReturn(List.of(choice("saved-"+i,i)));}
-        worker().tick();verify(service,times(1)).automaticIssue(eq(new Target("COMMON_INVOICE",8L)),argThat(r->r.orderIds().equals(List.of(1L,2L)) && r.requestKey().startsWith("auto-")),any());
+        when(parts.parentForOrder(1)).thenReturn(8L);
+        when(parts.positions(8)).thenReturn(List.of(positions));
+        for(var p:positions) {
+            long id=p.orderId();
+            when(orders.automaticOrder(id)).thenReturn(new PaperInvoiceOrderData.AutomaticOrder(id,id,"saved-"+id));
+            when(companies.read(id)).thenReturn(Map.of("paper_billing_automatic",true));
+            when(payers.choices(List.of(id))).thenReturn(List.of(choice("saved-"+id,id)));
+        }
+    }
+    @Test void commonInvoiceWaitsForLastOrderAndIssuesOneSetAcrossCompanies() {
+        common(position(1,true,false,null),position(2,false,false,null));
+        worker().tick();
+        verifyNoInteractions(service);
+        when(parts.positions(8)).thenReturn(List.of(position(1,true,false,null),position(2,true,false,null)));
+        worker().tick();
+        verify(service,only()).automaticIssue(eq(new Target("COMMON_INVOICE",8L)),argThat(r->r.orderIds().equals(List.of(1L,2L)) && r.requestKey().startsWith("auto-")),any());
+    }
+    @Test void existingDocumentsAndPaidOrdersStayOutOfTheFinalInvoice() {
+        common(position(1,true,false,"doc"),position(2,true,true,null),position(3,true,false,null));
+        worker().tick();
+        verify(service,only()).automaticIssue(any(),argThat(r->r.orderIds().equals(List.of(3L))),any());
+    }
+    @Test void disabledAutomationBlocksTheWholeIssue() {
+        common(position(1,true,false,null),position(2,true,false,null));
+        when(companies.read(2)).thenReturn(Map.of("paper_billing_automatic",false));
+        worker().tick();
+        verifyNoInteractions(service);
+        verify(jdbc).update(contains("INSERT INTO paper_invoice_automatic_error"),eq("COMMON_INVOICE"),eq(8L),contains("отключено"));
+    }
+    @Test void differentPayersCannotSplitOneInvoice() {
+        common(position(1,true,false,null),position(2,true,false,null));
+        Payer another=new Payer("ip","Тест","500100732259","","");
+        when(payers.choices(List.of(2L))).thenReturn(List.of(new BillingPayerService.Choice("saved-2",2,"other",another,true,1,null)));
+        worker().tick();
+        verifyNoInteractions(service);
+        verify(jdbc).update(contains("INSERT INTO paper_invoice_automatic_error"),eq("COMMON_INVOICE"),eq(8L),contains("одного плательщика"));
     }
     @Test void deletedPayerCannotBeRecreatedByAutomaticIssuance() {
         when(orders.automaticCandidates(0,100)).thenReturn(List.of(new PaperInvoiceOrderData.AutomaticOrder(42,1,"deleted")));when(store.latest(any())).thenReturn(Optional.empty());

@@ -35,6 +35,10 @@ public class PaperBillingTargets {
     public void rememberRule(long order,String choice) {orders.rememberPayer(order,choice);}
     public void automaticCompany(long company,String choice) {companies.automatic(company,true,choice);}
     public com.hunt.otziv.p_products.api.PaperInvoiceOrderData.AutomaticOrder rule(long order) {return orders.automaticOrder(order);}
+    public void requireStandaloneOrder(long orderId) {
+        if(parts.parentForOrder(orderId)!=null)
+            throw problem("Этот заказ входит в общий счёт. Откройте общий счёт для выпуска документов");
+    }
     public void authorizeCancellation(Target target,Long link) {
         if(target.kind().equals("ORDER")) paymentTargets.requireCanManagePaymentLink(link);
         else paymentTargets.requireCanManageCommonInvoice(isPart(target)?parts.parent(target.id()):target.id());
@@ -127,6 +131,7 @@ public class PaperBillingTargets {
         if(isPart(t)) {var part=parts.prepare(t.id());return new Prepared(part.companyId(),null,part.amountKopecks());}
         if (t.kind().equals("ORDER")) {
             orders.lockCompletedUnpaid(t.id());
+            requireStandaloneOrder(t.id());
             long company=company(t,auth);
             var context=links.paymentRouteChangeContextAuthorized(t.id(),auth);
             paymentTargets.requireCanManagePaymentLink(context.paymentLinkId());

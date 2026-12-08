@@ -14,8 +14,10 @@ export class PublicPaymentsApi {
   private readonly http = inject(HttpClient);
   private apiUrl(path: string): string { return mobileEnvironment.apiBaseUrl + path; }
 
-  getPublicPaymentLink(token: string): Observable<PublicPaymentLink> {
-    return this.http.get<unknown>(this.apiUrl(`/api/payments/public/${encodeURIComponent(token)}`)).pipe(map(decodePublicPaymentLink));
+  getPublicPaymentLink(token: string, snapshot = false): Observable<PublicPaymentLink> {
+    return this.http.get<unknown>(this.apiUrl(`/api/payments/public/${encodeURIComponent(token)}`), {
+      params: snapshot ? { snapshot: true } : undefined
+    }).pipe(map(decodePublicPaymentLink));
   }
 
   getPublicCommonInvoice(token: string): Observable<PublicCommonInvoice> {

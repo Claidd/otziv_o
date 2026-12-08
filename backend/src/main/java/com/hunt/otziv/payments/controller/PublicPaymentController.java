@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -65,8 +66,11 @@ public class PublicPaymentController {
     }
 
     @GetMapping("/api/payments/public/{token}")
-    public ResponseEntity<PublicPaymentLinkResponse> paymentLink(@PathVariable String token) {
-        return noStore(paymentLinkService.publicLink(token));
+    public ResponseEntity<PublicPaymentLinkResponse> paymentLink(
+            @PathVariable String token,
+            @RequestParam(defaultValue = "false") boolean snapshot
+    ) {
+        return noStore(snapshot ? paymentLinkService.publicLinkSnapshot(token) : paymentLinkService.publicLink(token));
     }
 
     @GetMapping("/api/payments/public/{token}/sbp/banks")

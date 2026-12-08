@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { VisibilityAwarePoller, backoffDelayMs } from './visibility-aware-poller';
@@ -11,7 +11,7 @@ type Document = PaperDocument;
 export interface Position {orderId:number;companyId:number;companyTitle:string;amountKopecks:number;ready:boolean;paid:boolean;documentId:string|null;}
 interface Choice {id:string;companyId:number;payer:Payer;primary:boolean;version?:number;lastUsedAt?:string;}
 export interface Context { enabled: boolean; configured: boolean; lookupAvailable: boolean; accountLast4: string; companyId: number; companyTitle: string; amountKopecks: number; payer: Payer | null; document: Document | null; payers?:Choice[];positions?:Position[];documents?:Document[];parentInvoiceId?:number;groupUrl?:string;automaticError?:string; }
-interface Request { target: PaperTarget; fallback: () => void; refresh: () => void; selectedOrder?:number; }
+interface Request { target: PaperTarget; fallback: () => void; refresh: () => void; }
 const request = signal<Request | null>(null);
 export function openPaperInvoiceDialog(target: PaperTarget, fallback: () => void = () => {}, refresh: () => void = () => {}): void {
   request.set({ target, fallback, refresh });
@@ -95,12 +95,13 @@ const MAX_PAPER_POLL_BACKOFF_MS = 60_000;
               }
             } @else {
               <form (ngSubmit)="issue()">
-                @if(isCommonSelection()) {
-                  <fieldset><legend>Заказы для этого счёта</legend>
+                @if (isCommonInvoiceForm()) {
+                  <fieldset><legend>Состав общего счёта</legend>
                     @for(p of c.positions || []; track p.orderId) {
-                      <label class="check"><input type="checkbox" [name]="'paper-order-'+p.orderId" [checked]="selectedOrders().includes(p.orderId)" (change)="toggleOrder(p.orderId)" [disabled]="busy() || !p.ready || p.paid || !!p.documentId">{{p.companyTitle}} · заказ №{{p.orderId}} · {{(p.amountKopecks/100).toLocaleString('ru-RU')}} ₽ @if(p.paid){ · оплачен } @else if(p.documentId === 'ORDINARY'){ · обычные реквизиты } @else if(p.documentId){ · уже выставлен счёт } @else if(!p.ready){ · ещё не готов }</label>
+                      <p>{{p.companyTitle}} · заказ №{{p.orderId}} · {{(p.amountKopecks/100).toLocaleString('ru-RU')}} ₽ @if(p.paid){ · оплачен } @else if(p.documentId === 'ORDINARY'){ · обычные реквизиты } @else if(p.documentId === 'PREPARING'){ · счёт формируется } @else if(p.documentId){ · счёт выставлен } @else if(p.ready){ · готов } @else { · в работе }</p>
                     }
                   </fieldset>
+                  @if (commonIssueBlock(); as reason) { <p class="hint" role="status">{{ reason }}</p> }
                 }
                 @if(c.payers?.length) {
                   <label>Сохранённый плательщик<select name="savedPayer" [ngModel]="selectedChoice" (ngModelChange)="chooseSaved($event)" [disabled]="busy()"><option value="">Новый плательщик / ввести ИНН</option>@for(p of c.payers || [];track p.id) {<option [value]="p.id">{{p.payer.name}} · ИНН {{p.payer.inn}} @if(p.payer.kpp){ · КПП {{p.payer.kpp}} } @if(p.primary){ · основной } </option>}</select></label>
@@ -121,8 +122,8 @@ const MAX_PAPER_POLL_BACKOFF_MS = 60_000;
                 @if(selectedChoice){<p class="hint">Изменить сохранённые реквизиты можно в редакторе компании. Для другого плательщика выберите «Новый плательщик».</p>}
                 <p class="hint">Расчётный счёт клиента вводить не требуется. Счёт получателя: …{{ c.accountLast4 }}.</p>
                 <label class="check"><input [disabled]="busy()" name="confirmed" type="checkbox" [(ngModel)]="confirmed" /> Клиент ещё не оплатил по прежним реквизитам</label>
-                <p class="hint">Реквизиты сохранятся у компаний выбранных заказов. Бумажный режим и плательщик перенесутся в следующие заказы; готовые неоплаченные работы будут выставляться автоматически. Настройку можно изменить в редакторе компании.</p>
-                <div class="actions"><button type="button" (click)="save()" [disabled]="busy() || isCommonSelection() || !!selectedChoice">Сохранить реквизиты</button><button class="primary" type="submit" [disabled]="busy() || !!bankWait() || !confirmed || !c.configured || (isCommonSelection() && !selectedOrders().length)">{{ busy() ? 'Сохраняем…' : 'Сформировать и отправить' }}</button></div>
+                <p class="hint">Плательщик и способ оплаты сохранятся для следующих заказов. Изменить их можно в карточке компании.</p>
+                <div class="actions"><button type="button" (click)="save()" [disabled]="busy() || isCommonInvoiceForm() || !!selectedChoice">Сохранить реквизиты</button><button class="primary" type="submit" [disabled]="busy() || !!bankWait() || !confirmed || !c.configured || !!commonIssueBlock()">{{ busy() ? 'Сохраняем…' : 'Сформировать и отправить' }}</button></div>
               </form>
             }
           } @else { <p>Загрузка…</p> }
@@ -168,7 +169,19 @@ export class PaperInvoiceDialogComponent implements OnDestroy {
   draft: Payer = { type: 'company', name: '', inn: '', kpp: '', address: '' };
   confirmed = false;
   selectedChoice = '';
-  readonly selectedOrders = signal<number[]>([]);
+  readonly outstandingPositions = computed(() =>
+    (this.context()?.positions ?? []).filter(position => !position.paid && !position.documentId)
+  );
+  readonly commonIssueBlock = computed(() => {
+    if (!this.isCommonInvoiceForm()) return '';
+    const positions = this.context()?.positions ?? [];
+    if (!positions.length) return 'В общем счёте нет заказов.';
+    const ready = positions.filter(position => position.ready).length;
+    if (ready < positions.length) {
+      return `Готово ${ready} из ${positions.length}. Один счёт и один акт можно отправить, когда будут готовы все заказы.`;
+    }
+    return this.outstandingPositions().length ? '' : 'Все заказы уже оплачены или включены в выставленные реквизиты.';
+  });
   private requestKey = '';
   private ticket = 0;
   private pollFailures = 0;
@@ -182,18 +195,16 @@ export class PaperInvoiceDialogComponent implements OnDestroy {
     this.stop(); this.busy.set(false); this.mutating.set(false); ++this.lookupTicket; const ticket = ++this.ticket;
     this.opened.set(true); this.bankWait.set(''); this.context.set(null); this.error.set(''); this.candidates.set([]); this.confirmed = false;
     this.cancelForm.set(false);this.replacement.set(false);this.cancelReason='';this.replacementMode='AUTO_ROUTING';this.cancelConfirmed=false;
-    this.selectedOrders.set([]);this.selectedChoice='';this.requestKey=crypto.randomUUID();
+    this.selectedChoice='';this.requestKey=crypto.randomUUID();
     this.http.get<Context>(this.path() + '/context').subscribe({
       next: c => {
         if (ticket !== this.ticket) return;
         if (!c.enabled) { this.opened.set(false); request.set(null); r.fallback(); return; }
         if(r.target.kind==='ORDER' && c.parentInvoiceId){
-          const order=r.target.id;
-          request.set({...r,target:{kind:'COMMON_INVOICE',id:c.parentInvoiceId},selectedOrder:order});return;
+          request.set({...r,target:{kind:'COMMON_INVOICE',id:c.parentInvoiceId}});return;
         }
         if(r.target.kind==='COMMON_INVOICE' && (!c.document || c.document.stage==='CANCELLED')) c={...c,document:null};
         this.context.set(c);
-        if(r.selectedOrder && c.positions?.some(p=>p.orderId===r.selectedOrder && p.ready && !p.paid && !p.documentId))this.selectedOrders.set([r.selectedOrder]);
         this.draft = r.target.kind!=='COMMON_INVOICE' && c.payer ? { ...c.payer } : { type: 'company', name: '', inn: '', kpp: '', address: '' };
         if(r.target.kind!=='COMMON_INVOICE')this.selectedChoice=c.payers?.find(p=>p.primary)?.id || '';
         if (c.document) this.startPolling();
@@ -201,12 +212,12 @@ export class PaperInvoiceDialogComponent implements OnDestroy {
     });
   });
   private path(): string { const t = request()!.target; return this.baseUrl + '/api/paper-invoices/' + t.kind + '/' + t.id; }
-  isCommonSelection(): boolean {return request()?.target.kind==='COMMON_INVOICE' && !this.context()?.document;}
+  isCommonInvoiceForm(): boolean { return request()?.target.kind === 'COMMON_INVOICE' && (!this.context()?.document || this.replacement()); }
   isPartDocument():boolean {return this.context()?.document?.targetKind==='COMMON_PART' || request()?.target.kind==='COMMON_PART';}
-  selectedAmount():number {return this.isCommonSelection()?(this.context()?.positions || []).filter(p=>this.selectedOrders().includes(p.orderId)).reduce((sum,p)=>sum+p.amountKopecks,0):(this.context()?.amountKopecks || 0);}
-  toggleOrder(id:number):void {
-    if(this.busy())return;const p=this.context()?.positions?.find(p=>p.orderId===id);if(!p || !p.ready || p.paid || p.documentId)return;
-    this.selectedOrders.update(ids=>ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]);
+  selectedAmount(): number {
+    return this.isCommonInvoiceForm()
+      ? this.outstandingPositions().reduce((sum, position) => sum + position.amountKopecks, 0)
+      : this.context()?.amountKopecks ?? 0;
   }
   chooseSaved(id:string):void {
     if(this.busy())return;const saved=this.context()?.payers?.find(p=>p.id===id);++this.lookupTicket;this.selectedChoice=id;this.candidates.set([]);
@@ -258,11 +269,11 @@ export class PaperInvoiceDialogComponent implements OnDestroy {
     });
   }
   issue(): void {
-    if (!this.confirmed) return;
-    if(this.isCommonSelection() && !this.selectedOrders().length) {this.error.set('Выберите заказы для счёта');return;}
+    if (!this.confirmed || this.commonIssueBlock()) return;
     const ticket = this.beginMutation(); if (ticket === null) return;
     const choice=this.context()?.payers?.find(p=>p.id===this.selectedChoice && !p.id.startsWith('history:'));
-    this.http.post<Document>(this.path() + '/issue', { payer: { ...this.draft }, confirmedUnpaid: true,orderIds:this.selectedOrders(),requestKey:this.requestKey,payerChoiceId:choice?.id,payerChoiceVersion:choice?.version }).subscribe({
+    const orderIds = this.isCommonInvoiceForm() ? this.outstandingPositions().map(position => position.orderId) : [];
+    this.http.post<Document>(this.path() + '/issue', { payer: { ...this.draft }, confirmedUnpaid: true, orderIds, requestKey: this.requestKey, payerChoiceId: choice?.id, payerChoiceVersion: choice?.version }).subscribe({
       next: document => {
         if (!this.finishMutation(ticket)) return;
         this.replacement.set(false);

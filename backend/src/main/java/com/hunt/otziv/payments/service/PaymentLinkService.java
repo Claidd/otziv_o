@@ -250,6 +250,11 @@ public class PaymentLinkService implements com.hunt.otziv.payments.api.Standalon
         return publicPaymentPages.publicLink(token);
     }
 
+    @Transactional(readOnly = true)
+    public PublicPaymentLinkResponse publicLinkSnapshot(String token) {
+        return publicPaymentPages.publicLinkSnapshot(token);
+    }
+
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<PublicSbpBankResponse> publicSbpBanks(String token, String deviceType, String os) {
         return publicPaymentPages.publicSbpBanks(token, deviceType, os);

@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -100,8 +101,11 @@ public class PaperBillingDelivery {
         String number=(String)document.get("number");
         if(document.get("paid_at")!=null)
             return "Здравствуйте! Оплата по счёту № "+number+" на сумму "+amount+" получена. Спасибо!\n\nНиже — оплаченный счёт и акт выполненных работ в двух PDF.";
-        String completed="COMMON_PART".equals(document.get("target_kind"))
-                ?"Работы по выбранным заказам выполнены.\n"+document.get("service_name")+"\n":"Ваш заказ выполнен.\n";
+        String completed=switch (Objects.toString(document.get("target_kind"),"")) {
+            case "COMMON_PART" -> "Работы по заказам, указанным в счёте, выполнены.\n"+document.get("service_name")+"\n";
+            case "COMMON_INVOICE" -> "Все заказы по общему счёту выполнены.\n";
+            default -> "Ваш заказ выполнен.\n";
+        };
         return "Здравствуйте! "+completed+"К оплате: "+amount+".\n\n"
                 +"Ниже — счёт № "+number+" и акт выполненных работ в двух PDF.\n\n"
                 +"Пожалуйста, оплатите счёт переводом с расчётного счёта вашей организации или ИП "

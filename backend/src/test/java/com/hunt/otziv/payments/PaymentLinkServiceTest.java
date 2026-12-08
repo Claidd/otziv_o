@@ -3766,6 +3766,10 @@ class PaymentLinkServiceTest {
         when(paymentLinkRepository.findByTokenForUpdate("manual-external-default"))
                 .thenReturn(Optional.of(link));
 
+        var snapshot = service.publicLinkSnapshot("manual-external-default");
+        assertTrue(snapshot.payable());
+        assertEquals(ManualPaymentType.DEFAULT_EXTERNAL_PAYMENT_URL, snapshot.manualPaymentUrl());
+        verify(paymentLinkRepository, never()).findByTokenForUpdate("manual-external-default");
         var response = service.publicLink("manual-external-default");
         service.reportManualPayment("manual-external-default");
 
@@ -3774,6 +3778,28 @@ class PaymentLinkServiceTest {
         assertEquals(PaymentLinkStatus.MANUAL_REPORTED, link.getStatus());
         assertNotNull(link.getManualReportedAt());
         verify(paymentLinkRepository).save(link);
+    }
+
+    @Test
+    void publicSnapshotWithholdsManualDestinationWhenOrderAmountChanged() {
+        PaymentLinkService service = service(properties());
+        PaymentLink link = new PaymentLink();
+        link.setOrder(order(143L, "ООО Изменение", BigDecimal.valueOf(600)));
+        link.setToken("changed-amount");
+        link.setAmountKopecks(50000L);
+        link.setStatus(PaymentLinkStatus.WAITING_MANUAL_PAYMENT);
+        link.setPaymentMethod(PaymentMethod.MANUAL_EXTERNAL_LINK);
+        link.setManualPaymentType(ManualPaymentType.EXTERNAL_LINK);
+        link.setExpiresAt(LocalDateTime.now().plusDays(1));
+        when(paymentLinkRepository.findByTokenWithOrder("changed-amount")).thenReturn(Optional.of(link));
+
+        var snapshot = service.publicLinkSnapshot("changed-amount");
+
+        assertFalse(snapshot.payable());
+        assertEquals("", snapshot.manualPaymentUrl());
+        assertEquals(PaymentLinkStatus.WAITING_MANUAL_PAYMENT, link.getStatus());
+        verify(paymentLinkRepository, never()).save(any());
+        verifyNoInteractions(tbankClient, tochkaClient);
     }
 
     @Test
@@ -4432,6 +4458,14 @@ class PaymentLinkServiceTest {
                 "order-23",
                 25000L
         ));
+
+        var snapshot = service.publicLinkSnapshot("token");
+        assertEquals("INITIATED", snapshot.status());
+        assertEquals(25000L, snapshot.amountKopecks());
+        assertFalse(snapshot.payable());
+        assertNull(link.getBankReconciliationAttemptedAt());
+        verifyNoInteractions(tbankClient, tochkaClient);
+        verify(paymentLinkRepository, never()).findByTokenForUpdate("token");
 
         var response = service.publicLink("token");
 

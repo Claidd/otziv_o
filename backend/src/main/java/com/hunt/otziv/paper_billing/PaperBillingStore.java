@@ -27,6 +27,11 @@ public class PaperBillingStore implements com.hunt.otziv.client_messages.api.Del
     public Optional<Map<String,Object>> latest(Target target) {
         return jdbc.queryForList(WITH_FILES+"WHERE d.target_kind=? AND d.target_id=? ORDER BY d.created_at DESC,d.id DESC LIMIT 1",target.kind(),target.id()).stream().findFirst();
     }
+    boolean hasDocumentHistory(Target target) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM paper_invoice_document WHERE target_kind=? AND target_id=?)",
+                Boolean.class,target.kind(),target.id()));
+    }
     public List<Map<String,Object>> summaries(Target target) {
         String columns="id,number,amount_kopecks,stage,invoice_delivery,act_delivery,message_delivery,delivery_completed_at,error_text,paid_at,cancel_message_delivery,cancel_reason,cancel_replacement_state,cancel_replacement_error,target_kind,target_id,payer_json,created_at";
         if(target.kind().equals("COMMON_INVOICE"))return jdbc.queryForList("SELECT "+columns+" FROM paper_invoice_document WHERE (target_kind=? AND target_id=?) OR parent_invoice_id=? ORDER BY created_at DESC,id DESC LIMIT 200",target.kind(),target.id(),target.id());
@@ -139,7 +144,24 @@ public class PaperBillingStore implements com.hunt.otziv.client_messages.api.Del
     public boolean claimDelivery(String id,boolean act) {
         return claim(id,act?"act_delivery":"invoice_delivery");
     }
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public boolean claimMessage(String id) {
+        var document=jdbc.queryForMap("SELECT target_kind,target_id,composition_hash,paid_at FROM paper_invoice_document WHERE id=?",id);
+        String kind=(String)document.get("target_kind");
+        if("COMMON_PART".equals(kind) || "COMMON_INVOICE".equals(kind)) {
+            long targetId=((Number)document.get("target_id")).longValue();
+            Long part="COMMON_PART".equals(kind)?targetId:null;
+            long invoice=part==null?targetId:parts.parent(targetId);
+            common.lockForDelivery(invoice);
+            if(!parts.readyForDelivery(invoice,part,document.get("paid_at")!=null) || !Objects.equals(document.get("composition_hash"),composition(new Target(kind,targetId)))) {
+                jdbc.update("""
+                        UPDATE paper_invoice_document SET work_next_attempt_at=DATE_ADD(NOW(6),INTERVAL 1 MINUTE),
+                        error_text='Проверьте готовность и состав общего счёта перед отправкой комплекта'
+                        WHERE id=? AND message_delivery='PENDING' AND cancel_requested_at IS NULL
+                        """,id);
+                return false;
+            }
+        }
         return claim(id,"message_delivery");
     }
     private boolean claim(String id,String column) {

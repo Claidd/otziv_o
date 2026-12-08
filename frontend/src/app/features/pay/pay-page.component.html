@@ -4,7 +4,7 @@
       <section class="payment-state" aria-live="polite">
         <span class="material-icons-sharp" aria-hidden="true">hourglass_top</span>
         <strong>Открываем платежную ссылку</strong>
-        <small>Проверяем заказ и статус оплаты</small>
+        <small>Загружаем данные заказа</small>
       </section>
     } @else if (payment()) {
       @let item = payment();
@@ -17,11 +17,19 @@
           </div>
           <span class="brand-mark" aria-hidden="true">О!</span>
         </header>
+        @if (refreshingPayment()) {
+          <p class="sbp-inline-note" role="status">Обновляем статус оплаты…</p>
+        } @else if (statusCheckFailed()) {
+          <div class="pay-error" role="alert">
+            Не удалось обновить статус оплаты.
+            <button type="button" class="alternative-pay-link" (click)="refreshPayment()">Проверить ещё раз</button>
+          </div>
+        }
         @if (!isPaymentComplete()) {
           <p>Если нужны другие реквизиты, напишите менеджеру в чат, куда пришёл счёт.</p>
         }
 
-        @if (manualPayment() && !isPaymentComplete()) {
+        @if (manualPayment() && item?.payable && !isPaymentComplete() && !statusCheckFailed()) {
         <article class="manual-card">
           <div class="method-title">
             <div>
@@ -82,6 +90,8 @@
 
           <p class="pay-info">После перевода отправьте чек менеджеру. Он проверит поступление и отметит оплату.</p>
         </article>
+        } @else if (manualPayment() && !isPaymentComplete() && !refreshingPayment() && !statusCheckFailed()) {
+          <p class="sbp-inline-note" role="status">{{ statusLabel() }}</p>
         }
 
         @if (isPaymentComplete()) {
