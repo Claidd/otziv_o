@@ -6,17 +6,17 @@ COPY frontend/package*.json frontend/.npmrc ./
 COPY shared/client-common /shared/client-common
 RUN --mount=type=cache,target=/root/.npm npm ci
 
-FROM dependencies AS build
+FROM node:24.22.1-alpine3.24@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS build
+WORKDIR /app
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY --from=dependencies /shared/client-common /shared/client-common
 COPY frontend/ ./
 RUN npm run build -- --configuration production
 
-FROM dependencies AS dev-install
-# A changed package or native binary must refresh even a pre-existing dev volume.
-RUN set -o pipefail; tar cf - node_modules | sha256sum > /app/dependencies.sha256
-
 FROM ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c AS dev-dependencies
-COPY --from=dev-install /app/node_modules /opt/frontend/node_modules
-COPY --from=dev-install /app/dependencies.sha256 /opt/frontend/dependencies.sha256
+COPY --from=dependencies /app/node_modules /opt/frontend/node_modules
+# A changed package or native binary must refresh even a pre-existing dev volume.
+RUN set -eu; set -o pipefail; cd /opt/frontend; tar cf - node_modules | sha256sum > dependencies.sha256
 COPY frontend/seed-dev-dependencies.sh /usr/local/bin/seed-dev-dependencies.sh
 ENTRYPOINT ["/bin/sh","/usr/local/bin/seed-dev-dependencies.sh"]
 
