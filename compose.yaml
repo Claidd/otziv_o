@@ -229,7 +229,7 @@ services:
       - frontend_node_modules:/deps
 
   frontend:
-    image: ghcr.io/claidd/otziv-security@sha256:6933e2e5fb16aac4950382628bf0650764de27ef6a1d679d306bf0c5056ee37d
+    image: ghcr.io/claidd/otziv-security@sha256:4e5af8e3ef900e45410347be5d69a976977190e9ca8b78f7ecace49175b4b494
     working_dir: /app
     command: ["node", "node_modules/@angular/cli/bin/ng.js", "serve", "--host", "0.0.0.0", "--port", "4200", "--proxy-config", "proxy.docker.conf.json"]
     ports:

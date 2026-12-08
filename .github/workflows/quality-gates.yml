@@ -1572,6 +1572,24 @@ jobs:
               test -s /usr/share/nginx/html/index.html
               test -s /etc/nginx/templates/default.conf.template
             '
+      - name: Verify the development dependency image and scan its installed packages
+        if: ${{ matrix.component == 'web' && (needs.changes.outputs.frontend == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: |
+          docker build --target dev-dependencies --file frontend/Dockerfile --tag otziv-frontend-deps-ci .
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --mount type=volume,destination=/deps --entrypoint sh otziv-frontend-deps-ci -ec '
+              if command -v npm || command -v npx; then exit 1; fi
+              sh /usr/local/bin/seed-dev-dependencies.sh
+              test -s /deps/@angular/cli/bin/ng.js
+              sh /usr/local/bin/seed-dev-dependencies.sh
+            '
+          node infrastructure/runtime-security/scan.mjs image otziv-frontend-deps-ci "$RUNNER_TEMP/frontend-deps-vulnerabilities.json"
+      - name: Preserve the development dependency scan
+        if: ${{ always() && matrix.component == 'web' && (needs.changes.outputs.frontend == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        uses: ./.github/actions/upload-report
+        with:
+          name: frontend-deps-security
+          path: ${{ runner.temp }}/frontend-deps-vulnerabilities*.json
       - name: Scan OS and application libraries in the built image
         if: ${{ (always()) && ((needs.changes.outputs[matrix.scope] == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
         env:
