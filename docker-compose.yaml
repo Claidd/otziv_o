@@ -1059,7 +1059,7 @@ services:
       - internal_net
 
   grafana:
-    image: ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197
+    image: ghcr.io/claidd/otziv-security@sha256:48b0174f9b59681258dd56b903f17123ba5f229b31d61f233d300f16b1a7e084
     # Builds the Telegram contact point for the alert rules, then runs the image entrypoint.
     entrypoint: ["/bin/sh", "/etc/otziv/grafana-alerting-entrypoint.sh"]
     oom_score_adj: 400

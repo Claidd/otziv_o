@@ -66,6 +66,10 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
          test "$(go -C "$dir" list -m -f '{{.Version}}' go.opentelemetry.io/contrib/bridges/otelzap)" = 'v0.21.0' || exit 1; \
        done \
     && go mod verify && go -C collector mod verify \
+    && cp collector/go.mod /tmp/collector.pinned.mod \
+    && go -C collector mod download \
+    && go -C collector list -mod=mod -deps -test -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' ./... > /tmp/collector-deps \
+    && diff -u /tmp/collector.pinned.mod collector/go.mod \
     && go -C collector mod vendor \
     && go -C collector mod verify \
     && (cd collector/vendor/go.opentelemetry.io/collector/config/confighttp \
