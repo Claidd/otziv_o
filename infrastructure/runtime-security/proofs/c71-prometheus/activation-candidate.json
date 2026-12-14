@@ -1,0 +1,19 @@
+{
+  "component": "prometheus",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:f3a417796d3c7b32de73e8d2cfaac3eddb39fa237a4cc6a5d05afd2c866606b7",
+  "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
+  "run": "49297848456",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c71-prometheus.json",
+    "sha256": "2c1cc59627e8155235c12f4df6c97ddd8eb74e579001fe726043cf5eaacce685"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c71-prometheus/publication/publication.json",
+    "sha256": "1b36e285ce2fb5065bb0cbdbafce8117ee03ad0f273f90ea20368349b44fa1c0"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c71-prometheus/anonymous/anonymous-download.json",
+    "sha256": "31d1f235d4c89e8f194039ecd97c6d8cc173232d7cad310694fc312099f60dd7"
+  }
+}

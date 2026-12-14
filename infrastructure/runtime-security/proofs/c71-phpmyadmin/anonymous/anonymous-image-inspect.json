@@ -1,0 +1,139 @@
+[
+    {
+        "Id": "sha256:0ed08a6cd1fae208801c922c5ddbbc71087e831df0351852d5d58e6cdcd3bc50",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:c26d5a816830ed7652851953e5a0746122456dd57a07f8a003e1e60158eb31c3"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-14T13:35:08.672832237Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "root",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "80/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "PHP_INI_DIR=/usr/local/etc/php",
+                "APACHE_CONFDIR=/etc/apache2",
+                "APACHE_ENVVARS=/etc/apache2/envvars",
+                "PMA_SSL_DIR=/etc/phpmyadmin/ssl",
+                "MAX_EXECUTION_TIME=600",
+                "MEMORY_LIMIT=512M",
+                "UPLOAD_LIMIT=2048K",
+                "TZ=UTC",
+                "SESSION_SAVE_PATH=/sessions",
+                "VERSION=5.2.3"
+            ],
+            "Cmd": [
+                "apache2-foreground"
+            ],
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/var/www/html",
+            "Entrypoint": [
+                "/docker-entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "08ccff34b76fc7ce587b974675b41479b06414a1",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "phpmyadmin",
+                "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; C39 PHP/iconv/application/config and unrelated packages unchanged",
+                "com.otziv.security.c50": "C50: official musl security package; accepted application and configuration bytes unchanged",
+                "com.otziv.security.c53": "C53: official apache2 security package; accepted application and configuration bytes unchanged",
+                "com.otziv.security.c61": "Official libxml2/PHP fixes; configuration and unrelated packages unchanged",
+                "com.otziv.security.c65": "Official libxml2 fix; application and unrelated packages unchanged",
+                "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+                "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 PHP/iconv/application/config and all other packages unchanged",
+                "com.otziv.security.expat-refresh": "C47: official Alpine3.24 libexpat2.10.0-r0; C41 server/application/config and unrelated packages unchanged",
+                "com.otziv.security.php-refresh": "C39: PHP8.3.36-r0; version-matched official iconv with GNU libiconv1.18; C32 application/config/non-PHP runtime preserved",
+                "com.otziv.security.scope": "Exact C7 PMA5.2.3 Composer tree; signed Alpine3.24 PHP83/Apache; unmodified PHP8.3.35 iconv extension with GNU libiconv1.18; community refresh required",
+                "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; official symfony/expression-language v5.4.54 Parser.php and composer.json; C47 server/application/config and unrelated packages unchanged"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 241956679,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/6446a00bf7926b5a852a7042f242a96361f722a7c3ec5c7308456d7972bf0a40/diff:/var/lib/docker/overlay2/f96b653a0449505a39ace595e0502c6d7c94adf81ad9ff1f3e1d670ee6f1ca01/diff:/var/lib/docker/overlay2/165d95e2c23a229d6ff1f3205df4f0c1162a6dbb4a47f27baed02fd40e269f72/diff:/var/lib/docker/overlay2/820bd2ef80f26ff9525a9d8590af9efc1d0079c73df31d5b4b419d9767ec6c74/diff:/var/lib/docker/overlay2/e750e452eb7ecd888fede73e58a075d367bd52229d6a4b65385ff443e393662d/diff:/var/lib/docker/overlay2/99717993d85fd0c04a4c557131f6efeddafbb64b7f9acd0aa16be15732e7dbfb/diff:/var/lib/docker/overlay2/40bcce4754fb94de6a22f217b6b7c4597c8a8e8255ff406835bf6898ed0474b2/diff:/var/lib/docker/overlay2/a5afa2489d7cafb4cb518461f74761701e48e38a46262ccaaa6c4ea20fe62855/diff:/var/lib/docker/overlay2/88efc22fddd84ad18d0bb3ee0d5f16967c9d30fb443df13e012737af6649e96a/diff:/var/lib/docker/overlay2/9cf8ec09a61e765c273b0fefada19547f53e393c58754c57989f4c93c4605719/diff:/var/lib/docker/overlay2/12f7d349ffc85176ea21346e2c2cc7ea799aed7d5850db12806bea23bea84c0f/diff:/var/lib/docker/overlay2/70c6629d1a109baaad81e721d471921119c12b09be1d26da0f8389474056c2bb/diff:/var/lib/docker/overlay2/9e9eb401c9321c62be4318c022f6d066b336f94b2cd52c91b0eb77b5064425f4/diff:/var/lib/docker/overlay2/14ed0f284c61955f7a970dbd5e6c8469e82b0bcc6caf8f4c551b43dd5986174d/diff:/var/lib/docker/overlay2/604d2d8b834340fbe429e061b22e38f5bc96ccdf74df47a08adf4fb347888793/diff:/var/lib/docker/overlay2/2a8a039f6cf1e9a50799c5e0a42a89044bf0fddb3695cb6484c67c16ccd97ced/diff:/var/lib/docker/overlay2/9d050a36012383e45128b589a80a9dbee272e0bae6303dc1887aa30568c2273c/diff:/var/lib/docker/overlay2/f4fe5406442ddf218917f2352962a350ef7da51804999946797302640e8399c1/diff:/var/lib/docker/overlay2/33428ec2236b3f25045342d944f491dfbdfe1ff780913689f6c1fa17a44a8ec6/diff:/var/lib/docker/overlay2/1d8189ccd3510b5b35a8d78f1cd00299c62ee5566968e3988ecf37784a2989f7/diff:/var/lib/docker/overlay2/d2dfa8f1b0dc02ff1b9e6edbbd93b9adb87dbc55b65add75e886d7d3469165c4/diff:/var/lib/docker/overlay2/106272bb55bb86253f60f068cae58f33b0bf1aaf0dcbaafc50f51b99c8807047/diff:/var/lib/docker/overlay2/6dcc48260ce421c5c236518babcfa22fb8bd9ea76a220f7b2a7ac40d07497189/diff:/var/lib/docker/overlay2/60274939ca3e6b3f6494c57f197d7bf03516cb03162c9978fdc685763a0e9083/diff:/var/lib/docker/overlay2/2cbda1b3aedebe56a11b53f0675b72c8dda195f5f017da3861fd1e476ed71607/diff:/var/lib/docker/overlay2/bb962f0e557fd19b77b1f245fb43cce5b0649054869f10effde391a8415247d9/diff:/var/lib/docker/overlay2/8369ecedee3b71d0eabd049b33150f7dcf67ded72696610cca6a5456f154fd27/diff:/var/lib/docker/overlay2/5efc5ecfcde103ffc43a39aae8dafeaaeee75041e43a073d8072afcc841d9cbb/diff:/var/lib/docker/overlay2/8c75298c8093dabea307097ba3a5b2821f22966eb2e3dc2aba169caed9f98e2a/diff:/var/lib/docker/overlay2/c646c313b50cbd4e1344ac0f840bc077ef6a9e47b815a276a17e6c5b5b03ea35/diff:/var/lib/docker/overlay2/505ad2652715a9c5938c4a68f70be55baf3db9de2d769665fa5c5c88dadd1608/diff:/var/lib/docker/overlay2/196245aa98bcba314b3e018b04dfb4236f323a3595dada69604890db3f74d9e7/diff:/var/lib/docker/overlay2/ec775430a9d14c75b4b879df2676e4163157c065b6d8d5afc9db8f324fd56146/diff:/var/lib/docker/overlay2/0b1ca197a0f3c2142a2dbadb35c908e0cd212447a2b26c86010060ebcd783444/diff:/var/lib/docker/overlay2/9b8deebc37ec109637da1c82fe1e79efdfb870c23d03f35006deb8a1bee9be4b/diff:/var/lib/docker/overlay2/0545bd795a29c567597abfd17dcc7829cf1b2370d2a94a65a150837302aa1dbd/diff:/var/lib/docker/overlay2/259752d70e374d9f1213a4056cbe28520cc75c8ca086a9346bf068d18d7dc656/diff:/var/lib/docker/overlay2/d51e48674e8b08fdecbeac7c346f1ccfd3d353b47f6b4c8030dd6a3527ccc53a/diff:/var/lib/docker/overlay2/5297998573d27e2da48eb7269d0d9f087ca5f500411412a57437947a7ce88042/diff:/var/lib/docker/overlay2/390230efe71085bc50fb2777fe037f230191ae4775efe24b08c0937c262db6dc/diff:/var/lib/docker/overlay2/1f25093362d9a27e14d161ee0af521dab09ccbf976f9eb7b004f4771cbfb211e/diff:/var/lib/docker/overlay2/dea17c93a657903ca455e859adefc536e2064482450771b31fa1f215e8eb4663/diff:/var/lib/docker/overlay2/66a0cf15c01c1360faf9110d44d722e12e0f399fc8be75f582a10a5231228179/diff:/var/lib/docker/overlay2/02e07dd72be9089fd3e50cf88e250719dafc509327f28183e97129454e2b8adc/diff:/var/lib/docker/overlay2/b1c326da718cbe1fe5c1f4f2979281bbf1b5fa63017d68617c205038a9601564/diff:/var/lib/docker/overlay2/b521c3463811aeed5e2c2d27ad0da3c8399b96ad9f4f7edf5978a2a150bad550/diff:/var/lib/docker/overlay2/f97dfa9752dfab59c27ff912b768e1ebf1e6dc2fa5736a5ba536ed61bc1a7ad1/diff:/var/lib/docker/overlay2/19b724c1aa94a93de35c336f6ec46ebbe0233d2f4b0a38da3dbff6cb10668aa0/diff:/var/lib/docker/overlay2/b7dbc45892403738cc54760054ce54c1b18167c50fc3de991d3bc927284a7c12/diff:/var/lib/docker/overlay2/2121de2b1b98b33cc27ddd5374bf8a6e6edaeb801ec25f701ec68446a70ebcc4/diff",
+                "MergedDir": "/var/lib/docker/overlay2/1e6a998ff6a4c959f0a0c3de56e3c8355f8bc27d41ec05edad2012d8560e43b5/merged",
+                "UpperDir": "/var/lib/docker/overlay2/1e6a998ff6a4c959f0a0c3de56e3c8355f8bc27d41ec05edad2012d8560e43b5/diff",
+                "WorkDir": "/var/lib/docker/overlay2/1e6a998ff6a4c959f0a0c3de56e3c8355f8bc27d41ec05edad2012d8560e43b5/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:34884abbe92863fce933ed7c39c0e045631af0ed86d5cc0dfbdf9fdca426ce3c",
+                "sha256:0db54b604cfd2fc65494f019faa1d71d328444f4b448815e680a14460ad0b7c5",
+                "sha256:2ef680e228be8801e7065cbc3934f18e5f9cb77cd3a91302b5092b16ca953933",
+                "sha256:b990fe28016ffbd5df115f0b4779423f0390af073207621808644adf4d37e1f9",
+                "sha256:ca6c6e30c06b59f723521e61d3a7450bf187989f14c6388c8132421ee4f64473",
+                "sha256:985b19d82b36b8171f181167925cd934c7509ec63346795f803906780e9219cc",
+                "sha256:9164c1f6cd1aaca4bda5960962bdcddc1285e4b15451aa5ea686415c4ab6fb0c",
+                "sha256:a61128db4e25303ab42be322b1e8c519785bdc519ce25d9eab9637b811f7cec2",
+                "sha256:b747aad056619efb45cb81406706bf96751be6dbe672e1d043f2889deddc364e",
+                "sha256:e33ea965c31fc60ac0bb62441875c89809a3e510cc85b3374b352578abf29d92",
+                "sha256:0897d4c3edc9cdbc109e938a700e9dd7507ff7601899c0a1f02092c8d3712e7f",
+                "sha256:2865f59266833fcac57614dbd491660ab1f89f7876157c426b09c0235b1a9e87",
+                "sha256:c01502f06d9344b1f86805d5e090299fb76e3c2cda645b2a8644cf6b3908050e",
+                "sha256:13a2c71bf8853810da335c7b0b1aac8af54a074ac7a292a3d0537aae8e30c69f",
+                "sha256:30e54307a6edd5430a97b0f197666674030d8095470e52228d411e8062359d32",
+                "sha256:8436d3fa7f53890a891de467a453a207638dd2486cfd5d8e60ee951662b13028",
+                "sha256:51cea265dd52822aa6a2c286129de18b6f0727ceb3a83a7937ac41a70bfca282",
+                "sha256:1826077fade535aaa710746b9ac0ca2df8278b6676622ff1d9648f4e5bd04979",
+                "sha256:5b711dde5e6d77df7abc316530beb02fd36377d84d53ec06e3b9aba5f74951ff",
+                "sha256:806cbf3997d68f85441c2405ba3a5eb718f34a4377ad098622f7c9dbbdb8ed2a",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:d9b67a1616ce7021cd3aa63c5d5338aa6592c811340d9be25c6f33e0b7934412",
+                "sha256:b206097f243337d5ee33950b71de36251546a3aee95b6bd1c7a3a50314e2ca93",
+                "sha256:1270659be674a879b107747a01a49c7bfa20a28da759b3e9f930093b360e4f60",
+                "sha256:222993eefb034a6e0f25e6ebbf28f6989d638068ccdf516d20debdaaf7948a11",
+                "sha256:2546a6894692abe4eef4fcf863544b48e69b41b91b1faaf4ed7c7692fbfbe287",
+                "sha256:091489800da42c54a1c8ce471c64f35d9f50b066b6e5cb946674832408033af8",
+                "sha256:bfd47ca7d311baeff50daf7914ee78247fc98ff9e5ec01f7e49e11f6b4633b2f",
+                "sha256:0927775c4604d2a3a14ab198e41330374cd70417221b47029649566d4271dfaf",
+                "sha256:8b15c32e5bca7506ee27d4c712883e9f46c255db7799fec4078b6ee696d3e08e",
+                "sha256:d85bfd514046225090e6f1d8dc377fb150cf384c6bb942fcecdfcfdd24ba2179",
+                "sha256:52a0f03daf75f8c5b4695f3d9cef84c0395634b4e2beaf0d081b4fc3067917a6",
+                "sha256:673e169ad7f0c98392ee898c885d95573149618abeab41caf1f7a4bc8b933015",
+                "sha256:32cdcfb58d5330d28f88d76996a6f6d07a10ff83ce7678ca626aa9da1eea1dc6",
+                "sha256:6f62e429d87d3ca3ee577530fb02e9e94501666d818a2946621d5c20fc0de2e9",
+                "sha256:c3c11327f113486291b0f46cd7041a74fcfabc85ff08175887cf43d670418853",
+                "sha256:33246df1e9b1886af1e4b4ae307e54d3e4f06250949c5c718ff3c5b962414f32",
+                "sha256:f59b389131626934bc5155969786c8829ff3d6f994b8ef85f42b30619715cbee",
+                "sha256:b76582e103a9cb2590a0b8c136e31bff4f59ec60877d06fa2de2253b049ef4c1",
+                "sha256:dac931e9b22be3bf62136faf23fa137e7629f15dbdc9a25d778b6aadbbace276",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:85679efba3e665098e04cf12e7decddb45cb6eadfa206c25fba3993a2a75bf73",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:c96fcf0404849c4c73343d758e234a7ded28be8eacdad72d55c1dcf8767e7242",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:ea7c4b768de2fa027738eb01d96605a6cd552fabad94f27ad2d080335fe23cf9",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:eb567eefef5bfad9c847c060e6cb34effa2ba3b7ef225e689d6c857b7ae72d47",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:8d437c1d59db7bbb6cb7af700ee51039c94f3c31d1d44af0a048e27a215e09c2",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

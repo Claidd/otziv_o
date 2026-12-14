@@ -1,0 +1,71 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "mysql",
+  "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
+  "run": "49297860753",
+  "attempt": "1",
+  "manifestSet": "c71-mysql",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c71-mysql.json",
+  "runner": "GitHub Actions 1000045176",
+  "startedAt": "2026-12-14T13:36:44.734Z",
+  "sourcePublicationSha256": "8f0b0568dbd377022b28784173393949942c71c43070f0f024a32702210ab57a",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:bb37daab9d8a43f638fce12d906022d3547c965b6a286d20dfc10e2ba1c43630",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:bb37daab9d8a43f638fce12d906022d3547c965b6a286d20dfc10e2ba1c43630",
+        "size": 4312
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:fd0915c7d62ea374bcc854d5a830dedd2f526b511401ef2d3d794d9aa26fb95a",
+        "size": 19740
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:f840b9905de3e2cfb7b18c1a46f23cbcb334f70ed6f3c91f075519eda4e020f9",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:ea07b848700dcec3328046217ddb9d869f68c126d8d2cf916c07b7de17676b3b",
+        "size": 2774970
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:b7e93c91cc140ffa3efc0ba1541d47cf5444ed2909ec85458c65ea3fb182fd5e",
+        "size": 20466
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:fd0915c7d62ea374bcc854d5a830dedd2f526b511401ef2d3d794d9aa26fb95a",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "08ccff34b76fc7ce587b974675b41479b06414a1",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "mysql",
+    "io.buildah.version": "1.33.7"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-14T13:37:01.325Z"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "otziv-reviewed-image-activation-draft-v1",
+  "activationReady": false,
+  "remaining": "published-digest MySQL rehearsal and coordinated database cutover",
+  "entry": {
+    "component": "mysql",
+    "reference": "ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7",
+    "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
+    "run": "49297860753",
+    "attempt": "1",
+    "manifest": {
+      "path": "infrastructure/runtime-security/reviewed-images-c71-mysql.json",
+      "sha256": "0e05ef363218f393827a3ca7c624809a2855ff60cfd4b7de0dbb8a0cbde6b63b"
+    },
+    "publication": {
+      "path": "infrastructure/runtime-security/proofs/c71-mysql/publication/publication.json",
+      "sha256": "8f0b0568dbd377022b28784173393949942c71c43070f0f024a32702210ab57a"
+    },
+    "anonymous": {
+      "path": "infrastructure/runtime-security/proofs/c71-mysql/anonymous/anonymous-download.json",
+      "sha256": "97bd6550c1a931a54f418850a18e622b67d1f2224590a39203227a4ec78df4da"
+    }
+  }
+}

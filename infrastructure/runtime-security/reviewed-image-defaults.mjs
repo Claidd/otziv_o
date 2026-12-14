@@ -64,6 +64,10 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c71-keycloak/publication/registry-attestation-0-payload-0.json', '2e7decc4d2ec9a12fcf9dda3786cd47842a0a111785913c1e7d5e4c2d3b5f9df'],
+  ['infrastructure/runtime-security/proofs/c71-keycloak/anonymous/registry-attestation-0-payload-0.json', '2e7decc4d2ec9a12fcf9dda3786cd47842a0a111785913c1e7d5e4c2d3b5f9df'],
+  ['infrastructure/runtime-security/proofs/c71-keycloak/publication/vulnerabilities.sbom.cdx.json', 'fda3a60a7e3d308ea8348f367dd637de10e4766921f36f5930ad2a6b1a28cb36'],
+  ['infrastructure/runtime-security/proofs/c71-keycloak/publication/vulnerabilities.json', '53fc794637dbb1dc97c57c6778eb4779140a26970b813460b364de69c72ad49c'],
   ['infrastructure/runtime-security/proofs/c66-keycloak/publication/registry-attestation-0-payload-0.json', 'c479558f938d2aa69188b965ae5e46f6c25e206ec69d85182e294fede4ca517f'],
   ['infrastructure/runtime-security/proofs/c66-keycloak/anonymous/registry-attestation-0-payload-0.json', 'c479558f938d2aa69188b965ae5e46f6c25e206ec69d85182e294fede4ca517f'],
   ['infrastructure/runtime-security/proofs/c66-keycloak/publication/vulnerabilities.json', 'cdeceb2244920c668737f42f79b5622af758f675e435d6a623e4fcd43e168b2b'],

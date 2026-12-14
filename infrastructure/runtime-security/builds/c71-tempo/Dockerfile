@@ -30,11 +30,12 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
        -e 's|google.golang.org/genproto/googleapis/api v0.0.0-20260414002931-afd174a4e478|google.golang.org/genproto/googleapis/api v0.0.0-20260526163538-3dc84a4a5aaa|' \
        /out/go.mod.before.txt > /tmp/expected \
     && diff -u /tmp/expected go.mod \
-    && go get github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
+    && go get github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 \
     && test "$(go list -m -f '{{.Version}}' github.com/klauspost/compress)" = 'v1.20.3' \
     && test "$(go list -m -f '{{.Version}}' github.com/go-openapi/swag/yamlutils)" = 'v0.27.1' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/configgrpc)" = 'v1.71.0' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/confighttp)" = 'v1.71.0' \
+    && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/otel/sdk/log)" = 'v1.47.0' \
     && cp go.mod /tmp/expected.c71 \
     && go mod verify \
     && cp go.mod /out/go.mod.after.txt && cp go.sum /out/go.sum.after.txt \
