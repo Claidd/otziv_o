@@ -29,7 +29,7 @@
       "platform": "linux/amd64",
       "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197",
       "buildArgs": {},
-      "dockerfileSha256": "1c9949c90b165eac0bc306379ada264158467a70d4ca6febd5a784933dc094bd"
+      "dockerfileSha256": "f16c9960b2d9bf0e5afdcd0a3295d3827156cac7fa385e9552474a105fb15fab"
     }
   ]
 }
