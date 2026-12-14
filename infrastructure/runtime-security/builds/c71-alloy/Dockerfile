@@ -10,6 +10,10 @@ RUN rm -rf /usr/local/go
 COPY --from=source /usr/local/go /usr/local/go
 ENV GOTOOLCHAIN=local GOWORK=off GOMAXPROCS=2 GOMEMLIMIT=2GiB GOFLAGS=-mod=mod
 COPY --from=source /src /src
+# WithTelemetrySDK and the Alloy service attributes must use the same resource schema.
+RUN echo 'bf3f50592bc46f4f2d74795d291585cb3c3c194464f3699d1ff51c67bbe9f5cc  /src/internal/runtime/tracing/tracing.go' | sha256sum -c - \
+    && sed -i 's|go.opentelemetry.io/otel/semconv/v1\.41\.0"|go.opentelemetry.io/otel/semconv/v1.43.0"|' /src/internal/runtime/tracing/tracing.go \
+    && grep -Fq 'go.opentelemetry.io/otel/semconv/v1.43.0"' /src/internal/runtime/tracing/tracing.go
 WORKDIR /src/internal/web/ui
 RUN --mount=type=cache,id=otziv-alloy-npm,target=/root/.npm,sharing=locked \
     npm ci --no-audit --no-fund && npm run build
