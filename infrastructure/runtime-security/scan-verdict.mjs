@@ -1,3 +1,4 @@
+import {effectiveC71Summary} from './postgres-c71-adjudication.mjs';
 import assert from 'node:assert/strict';
 import { effectiveScanSummary } from './grafana-tempo-adjudication.mjs';
 import { effectiveAlloySummary } from './alloy-daemon-adjudication.mjs';
@@ -63,6 +64,11 @@ export function combinedScanSummary(summary, { grafana = null, alloy = null, pos
   if (postgres.schema === 'otziv-postgres-c58-adjudication-v1') {
     assert.equal(gosu, null, 'postgres_c58_duplicate_gosu_review');
     const reviewed = effectiveC58Summary(counters, postgres);
+    return rejected ? { ...reviewed, result: 'FAIL' } : reviewed;
+  }
+  if (postgres.schema === 'otziv-postgres-c71-adjudication-v1') {
+    assert.equal(gosu, null, 'postgres_c71_duplicate_gosu_review');
+    const reviewed = effectiveC71Summary(counters, postgres);
     return rejected ? { ...reviewed, result: 'FAIL' } : reviewed;
   }
   if (postgres.schema === 'otziv-postgres-c69-adjudication-v1') {

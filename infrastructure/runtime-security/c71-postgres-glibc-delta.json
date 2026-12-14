@@ -1,0 +1,6554 @@
+{
+  "usr/bin/getconf": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "26351dd8e1ff13afc65141fcacb652c9d6df52a1d2bb667c6c345c51c4af69dc",
+    "uid": 0
+  },
+  "usr/bin/getent": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "33d3fc9efe2cf2204548d703f8592a8e2f41767008ec8cd02bfd69df64447635",
+    "uid": 0
+  },
+  "usr/bin/iconv": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "5411e866ab8dbf4787bb8b2db4a7d38873d9d124e80e26a1e5e274bfe93a58ed",
+    "uid": 0
+  },
+  "usr/bin/ld.so": {
+    "gid": 0,
+    "kind": "symlink",
+    "mode": 511,
+    "target": "../lib64/ld-linux-x86-64.so.2",
+    "uid": 0
+  },
+  "usr/bin/ldd": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "ecb830a701ce671cd4aabef3c91e36e394e627e051b3fcc2a12aa207015f6f72",
+    "uid": 0
+  },
+  "usr/bin/locale": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "1da6e7655e5407583b288c5c3ed2aa15c12171fafedef687c96c5cd957271a66",
+    "uid": 0
+  },
+  "usr/bin/localedef": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "723b35245fd3e1f8854eda6a941662a0261b2da6db11ac7f1805655246c33ea0",
+    "uid": 0
+  },
+  "usr/bin/pldd": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "99f3790958b69002733e34132f17054086b9372d5e8bba1ebab35306b943628b",
+    "uid": 0
+  },
+  "usr/bin/tzselect": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "7aee48ef6102debb3c950ff47f60b65adf09574cddebf97e0fe21397ef45f527",
+    "uid": 0
+  },
+  "usr/bin/zdump": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "2276257bf769ce25773b0c1f9979350babc0ac47117949079739a3ee211dd185",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ANSI_X3.110.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e58d2988a4cf4a218316bc0ea3bcbafdaf5d8744c2e949a27fd9090b514ebe33",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ARMSCII-8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aaa47092d6fd3fed204ed88f26d74b418c9752b7f70ff041a0a293404acb1bfd",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ASMO_449.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ec748e35844215110c76834d5923027e5e0f75a817bf64903961998e21ec6ae",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/BIG5.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "91608eab8ff8375af26ac859dca3902a3d123ece2cbf52a0bb5d0120828209c6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/BIG5HKSCS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7ffe016fc08dd559b922a9f52404b727995008a2ad52d0b889859ed0f0e33781",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/BRF.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a74ad726ed7b6a51f4a7122892cc578221abe4691f5f2cc324df3e942b9916fe",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP10007.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2f4cf219d4180cd58bfb2b9e90a458684f57c5812e36618bb27c60eb8e07f71",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1125.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "53a969d066ba48e6b4d4fdf19bf5ff3632308d78b051d7f56c8a6204a021100c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1250.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d1916250beaea62de79ba12b053e01be25eae0f1ec2070d389932c7a99ab8dc3",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1251.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e807ce3338626032489d567e6da8a8be39f58cbd5451a1e31526be66a5aa9927",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1252.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a7e4f10c06774a2e7433fc184c9e0dfc8ea4d5d19c3141c455570e0438fbd931",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1253.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ed593da5dd07ce8ddab6b7c74cf3daaa3fb1008ab8adb1b59d5b64057d334aac",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1254.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "27348671fa5b673902d5492da56793baa93e1ebcbf6af6f1e59715097a20e100",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1255.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c3ee55c360c1b8eae88d48a227bc85aebea5aee6e78ad1406d422932b219b14f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1256.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "724a4a680a1063e401d2658d0134b5ff61df05c5981ab18c4e55cbfc0f8bf2f1",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1257.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3285be92143e0ada72e088e0bfb80bf456fea1cc7143b1362fbd9ad5b2bbfec5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP1258.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "96fdcae9de486b486b13bf24b935b377eff5f3310fec40dfe9b92f465335b023",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP737.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1332bfb05549ec362559437ae467baf72ab85d5e7d40965815d1c0ad0234a75a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP770.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e8da1092eaf71baf5bbd0297b078d1d071a84932b6b77dee09642e653cb001e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP771.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3cc68fc9ce8e582f2f668242e8604a8c762f5bb177e3f6b22bbc72a7266c5cad",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP772.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "79e7de5ec746f3e915eebb2657cf11aadc9a9f1dcdcc101b0b1c14daa791564e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP773.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "82465548d4ddd27958aa6cd884a20d5b0da4be546f8a6d433797e1090ebde107",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP774.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2c37414a0b8ebc6270c75f20f0919ed0cf713a433459863f09e001af1c3851c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP775.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "667184980d8352ed6499f078aae4966958d1fde9be5d0ea25cf27b96628afc92",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CP932.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d51d3ba81ef637f161de9dbd0a50632497a8e387120d4867587923722ee6616b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CSN_369103.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bcbac7965309cd91812a6904bc2ff8a08cca2448ef2e600c55b84bed89dfaba6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/CWI.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e26272714850ecdf98ceffdc8b0ac0c5998a97aa7227bc4bc8e9dccda1f157a3",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/DEC-MCS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b59c308b0c3f2136cc9ce3ba8bc7bea3384e602c5d91de623363754162f52920",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-AT-DE-A.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10e94047578cb92cc676bbb5463eafa3837b4d75f5687272fce604414f93c5d0",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-AT-DE.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4d9b35adabd929f31814e02af3f56335e0e56d9a7bb98646b209bc43a0249f4b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-CA-FR.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "70573cd0ccb5e6a772bb0af263ea8df29945a5985678a43231b145091e3ca1fd",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-DK-NO-A.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d73e32860a0154c082d1624b8078ca806a2cbc3f6cd0350776578a8375f459d0",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-DK-NO.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ee06fa24f5e6089b61ea704100e09af8467d29508b8fd85b4f48f617b3fdd98a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-ES-A.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "132f99628e62d098d8ada51117770c08d40120905ef8cfb722b26d0f7df6b394",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-ES-S.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "44af96ccb4e825c745144cac21882fb68770d408b079c910f2a0df7fa881c6ba",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-ES.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "739d7c7ca0d36b56f78e475e357303e9a565e413d15b3e39e3d7cb19e4f08457",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-FI-SE-A.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6405ab52c1f4469a184133db42c0c0af03fabe51fcc412760ab0df7408658f5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-FI-SE.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "20a40eaf8a1b341d89837c414c851c0e5e99a6600d27419cd36f4a33fce65e98",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-FR.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f8dcc0d6134b9fe179062ae28b070ed946e846978a2ab240e0e7a47d4ec4652c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-IS-FRISS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0bcec30aa379d8c175cdfdac5327b01c02a7ad3e16cda28f0d7f53283fad371f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-IT.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "caf8ddc85afcd01fd499eb93e819a26726d098f85f7ae8b1a054ce0ae0c35dfb",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-PT.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4cf43cdd21a45efc725d3db3bc879f383e947a3692c9a2be7a7ed86d1d1ba568",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-UK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a17fb36c4bf143a27eb53e5c48e65764ee1eab05d7805ccca626884f3e89ff0b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EBCDIC-US.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "70096433e004457f37b6992a64358251227cde58a611f9915a7b3c36e7266440",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ECMA-CYRILLIC.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "04cd8ce0ee64a5c908388b298e07b6a36a4887a980c853e74dd9603772889f25",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-CN.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "18d2be2fcbc1ac01d8fda96234e9805d7f3f4969413dae4b7caaf77a9429ee42",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-JISX0213.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eacc2447a784065cbf360061206d6e0bfcd0a2d518894b9e5b16ea6b8e714702",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-JP-MS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a6d956357113b4e06e98d14a9c83d8e0e34de5f3ae233e1a88df97cb58cd229c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-JP.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7a9eaaa6573c3662f1e7c73e9c0f0842e3d7601ae5a31046f12a8f77cbdc7c11",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-KR.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1dc61de18c8e52b3d72d0776de32f42e8c3c648eb72a19e503ef1feb8542514a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/EUC-TW.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a1e5c97968285bb4e6e1d049313b1bd2c375b5d13f78fc6ebd870590c4ac8b08",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GB18030.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "84e871c7cb56813f2dbdfac73073f3ef529864fc9b3eb72841724a684ca68969",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GBBIG5.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "356f3a208fdfec9e9ec298a7c4a33452779c2d0b3c5937ed4fbafee3659e5725",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GBGBK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f2b5fceee2709a31433bfac3a5c5c2ece12423c1158775615ef366445eba4c70",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GBK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6958227a6aabc422a6e27b49cbfeb7bd5b4084974153cc7d3e664c64ccd97f80",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GEORGIAN-ACADEMY.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5e5b9a49e1a1e4e8a2df1ff93322acbc94188ad859a6ef6ebfa54117294aff22",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GEORGIAN-PS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "24525e63d7a89bbb80b210f223fd181370f2f27ef325f265462d3dc0e461555b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GOST_19768-74.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "712aabcd59557b6c0fa8359391382f6598e2ad73266e2a4d3b4d6b41b9d64e09",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GREEK-CCITT.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d8d20c6759a30aaf73421af0d4ef38bb5c14a0aa046134720c056c0ea39b2a19",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GREEK7-OLD.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "29bcf94ca2287bf14391ae7c8e77bff49689536646eb2f435876552f72912643",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/GREEK7.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3b687f9fcfcba56240728eedcf19b2610e78a990499dfa3417a9f43713e63650",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/HP-GREEK8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8f4032709ac3b5fe67371e2a8d8539ed0e2b857e3fc9e7420650392f443dc5b7",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/HP-ROMAN8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e3b513b5b9aa26a31f10c55ec3072fd1996cabf9b1683933fcd5a1a4cb42092c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/HP-ROMAN9.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "15f28c0c5265c0956934cff296f7df45b1ab5d2d0cb9bbc76f153e6a008c1be9",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/HP-THAI8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "26e5c8b0645237c7d9d997b398e30f17bad0f041c6c3c1d99282f1ff383e0b85",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/HP-TURKISH8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "25f68539b4652e0d2b70c33e8c69470e4ce0f4e952a80ff5f5ecdaa237b47e4f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM037.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "033ac388f50f9b929b8a396a08c38f5c97170c9d5ebb433fd850ed5c3b3b8149",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM038.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c657486f03011eb9aea5a8c203fb0d2f0697cfcb3e38097bdee81df6ed27bf18",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1004.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "93554cf5a614cf0bcf77fba236e6e449898439de1f43026727b8f2ed9a30da11",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1008.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5be7214a50f34bb3e08d3efbdd86da8cc6d3dabf14727c22eab9482b96a071ce",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1008_420.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f2952c35c0116467fa5186ac0341b6587e7bff28a290a3a41c9979735fab89fb",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1025.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5372506c44982084cbce9294eb961a1a447c5f7718da0af5137ab4385c58b371",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1026.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d3aeb5bdf988ead99f6bc1f863b6fd99bdd367c4c55ce6abe58baa480a191c1f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1046.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ab7e498dabee390af73ea661412808e140c7ccf9c39d8734a51993ad7a1cc11e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1047.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5a09c46c6f92071fece090ff59bf636aa21f07a16236babb3502a7eb56fea39f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1097.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "56186e37b7d789511e9a65f46e09d40dca4a6d368f479e822cf8539f892ab6fe",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1112.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "21b4a0d4afdfae4c03ac7111e5cd4bd558ea35fc128262aad094ddd292e49aa4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1122.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d43ddc2bd5e4ebc44017ea008b7f6cf31b9c0f96fa3811e6f70d8162947cc02a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1123.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "39384a981653a6e7e4b9b1d7100a690496b90cd0a0c578c0e27492f9e6fc1748",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1124.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "33e573392b11a3dc474a87b2cf3b31c560e52a986591bb8a7a8aa77ef617c582",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1129.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "88cadb4f89c8db11341a9c746d6644590a714a6473a48b0a1ee0fd2e3036a972",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1130.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9b053459bc9ae3a58b038340a3088a22e2dd2fc2fdfc759c8439a3d7f1c3abbf",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1132.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a18ce6aa7872b6f22d25d2013da65cc92e49703e03f37d699ac72af10c040dc8",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1133.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "257b91933c7906a31f4fb363fc8da0b26486481bd31c496163f3aa637b759dd9",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1137.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6a13e8df1625e188eb2a6e4c5690af91406abd0b2d7167d28b5456a998290dc9",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1140.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5a002fdc77a4ed0ab8123a903c901e2ebf7ed1f9ea5955232b02488234ea493d",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1141.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "955a0f186e8ad867c990e0900ed2a893688b3064402f6e81b117d8a356d626a5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1142.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "07de501b5fa47e4fae5a4a877aa60693706e13b9468896e55f0c359e773e0c7e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1143.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0d70aa6b466ec4e7dc0a36b4236431a9175588cba5592a7fb053767f36e26181",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1144.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db517626bd9ed4fc86b103b1fde35a7f29fceb7414d4bfefea6a80ebb13105b5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1145.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3163ff8fcdba538c2a1cfe13677b5f030a62a1c1def51dd5395c8298ab5b2400",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1146.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "629789be4a9198f0a2fcd8abadaef29fb14d30e124edda5f12de750a04760241",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1147.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d4919f811e61b5008cea45b13c61f11ac79cb1af4e3d23a26ede042fdd8771c5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1148.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4846509a28e14b6e20b3559cf264540712a8cc4c0c96e85bfaa8b6c0e1c084d6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1149.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e345fc5946b7f3b07196899fb6a91d39a7453bacd9464ad1da005851fbc0f56c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1153.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c891543eb9147c7b5208f1451e38e3296aa6daa73ca6c179f9d3580087bbf52f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1154.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10aa14338c5d5eae5ee89609433bc1e1ecb6314606e04a293939f17454e408e4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1155.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "af6318672277e5d4730e149a835df2eab4e8f1ff8e973894cf658870d7b4569e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1156.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3d4effd3011764c3784ddbe5bf4cbfdd3cb8f1a63f49ddc42e091d7ad0df98e7",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1157.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b63b6ed1b2dff2dbf6816c18631c1e50533d8ff1b7ae1584bf4882b71b7e7836",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1158.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a21ccd08470e3ba5debff55c464a4e30f446e54de7f1bf140ca1b645e691a3a1",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1160.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ff466b4bb64af82f6e7e7edf2fd7e1c4ecbd8ad3e8286a356803444c903e94bf",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1161.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5eaad89ef19ddf83362ec4f7ac6d0236ef6b4900555039fb8077b3aa26a7709a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1162.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5fb9b9000358f6e7a4246e0a7ba18cf18a39e49033a797d43d653e4fbd7d7dab",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1163.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9846925b3c31a757595123931b844bfe2c8484087ef5ff56521b2fe19084157c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1164.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "860f8c2808d6e7a8d7d81f36addf89db502f182d6fb33b09a5216562c0257768",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1166.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1f40c23548de2293b85b3eb231bb61f2cb2cf6a8ea8f3090493f123ace938818",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1167.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "529a8720b7b17ac047d17ff2ee5435ef17a9f6555a161b3fd3125c5f3bd84c0f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM12712.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "da26a4e05647304a49bb04f09eaee11c732655e74253d86f166314d733e6275c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1364.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d260be0182b8051244c3624f2c8c743efec15cf2051528b78b27902619dbe83a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1371.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "289352b738fc49bbaf5dd09d15f0eff60c7a64f493fe7b113cb8151266becd4f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1388.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1bb14ff10a8b30a2f1331fb34024abedd396105df19cd50958573b3121cbcde4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1390.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "712e72f3c3e2a0eee872f6b6670e0e99e9d7eb204750eae44c111ecf97332183",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM1399.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "158c535c8c0f9f323889e98f088057cd92845134709822805c2614734e45737c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM16804.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "42f80a8f60deb074584192b60d375f2efed2ffae256f6ee57efe750724ba4d10",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM256.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "09fa3a62807aae3b2967bac2944da62f55ade98ba4bec05060a6cb9a05e0a50b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM273.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "118769ca637c8124ac915db684f531974744e1eed3df66f22a8288ea6caef838",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM274.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "263fd97ea526aa1a849c53020badba421cc9f6fc444102aedb747163f8dca2c3",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM275.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4bc32802efce603c36431dc8a9327d56b8a211682a5ff8d45f966a69c048492c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM277.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "62f37eb545944d418372746f579d58a2d0f58cc11f66f8ede794a5990e390dc0",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM278.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e412558a8afbc50f23fad805f921e12bb83c9555eb34db7bd7afbb40e694a23",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM280.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ff4c94e3f0e562ae54f46cd0d986bd8981bef87531d3fcf5f932fdc1397bd247",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM281.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a70d52ec168a70c5b7f72442d2827f07b1c7309b20be5d3335f49fd015cfac2f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM284.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ef5ee216fb6636be57cba26601fc17c36b24969029ef208988027f0281728f0a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM285.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8943a58cd5cff6c4cd63f3ca4dfe5ed962757dc77093ab23c5243484093250af",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM290.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aca119bc72f1b397faf0560197cfd22cc710c02cd5303f743ab38f6b94904434",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM297.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b777e66aafb5195bb560d8109dd1220f3b45d9eddd9483fbc77eb93aacd83644",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM420.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ff8dfcb53c43715f49ef5c4baa0500cfb7030cb71eb780abf0f628d6d3753eeb",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM423.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9fd918e55809f34ed432d043a737e1bc11120b904822ed93685cfba8e320a9af",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM424.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fa47a9e167792839427512094edfccf3edf17cfb3a600fc926f74a06b19446fe",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM437.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "36f728a060f497ef57e678df69114b0086169dfdd94875ab9aabed93709049ef",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM4517.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8724449662200f8b0084e01d0dac8401c56fa4d19cad7bfd591a8eec8ab5648f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM4899.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e673714e43abc94684bf3afff057da0f7eb8eb6e971260989930f6d9221cc825",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM4909.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "43149beed4b0ca817a56a393c48fc9176c1934d4d6fe69fea5c48e43e87c2e93",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM4971.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dabe86a15636213b15146523680e0bca626991a7735fc503b93d52a424425dae",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM500.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cca8bb74bccd616cd127b23028663f43afae477c731d6fd9d399cbdb1e0abb55",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM5347.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d906941ad9617bca7d3bf09cbddd7b9ff0cb7165f217c017b17e80f98b25abdf",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM803.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ca7e68cfd18a5b345f05fa498ff2c32b943530755652480785c97ac425c88060",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM850.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "da6e5c601274437452c2b8a21270f40e97ca22b279f1e98cede2267d99bf78f0",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM851.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "81888b71e02ec5eb2d5614ffda7e6b4222f1d9cb5d41c73a14ebf19375decd80",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM852.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "166dc5444392d3c6e2b9d5c0dd43cbdf0bd4f84a4e8c8a9771c5526718e011ce",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM855.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cbded6e8fcdee65524f141ccc20e7a6bac41cb55353fd485aa38d6e936a5e4e1",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM856.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2a517ae2da467a82457f65ed1f79d66723f24bfde04efa03fc1355d934ef569e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM857.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "784ac8c1db9a8f92ea052921d0cfa761d2cd6b0337803ac5d3b2a9d0996d0b9e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM858.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "832b1f5fbd44ff8c9d6fd7b66faf5250a9ae8d0d3342586153c2942cbebdaf59",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM860.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b33c5a26a89aa53d2a16bfc86e6c858d0f793601d114ae8fd482873e8c7de0b6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM861.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9c919ef7ffd7a73053bc8f5b55e8972e2f9d0d9069f25c4836085f4dfe260da5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM862.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6345e334e2acdab00a1a107854a627da4146d80c4a817f41e46580579060253",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM863.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "921bb0f951e4acdedb5bbc226f68722f926c5e2125b4753a36b3222f35f357f1",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM864.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "66d3ff69023bc1876407b4afc6ab778cbac7ea7a384d4d6abaa1d4a5a6ac149f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM865.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "70b98100e1da6a9a44c2f8c68a0fa29dc74ab4f2769198ecaf9c949d733af4cc",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM866.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "07b451d1e93f089a5cb17bc85aaa2e949e79fa0c449105c308d6e9fc4b20ba51",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM866NAV.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c7153de9865b93a1c17cbfe897fe930861a7b3184e23dc055f681671a8b2e0aa",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM868.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "88fe9fd2b4ea4763c71e8c0b301cb7a0f860db027286ef94386c3d6d00dbc0aa",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM869.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f5a8a31bf2893ae82369f7a9351f4816f7ee5a48fd93d5e9ad8be47c9e21b312",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM870.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5af2732b4db42b781b248e0b03b078545c35d5064fa6c9e1e638715a6d665433",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM871.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eb18003eb0426cdc8d689174b3418412d70b754e5f73f05f37fbee5ed9f3b927",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM874.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7fc09be281ffce89b1bbb281411c9feefc99cfaefe4ecd3d2bf56bad9b8e9004",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM875.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a404f6fecb2beb9715d30f6ac6ec4e2757b45bbed7fa9a02d88431bad403ccba",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM880.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4ac22519e7fa042c4dae29b0663716d60a0628fa6ed274c9ff0cefedbc41243f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM891.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c8f25fdd49bcd7531f6ce2cb911a1a4a93fd9909fd816a7706601986f990893e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM901.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "63826094a47fc2013e3f7f283461e6bccc13516c0da5cd618d54d6e70e7c5839",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM902.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "866e0e46b2887e5d50c0a7f169fd634c033346ed6e2d13f47d0808cb8aaf4589",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM903.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "afa6c1caba18f9def1094147f9bf1c1f0ce98cdfbdaf4833c7ec80108a3cf74f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM9030.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0ca5e8f3ee7b5e650004719bed25d5ded746d6bfacc4ca6f264648dff1dc9587",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM904.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e9a29af1370dcaf7ee431fdf98c4a42adb55f27a89cd8d3421a7a6b32a1d34c4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM905.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2ee8ef0de594613c3cea9ba8313034cdca3157df0381b4c18b3dd440e7c3360",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM9066.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b62820c43dd716fafb4a7edd2846a310da43a15cbd8f532434147478f9d9373c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM918.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "218f9cf5c594a43008a93167ef06df6f1df76d4894bad1dbeb7afa80437c7557",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM921.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f1f3f0c6d050e242f1473bfdbd110be45fdf19154106cfeaa2a93e603eb12604",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM922.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9854bf4ff660699937ad6bacc6e0914c746d7ee2ae88ac5f00b9e529c07f0728",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM930.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "30179d90f15b255b147e0a0c755fefc0afda36266dcb2d1c3940bce4b841f607",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM932.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c8694e0657a3db89207109883f6ab62e85e93da35a1c722ee1c44baa0a173ae5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM933.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f30cd57e7e437a9a3e89696a39186e9f3dbd06967ae9e9a91b25b270bcbf01e1",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM935.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "93f1a2965e537bb9252a4730d071bb75432c92d074317fec112532b47a7a274a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM937.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c9c11885a1842bd7b227eb29d7a225fce03b25a5e75739bd76288ebd93149d59",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM939.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b680f4de415e82ee90c44ae31255b0a868457d43d93081b5acde727bdb618277",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM943.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "02178977bdf18be62c4c747a505e665b55dfee8bc56803c5c2cea6d4c6f7da24",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IBM9448.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7c432e306b4e3802580a31d2de99526f92efb8123f6f38c8bf2774d09a1587be",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/IEC_P27-1.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d505419b51efd57f610b4d82920a9c4ca079f332ef8159969992db3873fa5eff",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/INIS-8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "85b465b27825677a7940961411761767449e76cd573e9772d592b3e44e0a4cee",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/INIS-CYRILLIC.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "edae8f05397e5a89b14601e20468442e036e209c20550d0ee5c8707ae04621ad",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/INIS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f98343e0095e0c600fa821cbb9151be372d973de832a757d8ac2dd908b4800ae",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISIRI-3342.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "09de04ba35ec7070d9fbe9a8e2af94c354532fc9d988ca889dd516edfabdf669",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-2022-CN-EXT.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "401650261913ff9e2e5b719c3c69c1bdf5ab8c7abf57cecacbab736c64bf24d4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-2022-CN.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "569b1bcb0454ef36e7751e4aa4036d358ec41a056df420b5bf1f9f0b13eb1331",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-2022-JP-3.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5bf6ee8f89ef60ecf14a1fc789df42287302bdd83dc8173f3d43c221f6ed5466",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-2022-JP.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7a848f6def00c1b3f456cfaf7dc73bde2698b496da3d832cefa6ec7365683b94",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-2022-KR.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e6b50be50b48c5d59d25cb67f8bd2e0ac940ed2dfdb60f30ed3a8b4d247662c2",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-IR-197.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "58276e382f8bc4b20725c98bde49b3a25d08990456b61393ce561e4a78262e66",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO-IR-209.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "009af31aeb3a26d93e9a6eec6d0c69d15599fc2e7ff68fd96e97aba824059e52",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO646.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "580acf11686e1ca61d1fe087006c7366af376fc7185c7f2006c42319f74b8b58",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-1.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fc07dae1cba2a02ab7f211755ba574d31d7a160b7a39dd3cc098ef34dd2c099f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-10.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4d5054ab7db7c7bffecd9dc2b7c6f6d2b2bbffb60383b9b0c14e2fe3dc4ffbd2",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-11.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b7c3ba18684f5ea6d4c51de7b89619f724b253ffc7d8eedae8dd9b830a1621e2",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-13.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0ab3aa71227e79091eca46355d4d36ec9cdf8e0f7b7ffe4c688ced8c4fc0ccfd",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-14.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "81634ebc7bd6eda25fedd90523d1ee4fbc4cf2228dca87019ea28cdfa6aa2442",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-15.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "54ce28cd8886cf89263d884c16d6b067d5c350c84d33d2891f8e241293c36c70",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-16.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a88710af24174df740595d735017c1380879fb845d2932e683205c5dfd18850a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-2.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f2c1588f32cccf8843799141abec01fb315bddce6acfe578491db7059178a827",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-3.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7bbc3e42d65db3ff04edb3e286867920b32e623362c6c83704f0921258213cba",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-4.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "725bb0798943ecb1d39f85b323c311da3b7e7b2be82b7fe0dd2da112f2042f78",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-5.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a80467af2bc70d1e05959bfdcc731816233b11249930a1f35851a2cf34eab533",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-6.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d50bdf3aa4aec3625508a44af74234210c5816d4193534022e8a736538e9625a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-7.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b574c9400584d1951d9a36d2a2fe9c4e0250a5696b46de4c878eb01b14990e1c",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "45e6ca7abf51020d23ca5e7dfb077bcf6bc0aab53827d102c624d8acff5e8441",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-9.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fdab5dd1cded14ee73741f0fc751177b6caa6fd1f6eb6f6ede4f636e099c559a",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO8859-9E.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "26ae9b9e26c710ae8ab624faa7beebaed30e2c4f708d876c47e6f46506f2f745",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_10367-BOX.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d5565f09cccb4eb836fc151c0407b597b333ad310bfd3e094311afd71ae1d557",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_11548-1.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dabd628cbcb716e38e79b491161d965dda74d1fe94d759f2ebb745cc2fe319e6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_2033.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ee91d9e64ab9401a69c21455e2c6c0cfdd4b0904fca34c0bce11da7b09a12b8d",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_5427-EXT.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b2cf328743558d2b86c0fe811418d86d8b734cc09d4fa18d3f8c9f378993d24e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_5427.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a6d9bf12c874487921530a46e4bbd79e7cf2738c12452a44b03527889d2ba508",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_5428.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d399f74d866bf2410954972563da377edcb327103d97fe77063de5c8308e86fd",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_6937-2.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bd5c8d43b1f5b454f5496832cd51aab7f4b276d7148fc2bb7b926295cbfe0b98",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/ISO_6937.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d16b1853d3b611a48b791b3acb29b401583e4194e07839cdd54c728bdb81c554",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/JOHAB.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b3174731deaece8e19ca570a85fa5d22956d39ea334c562f9cafcdefea55f64b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/KOI-8.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8819002bd3f6807ad31b1d73da241059351489fd5f79303dd0f6bcc5261178d2",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/KOI8-R.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3ec2cb0ff2e821c487aa90202238e8063696552c909085fc3c66629dd804406b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/KOI8-RU.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f563e63262004f07e6ac1aa1c8880e982473d7e2dec8e51d6ea001ce298188d9",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/KOI8-T.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fce14296d8c2c11e667a646ebd8738f617ea8a031b243b5d88d6018bcae92138",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/KOI8-U.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "612808557dcc0d143c7c3f2d0ccbeab5ddada523b23af38e4b27d145fbc75b4f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/LATIN-GREEK-1.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f648655a189f12e86ca0be72416b36d4180a5eb811ca4b2f3c9394f98168c470",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/LATIN-GREEK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ec4127b8698f00aee8a0353b7ed92bc92b5d8771ce45888021665fb016a152a6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MAC-CENTRALEUROPE.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "95de9971c001720f0ff3b8ea4af5bd2d8fb92dcd03c8a83507b4712c9f23d624",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MAC-IS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ead40c344a44356540e4ba5b44a37a678a7ed7b3b91433349201eb8ca598822",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MAC-SAMI.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "75e68b08aa25ce566bc098e2b18536a2100d20c040799d7a7c07291d67337cc5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MAC-UK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3aa60bba7943c6b6e355ca404ee23281af71fc9d2ae2ba48c6df16ff6940adfa",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MACINTOSH.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cb10592e125a4ff6b05a04fdaeade0ad1cbc1a62afb4034fa376b08c1710c5a3",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/MIK.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f343af1c880d42490ca73a3cb910aa08bd39376480a04b327e30705fb339a4f7",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/NATS-DANO.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "139aa4eeadbe508205ecdc5b1d840d3292652baea527ce21d50f8528de89b355",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/NATS-SEFI.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fb41775fb7295465ccffb036aa5f7b44bd0c358572b563745607437d54d68941",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/PT154.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3b7e6c5f1aa0d63f682d49012744b21b3c58f155cdbea14028698c1deb94f8af",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/RK1048.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b6165b2e772999db5f9453944b68e2c65f1a0c8b7baf6af9a86f2094e1fce288",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/SAMI-WS2.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b4df932851d3f05aff0bb022da9e7906ca1522861adcd73bc1a008dc02c78d1b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/SHIFT_JISX0213.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7bc18d4f2638b1b3b00252484d647d7e7e2e9d4a926e976fcf40595ce59fccc6",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/SJIS.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7648f651781d6991e839dbaae14e076d49b370b315c89df1e2adf317b07aa747",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/T.61.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aad256e5b493a78d07dbf2dd508f06bbf912ff0fcbe2ab82df79f19aea1396e8",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/TCVN5712-1.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f3f70dfb3e70633eb5a4dcb4187864e7e3137f1e95b57fffa50a33a1436a0507",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/TIS-620.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6491028f368a34197a2e7a3566a6e0452780e18459f042388086c73ffb31ee40",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/TSCII.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3946ea12c04a508fe6f12c7e91bb776bfaa3d110f788752d7ef6340136672192",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/UHC.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8347e37a6395c62b3705690e6f2991fcee4647b6d54531d1697088e3733aa575",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/UNICODE.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0b74c2fc3e378d0bcadb0e508ec807476dbcc1dedb28462ece7d2b189b84433d",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/UTF-16.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "087c724e3b8cc770ec441332e88d7fad25c1ce18aed3d05781d2df91d134f419",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/UTF-32.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bc0e60272831091d9e88e92632b8f50dfc0d99ee2c3a17c7100a26a74023ba82",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/UTF-7.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dc28571bf13abffa1a28b9acbeaf03218d33467ba391e17b369afff03c6998ff",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/gconv/VISCII.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6e04639267d063f6e0638449608d2cf0bede50ea543125cb66097d7ed0534efa",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libBrokenLocale.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8f8229e3a72a97b608673315a5b7eaffbc13549add9437ba9828974e83d38e81",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libanl.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f4d70be0af174f80a2c700f8a690b86ea3da867d10803e8641f7c11c11a4925d",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libc.so.6": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libc_malloc_debug.so.0": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c9cad01c6334afa750c0b81b5818e3a643ff41860a4a4c802aa7f203c2372953",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libdl.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libmemusage.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2ca7f9e467e94976217bee7805578a448f35c9d18dd7ddc74ca2f9eb5938f4cd",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libmvec.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cd2f99df70ed0fa44f79bd6322396180d19eaa1fb527b1b6e2aec9cdfc034d9d",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libnsl.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "559152811dc708d3626b1861bd6fb705f63ad36bc2360a1c678ef746a8042482",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libnss_compat.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1e3f5cf8f1a868301de80638546142205d90ea0e0606c9adae8254fd95ea6740",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libnss_dns.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6ff05b8003825fbef5ad779b5e2f870f179953e4fb560697b6f261010efe8d4",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libnss_files.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8c93b2ae43dac3c2d688d227609d713f71620d3f0980ebf6bbb371c6eb542108",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libnss_hesiod.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8da91b801b5349aca633ffb8cb33e7b9f17cf949624623ea9882406c5779512f",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libpcprofile.so": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c2897cb6591f3cf50a43c0406d04bbcf665feec52e3b68eea5b3f23dd4e23e9b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libpthread.so.0": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libresolv.so.2": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4e4dacbfc4a346b8ec1ac2a5ebed3899a00352824a3b6a703ff695053c7c1078",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/librt.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libthread_db.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5becc66927b75fe505e93ece4bb42bbf919f35d2e8bd8d477bdaa40f3d21ea6e",
+    "uid": 0
+  },
+  "usr/lib/x86_64-linux-gnu/libutil.so.1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11",
+    "uid": 0
+  },
+  "usr/sbin/iconvconfig": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "0603ba4e4a886598644ad57bfb009084dd09065cca27aeced7cbb7797f43c98a",
+    "uid": 0
+  },
+  "usr/sbin/ldconfig": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "009384d426c2a8775cb61d24ce44ca922773af814e1291c8028da61fc15a3549",
+    "uid": 0
+  },
+  "usr/sbin/locale-gen": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "14a9b4d337f1637dd57b31086c20222c57d103496902fe5f4a4c9c83a3bc53dd",
+    "uid": 0
+  },
+  "usr/sbin/update-locale": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "8104a0f3ae935e21b63f15427c866cfd3a5d77bbc23718dfba889e677950e09a",
+    "uid": 0
+  },
+  "usr/sbin/validlocale": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "aa7f76df23e669d4d438e8cbe4502bfd3888bf31e6dedf16507acddac7af229f",
+    "uid": 0
+  },
+  "usr/sbin/zic": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "a5542ce5701ce1830e4dc6d3dd8b01cc4c812b8168d8760f789e1f65d94b2186",
+    "uid": 0
+  },
+  "usr/share/doc/libc-bin/changelog.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c1e9e985c62b493bb38ac2f2b390a91aee109e25f179773b711ec964f005b4e7",
+    "uid": 0
+  },
+  "usr/share/doc/libc-bin/changelog.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b66db2deaee0257c5a456c17ee3058e014b51d596466b8454da17936a38d7e88",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/NEWS.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f410947e3ddd98dbdf630b23ce93a014f09a79789c7c1319fe511241bceb8826",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/NEWS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f927bb116c37b44f6124a0d41120aa498fce4a6b286fa1e85bcb52c64a3f9fbd",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/README.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "103388d45c31c59534c3c71378dd532a69d90b6fa0618cf41cdc123613d463ac",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/README.hesiod.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "13e364163184406285935cea0fd0555aba252dc92e85ef72988c4c7e7617a0cb",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/changelog.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "deb93c8f20b2b3350b0afcf7866bdb67d7be511ac7573dce58cae77630b1935a",
+    "uid": 0
+  },
+  "usr/share/doc/libc6/changelog.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b66db2deaee0257c5a456c17ee3058e014b51d596466b8454da17936a38d7e88",
+    "uid": 0
+  },
+  "usr/share/doc/locales/NEWS.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "853a69b5b52b875a51814db08bee657f461e8c6aaf89df41a1164795762d0b48",
+    "uid": 0
+  },
+  "usr/share/doc/locales/README.Debian": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "422310d4a8b4748a0eb753a6f326d2f02db3158ce46ee6b9e8665eb2a541c0a8",
+    "uid": 0
+  },
+  "usr/share/doc/locales/changelog.Debian.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "39af21e057260dd29a20b6cb0e39c7726d34b38ffd1926881183f34280f7e601",
+    "uid": 0
+  },
+  "usr/share/doc/locales/changelog.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b66db2deaee0257c5a456c17ee3058e014b51d596466b8454da17936a38d7e88",
+    "uid": 0
+  },
+  "usr/share/i18n/SUPPORTED": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a61ddb1888dc2b120dafd56a0b8b449b4378eb2a08cc78241b0c88182e949ffd",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ANSI_X3.110-1983.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ff8119869a92ec6ab5498a4bfaeeafcf1cd3878d51b83f82baa784ebc8d5fe44",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ANSI_X3.4-1968.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "32105d9280a78a221e5ce8609d0b897f2e1ba14f756e07c60515eb4ccd60ec92",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ARMSCII-8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bc83fd0cc8e4a52919c117c8a22cf619e1b4fead46972dc9a742e7d64f1b2fd2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ASMO_449.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9b5503c36c3eb2f993d13af35ab731b722defbfe17e325e0b4fd7e7417b59bda",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/BIG5-HKSCS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f66d414af0ab8a424fd290f749cb378d3d1ad1071a80a07a58b9033c7e22bc70",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/BIG5.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9ac83c26577d811d34f105f1a54b9c9ec39a4a62a6863ef0aa3ee101ecaaa471",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/BRF.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "509ff8ae4237894a7d4e3b0fe049f164fa259176ca4ee75f73f68378ecac519b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/BS_4730.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d250c8ccbb5182dd5b4615727eb862ad204c9de8907310cd116493620ef3a1fa",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/BS_VIEWDATA.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a0df83f538d9a18a57fcc188a9bef6e91d05336234929d0fefd10387fb51e2b2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP10007.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b88b9d5ca80d1f322088be3df2787c9b116997ac7df2bb5144c754056609c7f9",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1125.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bd0dd1128d99ae2d1ccd76a22241cbe3818a2fc2e89bbf58a5813a8925d0b7c1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1250.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fa9a5b9d392e31d704ae8cdb4bce463e9b3a9690ecf60615b166cc292c04bee5",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1251.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "92532201031c10715ab5b7dd6e5c1accd5ec68b68a712dd11652a458d1990052",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1252.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a5d3365cbe100d2197d3a2d4be25e8bcc6e703c5677c66532f3230194b64cac3",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1253.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3208cd58b47b3eabbf568c4647fd39d2ceb219d4d536d43b5e840beb0a9a4591",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1254.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9f9cddea57d16ce56f03036f4ebc2385ac85cda73f925334df0c134d6a85bd81",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1255.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1544a337234c89761154fafae3f979177111ce69020b524b4b77eea3db068d0d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1256.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "696b36a563f8e7d8d74d985bd3805b3564b1f8f426cdb5005122da23331ac424",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1257.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4d618e2a38c8278cb0b0be11c32dc86eb72a4ea0d26437164f8dd1dfe7672912",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP1258.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c480cbb08059b5a7285d3f19057181bad10f44ca87e769ddbed2ae5029f86cdb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP737.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a808bf385c841e4fc31ccd95be311ec219b15cbda4a83e4ff4aa858fc59007c5",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP770.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6703345f23613f1ec44bc97acffb90e7bf31ac810db670b2cbe40af4c1ab9e08",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP771.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "df5d9af73a0ef9d97674f447273c3ebc2ca1f05d8f489a0114e2ccd8076707a8",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP772.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2bce863d4ed540eb36c39602eacfffa53c4fd7f5e91aa991dd6c3ee373f7dd86",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP773.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e1682788439940a92ee8e4e1bcb077014f01e742e1764d5d0d676a3de1d8d881",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP774.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fff872f117a05a4cfb478f51a5372d1015817cc73def169caee76e620ede742b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP775.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "696bc4e1f59bb8864d8bc88dbc6b573c74ea738c94a33d271dc3c4f99fe9bab7",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CP949.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db7708309e69bb1fa768d76bd06f40122410b84725ddc6d5e8b5c2a24bb24a32",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CSA_Z243.4-1985-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "14f0735339685de558871b82c6a0bc268171816a387db0931ba2239288983c94",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CSA_Z243.4-1985-2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "97993f0dd34856a7bd40380099076c02a72d5d98f964730586d976d49309d808",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CSA_Z243.4-1985-GR.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db9a3485846a2fd29e93077eaa40885d28807958b5d94149209dfffdeb314363",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CSN_369103.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "682e199649abe66b569da3e4c10248b8404e5ed76b749d6c2c4d98c88b0d7ead",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/CWI.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f3fc11ad3720717b627125f59514ad3fafa81f9ff7a5ce331e134b6fef84d864",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/DEC-MCS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "54ebd4724846a610727d3cf9c0ce8b54c06f717fb5d373395536435a9cc0be05",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/DIN_66003.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9a2d0bea34d0e1f73143ded8ed1043259c4dad2be8fae0b16ed27eca1d24c3ee",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/DS_2089.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10e6cf2da23946d460fbd839e260c33cfa66ff00d00a3faeb3b15f450f9e0051",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-AT-DE-A.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fae263ee407cc4ae1c6173ec1b26e1447af529e5b65a9c318a60416f0734a789",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-AT-DE.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6c1637b3e211eec28ba30c3e9256e084671b0b98cebd663f2115b9df75d254bb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-CA-FR.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7fede0d34967090939fc7fcb1d8900598f0c869e83b5ab5e131318d403be8cfc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-DK-NO-A.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e5e5a88575d90884602d41adc6598e81863263ebceb3e4c73d08119e13a95110",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-DK-NO.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "814c148caf8d7be3ea05974fae17e536535e44e1bb1077aa44f674de22134c25",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-ES-A.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d72808459f96ab3475057c94a2e5201a22429f1709245a095852dc168b53b114",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-ES-S.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2d988d40729f5ebdb6724b6e3c6ecd9b2f210949a0a644bc2704a5f0e507898a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-ES.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f54855f89a6cf48f9c0fd067c349ae1570cc9dd1380cecf2b1af0a1715f2715a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-FI-SE-A.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c0cba09cad9cba9628488b04165367ef80dffa615d1e15798447ca5c19ff6018",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-FI-SE.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ef551cacff1eb877a380f06f3eb5f31c145d63261f295dc80b078a4b52e3511",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-FR.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4ec01ff52d590249c8f21e8fcc07c5edb23e7ab620255dac35223d46ee20039a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-IS-FRISS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "01c77e5a860dad6fd510fa4a2f86eb4e28c7ad66c54c990b40d3d384b5e4a448",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-IT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "265a5b5a1c0d24344ca07843fcac80cf0ee9165bfc1c92d6029d0963b73b6d4d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-PT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e7a626cbe2f5b44555791f74f86fffa8592aa16123008d919bd9a3a27486cd50",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-UK.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d126c5762aa3c1e4e47bc2aaf4af507556e80ba1d7c340b68692f6fd8cfa1674",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EBCDIC-US.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bdbdc2db07239d1bfd8305208bc9d52f387365d0be340da8e4fbb48496b66ce0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ECMA-CYRILLIC.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0a84bbfd5ae7c89df4ceda192b8c43738fb7b2b445be6b522219108a6866b964",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ES.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a28d7ffe18bdfeec2e5dc1b70b18098b5b972b9bf06d2783406026b228403b77",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ES2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "67aad7ecb2f7a17882fd4ef9e3c1b626d852570dfe8a666900ea3a0dc9d9e1dc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EUC-JISX0213.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6b987b4fab80f45b87d55233ed438073e348daf45de807ed3ff77f09a901302f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EUC-JP-MS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "09fd4dbfecbad20bef01746e80aaf00202a58e611e1cce3567ac392e6039eb42",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EUC-JP.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "13d49b7f1b0e463d3b41901a7bd5630a5b163b167436a2667d882212261f24b2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EUC-KR.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f4e00ee58d3248e0a3a64fe05d465072f2bf7f1085a41406710af27842dd4638",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/EUC-TW.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e6b1298d911cfd593c6927c39ba8a4acd46f1a6add49bb07b33cb165d20d32e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GB18030.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fb643509b171318209b99442a87d11d44fa2e57756dbf4b0132392e61fc6aa64",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GB2312.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c14460bc7e2b2a0ab66ca5d02807357177931875f30749f57afd6cf6485d1481",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GBK.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e488c365c30fa038cc8b0b9000000da3d4f9be17a4784526ee6e740754e8d51b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GB_1988-80.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "099a9ee57fe295301c94890066d786fba803fead92e3e5441b9c75c12aa957e0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GEORGIAN-ACADEMY.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b85617206c77948039d0c405f84dd2585280e9d1dbda751cc37c85d7d5672fcc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GEORGIAN-PS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "590970f3d16576d4b569a3d39b5ec5ba6dfcae3f009ae2bb57c243789486935d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GOST_19768-74.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c80643b37c1c1b974e9d0593549974d5c7863d4f9457f9f511cacc6ed5f2fdf8",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GREEK-CCITT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "78f441a0f576d12f1e542dc354cd648235443042d235c28f853ce9761e4999e3",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GREEK7-OLD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ec0c86ccde757f6dcf8c636e9e23d19c167e1e36ea8098d7ca60eefa0fc8498a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/GREEK7.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3f75dc2a204598d4827b528e60204ca7eab8a91630a8c3960d4dfc0dbe71b5c1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/HP-GREEK8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c3379df836122ce2466fc656f55a6b774b56643ddbdf865f3cb5060ddf7d4cbd",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/HP-ROMAN8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "90d5d63c92e6540dae786a52fcd2d9a22064755950882c007373a0bcaf962520",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/HP-ROMAN9.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d815050a399a118599e004b629e7f101b95bb3358449f1f1a8fb9cda04e10c34",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/HP-THAI8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7e070a3d8aca07f93cca4d36bc4214a29632e09e46c2ceaaae7b4188406b5524",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/HP-TURKISH8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9d28d69642ee90891cd36dc362dd9efb51e3950caeb9918753d9b9200ee7e112",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM037.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3aa0c2a9c8c2e8c60f9de6a02c2ba5a04ed4e4f298db60e49d2f5451c5e4c985",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM038.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a3f7fc412502af79c716e0032bd24e494bda6bfeefe27d693a93cea44545523f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1004.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9f897a946247067b52a3d3c0a90b71c61d1c58934129f02e472043abef93c9fb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1026.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "874c0db52cc927a912e23146bec6942a142a1f7002d306dc7410ddea1e72ba28",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1047.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "31a76958c492cc060325ca6083572100ef02e917b1245ffc2549eedab6839694",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1124.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9588e23fc9f2388737216532430c9cff6311faf975f4bbb39eb3263ab037fc13",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1129.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7f385496a2c5bac7e4000124aa17ce838a335fb6d17d35e02acd7046f327dced",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1132.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "569538a1a85d2eb830eb1d7c230772ae7563162c99d9babd85758e5805d6a72e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1133.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f1b47a32d53d7f8309f0dc1e73fca209c52c584e03353f6e965e53c89eae83b1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1160.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "70b0509f30d3f66341296b832d84d22122f52c6aee83d30a318337f238e47706",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1161.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "84ee324ecbbeeb4dfdeac0283bc63af8631b5a3a6a1f5a2b957f1aa338e8e278",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1162.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7a8ada7534be980120d6b55aa4c4f35b1810a86c9c67e1b51242902d7c18df6b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1163.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3ed60b72627757689812b4dbf69c841fdadde062812216a6564f03a3526e2980",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM1164.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e869abec20e612c4a752140f532d0acf12f2ca7ea7c4b5f682ef7ca70accfb3c",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM256.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f133f901493921cede7e9455943e3f9a582fb313a8d67cae01551ee363a32e7e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM273.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c8b1f87c9166b0d48e7631ebacf7396c2975c1dd8a0bb4a97f608433e6983b9f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM274.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "60b931b3df4fa973a887c97827f9906521d67574e354af7d0dc09c7d76a814da",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM275.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "68a6006eb4f4d1377711f857c8bd4fa3074dbcb2cc1de92df188b802f11236f6",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM277.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ff8988f8713a2a7481afaed7ac3e2e3639039e83a463b83e90c09b82a2611cf",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM278.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bd2056fc6d547f4319e0280da1485bae84a47ee05c1220e6bc7526e02c944f63",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM280.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2ea69bd1ee1a77cb8a2eecd1ff91b0c69eea56034f1ed83c3c9cc77b5f05298b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM281.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8f83c57972be626432d721feff56851bbea99cd9500181fef9d81b7108ae2827",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM284.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6ca598177a97562f5ff41e4818728c16061db573b4db3b551991b8446cee0d18",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM285.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1456bcf68cc2ebebd9047b92c657964f180456b59367c00dc1b44a150023307d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM290.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3ee0b2650a801d0b085cf3628140cafaa33644253d226de02043945894942f65",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM297.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5519a3488f31f7ca5bcbfb3d42294d6e438c8b04f2b83789e1586cc3b2e283d2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM420.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0235e1348f24ae5aa41fd411f11d9272af08a7c8460c15996872e75785e6476b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM423.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f063084332b6544d3459c5c51ac37992a9d860acc40b90e3388a80ae1cfa4fea",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM424.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b06aa9d89a288cc600cc941385c56eb9cb4aeaeaa5424b3aabdd883e78266008",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM437.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e1d70439ebecf33612a6637139433db90c722fb112f542112566678da1b5eb90",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM500.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6edcc8d4d9bffefc79b694bd3d507943b3081a19e11571ba07c88cd988f08d2a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM850.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "54156941392e1b117c53143b05d2ae59a6aeb0fa5fe8e8fa6308acf13ae6dc38",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM851.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "46dd6b7a6ba5d1591ae3b162eee32de8b0ebc71de58cf0bde3418f74890662f0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM852.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "265f5e607fa4e9b98c35f7ee66e3cfef82cda9ade00e28d979f4f5ff2b856d04",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM855.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bb4d5dd19b2b37450eeeef05392c959184bb71b1904a6a3c3b9486fbb5849fbc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM856.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "230a262fa9aec0495d420ad6a26418c042464f29da4f002d1d6d874358882f53",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM857.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "317bf0919301e053d8edd80a5103dbec617c6484e9af779d647f9eba0837cb32",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM858.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e6e9d0531787128780feda8b59aae5e79be2c20948b93ce38eca0c769b86cb8a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM860.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "da7fba7e218048897b8ed9368e24fc15b76521f95adb0a9f1146ef5010b5ed00",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM861.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3049ff71b055373339e711aeebd72afd3c28983da8d4e80be83986b7c18397c9",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM862.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "82807a90ff704a1051fa2d0de78f9fbed56e8c263c8d91265b831104b3794e36",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM863.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9c0ab2d90aaba1ebe2d4f0203aa9cb3bf5e1393172c47f56ad086a25368e4bdc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM864.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cf4e73293493249330ba673d11fba692463afacdf62a9987027288e1acb6266b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM865.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a00b2da8409fffc0e80d68c0318f0ed572e073a1333d3e8b310f9b674d88b4ab",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM866.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0630a9156927e0d8eaa8e7c57d4699a66d89a39b794302a58964174aadcc8999",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM866NAV.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "14fdc4aab44419eedb4f87b95491a55e7e865c3101d5722bb3dd09c461c0bc66",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM868.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "00b0a6ef0b89598ac5d6b51488e3ee044fb2f3b9f1bc434510675817f52933be",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM869.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d2298b35f28633540bfbecb597fecb9ab8e0945b4c5c2169f555b74681082b8c",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM870.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3cbfe690902f5bba70e58f1ba1b31be8fc4e74cbf4ea4be6d8bc483c594a32bb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM871.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "94eecca09c8f35a6d6fab62fb539c3bd0a22793f3698136c1f797659771d8fc2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM874.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e1c1d60b97828a8e323847d9066a0265058071bfb0a35418c256076490b7eebd",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM875.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c4a4d30742f676fb3883c3ce1e2efebaf231d6a0bee411138b8c7be91e77fd20",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM880.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5707e13d6342a9dd17ea9e5628c9888e3faffad0592efe0e687132c823b208bc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM891.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "476ad34ff1a667bd12bc77e6dd68604eebe64ffce662822bce445d459edc314d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM903.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9d1809f641c4447e7f251b8ed5ceb006b62c6498eb095784bce2107a62bacc07",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM904.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c1858ddd1687a9f6cc80a592c6e3c392305129a777db1dec83e6096ad8c27cc0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM905.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "83e7f87b9953bcdb5f0159269bab20044c5dbe65a6774fe52ca3203c43dd462d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM918.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6a0088dc6546fe304afc931d28af5142638a6f230a78f444bcdf0c01c7fc4687",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IBM922.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fbef1c5e567f42539e1520275b83bb19003601b072eedb20142057a1c9b25545",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IEC_P27-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "54bf50bf66855b52afcf22a9eea614b1c8517500c15e390546a5c72da77840b0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/INIS-8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ed99ec79fc59a322401546d3dc5597ce44434f7099c618fcab21ab6af93e5d7",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/INIS-CYRILLIC.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d39fb477bf9b8eafd10906a9d643e95c685d5f86692ea39717ee6147daddbab4",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/INIS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "259c5ab20ebdbfd1f898bcd413bb9bda738c9f816b65b1df8c384b8c518964c1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/INVARIANT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "561fee6237799c861feb5d159114a757673e12e6d2794fe074dc5271200164f2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISIRI-3342.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3c4999b80a625891410c422fe96d2be9666aa48fc4836500fcd75d9957410857",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2eaf5f887c8aa8b8ed13f3aeb400a1f7162e9e483b7474fce5bb43fde7a9d97e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-10.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a3823773419925b3ea95707bae87d77d712103e8c78db2f7e9b32336a49af74e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-11.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4955b871fafc4acc611582027f51df9185330c27a9fa6e13e21405fed0a9d644",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-13.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f7e85f704706575fb0f30980f7fed3b6c2ad58a90e40a6f330b8bd577baedb55",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-14.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0675e59869755f0c613a41aec62eaeeb4288a3fb42e31c0a0af81679510515bc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-15.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1763dae4f7f7900250ff66682443148d490178f9f3b6d192d041ee9e6eceec62",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-16.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b87c3ba402a7387916bf55a91ba5ad5a228c7e7c30159ee3e0671e291c4655bb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b34de170946ae1d4500383ae12569871925d86a8dc03d2f136c33d0002120b39",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-3.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8fe22a97b6c1d672387175420cdb6d5e8c56058a30d994a5eb6698317566dbcf",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-4.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2146a2145d2c095166220b786d69bf4b1494175fa7ca76b58dc69a12a7f709ba",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-5.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "51eba1e2c2a644064c5f803ee52cf29efadbbf1242e780a840dba459a82eb621",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-6.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a120de671f808ade9c7755780b047e23e9be734b543c41649f6ebad339f2799c",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-7.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "18fad959c2aa08926437acb4eb4847f363f51ca92df4a22115e81092093f3531",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "689fdd220153e69948588f919a33938d69433f28785093672fe7478547487d20",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-9.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8160a718ee59915fff5449e077c704c095f4fd560abc7f45183e0e5d9170f38a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-8859-9E.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7d7223504cc21281425596e09f4778377ee416d134eda1b814dd4a3fd9f09114",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-IR-197.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8ba8055be768fc14be09b0d884de8bd720c75ec317752c66e34b631cb68c82b0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-IR-209.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "df6ee9e97d55a7dfafe70ed2dc6fdf239f58c74666db78c6b514bdd04d78440f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO-IR-90.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b85f41bda30bd6de587b55304de86d75b9f14780da161bdb4468b299b4e1ce2a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_10367-BOX.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1b8bc755ce4927eef612498bd2adf6bb3e7df285ac6505ea0585697deb4c427f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_10646.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0fe5f323a2043a11e02b44712b68c4c510f4efdb67caa659e4d5a09d6f0c1be3",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_11548-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7b368ae0e875758cd555bc2d37c10d38cd44aff7020b9389dc2fb36f50864d8c",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_2033-1983.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "557857ebbd114874f5477956ae3fde0f61b65127c4188aa74281e76c5e154656",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_5427-EXT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8587efb7068972bc4942d4717a3c05da425cf2b71f8d45c4108b707c1ef2286d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_5427.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "03c045abf2a8920aedc5fa6c26951c49b9becc9da9efad7a73dd25f7ffeadf8a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_5428.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "277e007a9ce9c5e73109d7424faf904d65950398a8ce2e05d870b0ed878eb17f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_646.BASIC.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2721f7055c51f085efc056d502540be530fa1235d215c0348a2d10c5b19319d4",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_646.IRV.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9579ed4a89d3735668537338c257b5e52b634269effda746423fcd1dab905ff1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_6937-2-25.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db1f3e88e2f59a569ba3f99605d790c8ca590a3eccdf29d5e069d97c83b6a6d7",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_6937-2-ADD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "454d069ea343d41b9591432ae15b4759cae82c64e321f6fa04ae2268f0e99147",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_6937.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "71d91753cf5855ac592b5a55c3eba62c84223db9c531643cff9efa8766d82cb3",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_8859-1,GL.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1d0f3bebaa884e594ace543fb936a0db41c3092e59891427e9aa67126d3885c1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/ISO_8859-SUPP.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "70f904f1d351757bae5d5e0bcec1574953cfd309f863d657e5bd9aa145f2b750",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/IT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9d573764168ef145dc5c4be0c1705f8df281c5f340d7be29b21d09ce08c7238e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6220-1969-JP.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5944bc07ba1793fa54594bd5c426c98842fdfa7efab0c5dd0ce885a375780aa6",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6220-1969-RO.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0705e40873d4567ca5c8a370d97d6f555018ac2dcd34d4f7f51b6d253b8fb930",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-A.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "529785a8fbe681c185ee913c60324ad1fdc6a563bb1322c4e04366acabf8fd4d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-B-ADD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a6c5e857be10c84b6123aeff1efd2f34bcc7e08241c16db506429610812fc400",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-B.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "81ab99d1b5dfaf13b1f52c07c5abd5fc390965c2381ec4d2ee504c559f03f0ba",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-HAND-ADD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ab767a26abe1c62dac43e5a1373d4c3d95dd59909c968281ed622f74d048bae0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-HAND.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "93100a1723fc787ec0ba09edc6660658eed9a1928aa50bb1b6ae7e8cca9d9b8e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_C6229-1984-KANA.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0064ce2dc7c549289a81ef07ce7c0e28cbb892bb651bdb96f4e75a6a6db0ef6f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JIS_X0201.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a1e7a84d0c5db0ffe402cd6f8165f771f3912c0c6b4e867cb0bf3d05ed4fd876",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JOHAB.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0cdadbb203dade1ced1c4dadaeaa656d4d3283213a08e2072f5ce001bf700c16",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JUS_I.B1.002.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a7f05b8afec068518804ab134ce65d42eab76ec5c94bad7381c18c5b6a6f78e1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JUS_I.B1.003-MAC.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4bf4df38022e7652a7749d9ec284e457fc82632c330b624cc682aad5decd6a54",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/JUS_I.B1.003-SERB.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5e496e94943f1a80dd778a55eb02d2c8e97c0de3520ea5d72aed805a80dc2f0d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KOI-8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8717621f1c3a0dc49c0065db73fd1da5082b8005143bdd8d787813121057ef0c",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KOI8-R.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bc92858d9512159c6268d74a4ca3f800b1ed77b507f1e36b8c991437fc31ba46",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KOI8-RU.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c885fc3fc06a3d99b91854690fe2f2a4f0573b61d6e009877853bfed3f541fc7",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KOI8-T.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f8ca2473c91bf9bcf2438716d9676736662182d2f283e6569f97fb8b34c6bbef",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KOI8-U.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "39d9d3074472b781c853dab1e72bde5b045ca8ad76052ab9425a15839867297e",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/KSC5636.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "76f9b71511a13a2404328796f8859293b4a8e2c5d74f5ff6c1669e6d2f97b54b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/LATIN-GREEK-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "77b985a006d2a70e95b42e8030ed7bfdff9bcc1aa775cae56a50a8240a27c31d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/LATIN-GREEK.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0f1668318f146b6868f74af30bad595b704267b4f25a3e1c839fa88348710a69",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MAC-CENTRALEUROPE.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "31c13ec31e43b20e019a954421ab41709bb12ea3b9886de48900b07eedd6d5e3",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MAC-CYRILLIC.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "098d679a7f5c64354368216257635fd0e53c4abe146cc8a690d8ebd6c03f72e2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MAC-IS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ee25e45d04c47970d0749fae3a497f525f48611a4d456d872fee4ac629a668eb",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MAC-SAMI.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eee636bd4fd1b359eebde21141fc94e95e5d220b765d9510b21d079fa4b89d52",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MAC-UK.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ec86c865bd635db06b2a7da215296da334c35677a6350ef5622f84007ce7462d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MACINTOSH.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "02bd7aab83ab76f7fdc2c93d7055cf68b4b5e8c0432b60e31fec7abbe06d3d1f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MIK.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0bedd0952e88a0a19ec59ec97bbe4e5fe31285d4e1ce1d30be397669431a9205",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/MSZ_7795.3.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cc76e4c272b748830ceac413febb77e9abf6b8f12b203ee72f7c59324878299b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NATS-DANO-ADD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d0f06711da4f5da4b3ea32ae7f9af310da50cd916dbfdb85190c653ccc3288b5",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NATS-DANO.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d2e26163b88a9983321dbfa66ba1311a213acf7ba4f002b25ac404bd9783071a",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NATS-SEFI-ADD.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2977b0af924cf5f9fa5f5eba8b3deb82834b18828d3155e20ba97286114e2525",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NATS-SEFI.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cc1707254585c07360d0b70460a0fe995bb64305780cb717c99311a2bb6ff14b",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NC_NC00-10.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b087b32c1e44adf8156d6bc529b9085a3a95aaef178961885c78779477dbe9a2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NEXTSTEP.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6d892c85b704b5c407b5e2d12dca60456318a7549adc0a1e6df34026d07e7af1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NF_Z_62-010.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f0addb8e0d6164125b971ff83827e38d938fc9eabdbdf376ed22872631ce5dc7",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NF_Z_62-010_1973.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d1c665e68eb98901acddfdc1106fc7d4662aae0cccdce41d1457e9e101fb72ce",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NS_4551-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "de2e1b39c4dd36c4a88c971c8f6812a1dd13466b85b3ebd79319addb42820c21",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/NS_4551-2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1733def4ba5ea3f8d91a3cb7ada7b57b49740967ca3cf7f1af1a8dae7d2304b6",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/PT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2a3ca5426217dc900902a1fcd1b2e8736407b7b7db68413eb970b37bf33eb341",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/PT154.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e63828afa31106f9e61498ce3731832bc5bf0cde5157e02fd1f39c7ce81bf73d",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/PT2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2cf04af5191a6b4b9d57136fd78f1c1d2d48a752a0f85d7215ce7c63fe08f8df",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/RK1048.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "78bb1c4452b3966857d88117409999d3a6a1deed2851bd9cbf877d093750d520",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SAMI-WS2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "20d54c3a6af221baf0cce5a041c035a84f146d4ead86d4f664cd58ece7c21628",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SAMI.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e7286d583958b925ddc549d0baf6c2bee1b8c9463b2d1ea6fee2e0bc10dc19db",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SEN_850200_B.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6173b98bad98f99c0fe3cc4c6ff79ba4e9994213a3665e21bc9e93182d82857",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SEN_850200_C.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3cab60cc73245ccd54b55c1ae3ebe25afc12d09a8f1341d97b214d0d5bd1eec1",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SHIFT_JIS.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f9b49694160e63b2cb8ede1cf21dce948bb74119bface81fdfa354c722ab099f",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/SHIFT_JISX0213.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "29afd89a995921f9bb5896e853cafb22c4d49c8623049f301dc1e8a73b2b2603",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/T.101-G2.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1984e4f87bb9792723ece88a8228a13cf1199fa8669f49aa56b1ae2be9c48795",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/T.61-7BIT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6324f825761cde09ee22f1ab3fea3265355f8c6a9f8e61cbcde5c965e5221c0",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/T.61-8BIT.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "51d960803ca565c77392458188d71ae450ea755657df031aef2da61828befde4",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/TCVN5712-1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a53e4e6bc953479d36fe88f1a9c693a25f5d64356801979f9f2425c13e245655",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/TIS-620.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2dd31955a1fb0185fc2f4b29143cf3daf5c45f86f3eb3064e8b428ce9f8f6837",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/TSCII.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a38f499c9d0af224cc20ba1d90c90365c6332e9cb383979a500fb6394e21a7ba",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/UTF-8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6d2d43a79235d731f3fdb25bfc516ae5c995761211fea9545e9f4e72edcbe260",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/VIDEOTEX-SUPPL.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9be75b8171c31362aa79a7d941f042729cff498f818a4ffa86d8629aafa643d2",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/VISCII.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1f8d926da575d7d52a770b77c09b971541723f9b816679f44a5a6d67b503ffbc",
+    "uid": 0
+  },
+  "usr/share/i18n/charmaps/WINDOWS-31J.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1eebe3621c1da52c8d99a50dbb546a53dc00b138794e2e054bf4e3e032674e29",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/C": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7c6bb259437cd28eb89287206c06fa86b5f68d48688d4d12725859d2dc2eeb24",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/POSIX": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9635627d55281c0954a8bdec3a1b0b8a151f20770a39b1576e9bb32f803cb561",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/aa_DJ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db9789346802320996f97fe7d3ef5b670f8484a55060481dfbf6f5306c6a93c9",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/aa_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8d17e677443249cc03d9dcc2f433863aecc5a30d86369691066bdbf58c192b15",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/aa_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "970a81941592400920c828f87ae940f9aab893bdd1765104158bbe7fcc145441",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ab_GE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "92461966efabead835df54620f63f014fa49849ddf569ef04a9603175f773a7c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/af_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "79ec1ef921c1a971aa59cc0d0f9f378d28dff467180eeab759dcc464f0d66365",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/agr_PE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "df9c883965626a16e5fd766512f8f1c0ed42f58d9d7c65e6581ccba4b56c4312",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ak_GH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e8ae64d5a161c17b092649099c14a5460769458163092bb980b5f988c204419a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/am_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "84a424387f42b9b35acce657588c47e14db00fa376c926bd9c05671fd1361c7b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/an_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8f6200becec272da1b4ac74525b41f39ea2acf0cfff8a64416f28016b8232f39",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/anp_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7c7d6607ba7a91c69a82b1b70a9c63f5dfbcc72cf53770a1044e11d250828dc1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_AE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0accfcc8e97ae85467580a1f773df7c8d2adf19a13eb782d296135c9f888967d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_BH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e8c100bd02b13a21474958183ac7b60f2e66fa78ef654530786a072138fada1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_DZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "07076d88bae029e2f97b1a97278b3e8e3dca7173874d27346941d93b4b334a81",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_EG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8e86ed392eae003cf8496c6c71adb07704f072740e6f0cbcf3ab0fd8f970ef9b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db91255f5047dd482e3f446c4e24acb236b64a1105971281a917bf4557b4a5b7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_IQ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e1e72ab99bf797078028ce79cda8a9f8b15c163c368f19941e748caec631076",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_JO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7455e6d5f7665d02b292722ddc76d5d63d1d1ecafe75e410f4737a80089a0cf4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_KW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a46a21db2af8639b39b4fcbd52ef1c514fb01aed09f11b0224facb5a6e2fa78a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_LB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5b20ce2fbde7e9dcd6b0b7dfc15227c5a9664eacca45fa10bf9722ded7254887",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_LY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "80cdde070dae0a698496386df8f86fb62d3e01890bd19962140aa75bc85c94c6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_MA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8310cf6a3514a5c7e66945df307ae5d2adf62861946b5a22cfbb5be2dc1f8998",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_OM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e05b555adb9706382f3a72ae5f95da37fc851d7a1ec7b26afa992f191548fdcb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_QA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bc9241b9f4d7b5a8a36cc6ae412ee9e65b8561010b0f1a6096cdbc33d54d1680",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_SA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f393f896b2907b1cbabfafe23f01f9437f8972a3ea994d71ed6d4ad1e9a7f39a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_SD": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0301a43e1096bfc7cd9ae718bf45f4d84266dc4566f0f03c121b1cfcfb5dca0d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_SS": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3fdf8962deb915d5609f5ad7686a7c56ca54da2e7872276bc4f86a1ac7388e40",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_SY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "90e95f427671261243c5bee63b7408c7f44b99a7c41b9d2fbe380ce85ba756ae",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_TN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c39f46bbf79976042941f474de111411a815720f3373ffff5fd5491114e640c3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ar_YE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9f35fb529c92ae33af8649f17529ac79a1532dd2155b937724f3e11bf49795fc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/as_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dc741a6e18b9acf317349848185c9037dcc133c470c58f3655c7744d17236cbe",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ast_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "db0caa984f17759dcaf44e378d2dc0ff5ba67ae9a0e5ea9327cae785337ec3e5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ayc_PE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6b473bdc88ad738b8b85474d142b82545ffe0cd2bc7f8321d9068b14bbd5183f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/az_AZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b4754df17fcdde61537eb5e1b855d5edc97b62d8c064e9075d15fb388ef7b521",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/az_IR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "be57079a20ac97c4a89ab8d629b04c31464d5e2b5fc853a689a173d541931c81",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/be_BY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1efbbb3ea49e406b98d9e3e815b783e7a402d01bc02522ad3a7200ae7438b420",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/be_BY@latin": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "690aff77c23185e58c4e5dcf5c8aae806e33c9f166891b3cdaf254b22dde2670",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bem_ZM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "07b478035631014451d4a0262bb20ba147014177dfba16c016a97c60fdd0565d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ber_DZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f9794fc54dd543839a3857614892702822b4506ee6460794e59487e28a4397d2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ber_MA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1df0b2dc6e6010813b1922b464e8bb9f790faa7927adb73a449ac703f7c97cb4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bg_BG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6f6bd8bae9036641a1cb18f2571d16ff2f42c8f65ec7a32a8f4d6f6254bd6046",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bhb_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ebfc055c2ef789e282d4fd57be04b8591e28f738a5a457e0482e5e906cb971fe",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bho_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5bd7a6bbef4a9aa6f556e4df1031cf05e618efac72adf957c526a3bd0b48fceb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bho_NP": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6c08bdbc84fa92b94743bb9a51475ea0a4b5e26d9cea526717b52ea05f9fb0a2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bi_VU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bb5e5f7cb5a032346b306f379085361ed73171b100664ba2f6420438588bbdc2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bn_BD": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "036f0344979e26df436639cdfe8a639e7387de871dfad597a28f1d0ffd76461e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bn_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bcb1c4442ff9d38a01057d2accddee7f982adef92e76ddf9a11e2f607c6f8251",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bo_CN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "76a555bc14c765a4a8635b4dc167edc7b0e8a25d8080335dbf41c8d2d464a90a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bo_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c22c0498de22f0a7b160ffb497aa7cdc194c854ebf0f1d6a2c59cbbb43f319d9",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/br_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2f04b1a620642a199445496b5ef7a0bcdde8f19ee653c5c2dbbe84acd2cd6ea",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/br_FR@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "caa1074a3a14c16ec62274eca0db52613a50f074f0fe2164712140f98365a135",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/brx_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f5e1ce397380640a4de8816ddb1f1e347461f87f5b8cb6fd16223eb1cd2b2cd5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/bs_BA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "411cd07f4b161509fc4fdff8518b9dae146d2e9b4f704f740ae36c740fe4bac4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/byn_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "40e5d3b8e02d2cc405129a9d9fb520db0f03c783fa1cf64bf654ea6e2ee24061",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_AD": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c9f622e7a217dbf42243a95fb38190017d3d24a8924a604ff75cf4334ad275be",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "af10abff0b1c0f3286a0791d20052c03a8d526c8efd47de5fc81f4d5612ebcc6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_ES@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9dad9a626d582d56ba60c1cd7101c0f667ff5293cc8c8c265a77432a432f3ebb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_ES@valencia": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e20838f7a8c409f3f8f4750fadb11eace940b09de9d3940b16ae8a339dfc45b8",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "87664cef54c52a234c4433016f2395bc05b00a2b9b321e09359aa3af4b4678dc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ca_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8f0f45a0d596455e401bc46948a4a801c5c5a92cf6c52dd346ca44834991791e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ce_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7bdf9a11162df8a63226effae068227daa60dc18ce077769681f49aa21475c05",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/chr_US": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7fc3186ec2ca99f73473cc3f020f4b67b01f7aa423dd05c86c043039190c1988",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ckb_IQ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "17033df5dc2465e0e25df8c0c257455a0ca4442121ea1a5d5a77078c160b4fc4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/cmn_TW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3dfbb49ffb9792f24727e502a69fff6e5a4795273658d03d88545de42896720c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/cns11643_stroke": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b35c7be14633856b450d70c4eb215aaecd8f54d2925b721e45d808e17319be6f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/crh_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "627916b4490672d86a119e29d3de5d28eb59e795c5d028b049526d3de9e39f6e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/crh_UA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cb5b4cb11336ca356b5ee3988b09c613e620aeafa083222c703f4c9b602e1c53",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/cs_CZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2a6d3b573c4a333d68ac7d5b436422b7b2979b9049b1448e2c4ed0172de6e358",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/csb_PL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "184282c7e34511a759535436a66910cd4f3207547ee1725bcd303ee81d0a5025",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/cv_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5998ea772fbc1a4fad8149ba6fe2dd35834e0ebc4ac721e109e5912a4ca61483",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/cy_GB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9645cd50416b269a766febd1393cec5b66e0266cc7e84c514d26e391582cee68",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/da_DK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "33a40b1cab303dc09579bf49101fed1e83647a43401372b7a17841abeadad11a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_AT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "352855a2445078ebdeb7ae53c9ff00c0c0556314115c8cafd3e7774bd3875f41",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_AT@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "418c51293af6f0ebe9e5d36a77f5f1c988daa2998d90e6cfd2f289e8d9e13d05",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_BE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0eb1f9be15f148343b9f0754c65ac67b2e1b931d42b3874e761b02074d271e1b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_BE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5c192dc65761d9ea40a90084638124e4fa3e0ed107a48fa30de09189291d44fb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_CH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ab58ec26cb1356270158b3b92b87911929ce5267bde8cf1935e9f0ef2b9c5fa8",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_DE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5a39cd09eda1b9a4017aba24d4e17dd5039f76f060aaa21d5ade1706151e6fcf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_DE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0e4f054bc480b824355ca44e89cd4b7bacad2767f7c2534139c6d506b61990c9",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "732f9bb00c394b2e4f34ecf9dc159365b922c6e88f48551181a23705b60f56a3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_LI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a008a8402c63496788b4c9936a09d5f6af34e03a288a659c019e8bc6fb4f1432",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_LU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c5b7986e02f38947c0c9b377e2ed3d3ac81199f2a280e64e2702a3f640e07f07",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/de_LU@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ac4d392b4c693b15f3e63e1a3ea23fa36c5a6510a0fa0a195b6591957d4a4a03",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/doi_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "23ad9c1eab64a915952ef204c3e9f4055d23a8e58dfd9cc197b0057226b1e64b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/dsb_DE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5f4c2063e1b8271341c7f9c37f1d5aa95805cb6534c544638258ef469669d747",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/dv_MV": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b1ff231bf391388c2de14e6b096a7322310eec6d07071d25a7d7d57ed253a1d3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/dz_BT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "44888926961d6199667de0b5bdaf75a2235b294f268ae267ce7b21d383431d62",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/el_CY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ecea3359a3018086adcfb4c5fdd326c0b91ea324a66b63305029dcd93a307480",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/el_GR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "169c288df445d614f7972a40f09be8b3f28aaf9420f669e11f11d4a6f34f7a48",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/el_GR@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "392391d2eb0b404b59be79ae2739b3d57496eb8785467490fbe3b8e059ac551d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_AG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ab778f367f4b1aaed10196f23b4257db4ef6a6424ce2df99c605971db46a3e5d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_AU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "39f10daa405d3f02a72f1628dcb726aee608322f67e64a1281145038f89406f4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_BW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bb79e1a346319a1b878de81a513c4ddbf549a3e9cd849d580d73281144bc7bae",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_CA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3bdaf0d16be9f9801d2e2e6e407b693e70d294499601c0b7e7bf9a15adfbbad4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_DK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "57afca0675e503e96ab469144b3c27abf66b69f5ba04b6a4e801b22747bf5d66",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_GB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3ef91c6e7a8c116eaab21dbb8e520564d9c581557186d82d0bd97f8ba96a0f95",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_HK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "343eaba589c4acdc6baeafb6db8ef126cd38b9b56db33626f89791f44f60f07a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_IE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "458d601c531a2c9da23dcc059037f7f6893105f1245ee16e5aec74190ac63f7d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_IE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "93a8be6b7f3f85416083b55bf003f1c6d4d3259fd1f1aa8403ccc35c50648afa",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_IL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d7b1f906f89641fb992fa4557a2d53eb9dc647de0582fc3648ebf691a2de5ead",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fd6743b1cdca78d263ec276aa4215055d7b51a2a7157f5684b810be1a2db5b25",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_NG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "79778f0e091fdac69b004d20db17f50fe4ffb6fea753c5fd554bcf9ce487f17f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_NZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7ef688fa578beffe4e9adeb8e17a7dca01b07ef021b64db527144419508a260d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_PH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3e59c149e72b29022f7c64eb3c5041f342afb50af81076dc5966661585be8f28",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_SC": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1cd9c893ef1a9b725b0b04b5a7e4770dd09f0cce4382a2191d20fbb5036a0eaf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_SG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "135bfa5cf1982eaefc7014a6bf0f9800eeee1abb4d3d18f82c7c5096e8ea7429",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_US": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ef412f94d27e3c5bf24e101bfec3035d9ed2205353914e3f975ea332c9bc5195",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ae19c36a6894eb8be933ef91dab3d26514347bf38c747cd34b035a64cc70bd9",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_ZM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2d7047ff21cedbd29d66a3a2ca6d144f758e08bc83565dae981b3e77fd34fac1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/en_ZW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0145e4df2be0c11c532eb6015502b7bdea644f8619a871e2b0492cce2dd9a59d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/eo": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "910b7577b78231dfedfb13c5cf20ee3ae615f95e97b1fd52c39eca2d1c091a92",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_AR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "97d263e125c96dda445f46f81d4b3130398a7901abf2e0a1390d255f9745fee0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_BO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c45cef91fc7fee8761903facabf72535befaf2111f6678ef81fbc6c98145c419",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_CL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c87b290ee9d5dcd0ee6305f7da0e30f0edc4d4b9e99db01a57a9e42c53c2d2e4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_CO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c1321535fab21037566323aaec84b9355855510b31024324054f0b0f0f333cb1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_CR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dc61a4b7021b19d2e55ad84a6b49347a946d8006e323cbfc32931887780cce2b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_CU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6f2ba042c04739892fb386601897b22a8b26d1248e61f79576c76c9af36d91db",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_DO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "49ba82659e7cfe75d5ab88820c3faebde59ce22a67ee2983e16d3662c99575cb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_EC": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "662e49909108dda55fe29efc5c787b6d50bf50d94e47b438632b68a408db133f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "401fa1508ab8909ce7855ba39fcf5dca303f6bb407a2653b8cac064899cde450",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_ES@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "65b2ae505f85423cbdcd1f1875820596bfe1a3e61f89d86686d3dcb341dfbdcf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_GT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6db23ed028439bec359c60c9347bfb74628dedb420f266944cc6a01fb6b92112",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_HN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "92adbc43545c9956ab3f37c2baff6e98664b6820110b48729582e0752e11e22c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_MX": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9b0e4560106398495099057eb671b7fd6bff0d7d18802c4d193d172713e9a5ef",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_NI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d4c1efd56a0998e89ac6dc4c3662487f1ef31af57bf7d04726871745f756eb47",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_PA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a3aa0f793ac69ab7a791873e2b686b90826de2687e2549db1fe930cac5539390",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_PE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e682a540385f1c0e60a723267cef9836ecfe785d50f935478d4eed8717c5ee2f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_PR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a7b096cb053478673eb81be5a2967cb59bc7ee2200a3ecfee45a04be20ea3f9d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_PY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7344f383c670103a3ced3c22a12d6845af99ff8e08c1cde7638f6c40b334076d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_SV": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8ed17362556fd4239fac89128951d8ac009e4ffcd8156d1b761e9972c6224839",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_US": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1662c05f2a0e7fd63cd6aabfd60e695c56ab425a0291654f9e839588a8336632",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_UY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "654ce453bcb64de863ba8103e714d7726d49bce7cf9547fb93cb33955d5293bb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/es_VE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0311d9c44c821e492ebe1015f2443e75820bbdc67884c2b11927ef55cbcc4683",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/et_EE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "73340e493fa926f736a41f7b02f077a7fbb33df214f25227622fc314375ee390",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/eu_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "121ffa7d9f3f4d44edf44f7efe2561a8177e92c351e684524e9c0d9be2877dd0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/eu_ES@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "811995a9b1182ba3631e344493bb08d497d014b0bc50ac8c8378b8b8b79173f6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/eu_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0f81e69a21ce4b752e1f9ffebecdda9f789e5f08afd7a0b2a06e6a78fa992188",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/eu_FR@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "76df1535c1ec21d81683f9168f048d4a807fde9195d733e73aa56ff26a6d4d85",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fa_IR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f68b84dfe69e9a2be55835e885cc46284851fac7aa0bbaa1b3d85e92579a544c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ff_SN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "79306d13916d521713a0d0e943d6ed1b20ef69f672da5ce8f800deba248a03cd",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fi_FI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c69919be333e6c18ea36448bab4bfbd9ad96f0c340da682d1c5e213895781798",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fi_FI@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fe60b30d76d1fdf108886ae48ebfac9b28d66b12de07d42bbeae92829ab899de",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fil_PH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "64153a69f0db7eb2064e66a844b58ee8f90342781e234006d9da8e372abd2700",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fo_FO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2f20ccd2d84f5a0b9194b956f57451c4bdef483e7d0e7249d9fb784621f64de7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_BE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "27bc6867bb089cba7f05e28040fa0b0f1abcb965e9d4363efc5d2266b77c4eca",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_BE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "56aa3030189b712bd81c7cb6d131a683cd064556af4c4b52cf30355662ab028e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_CA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "afa15d5fafe5cda9a19b9d9618e8cb2bc8c41fc7dd566ce04cc86518cf6ac2e1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_CH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1fefefc8ff83f435855b11bee3ee381570417319d4c49410c9f983ed062e3ebf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e6c8c3f75fc440f611fedf3a9c76662dcdb585663e0e3a71c1f0718a33fead5d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_FR@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bfcc7dc15e0009069a7ad3ace459298a144022690d85b12902cce63cb2d87d5e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_LU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "671990a3302d1cd37b2e102c1c00e1c7a478c2e812c73c0a771a2986227d6664",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fr_LU@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fc1c7ce1d9ed57db7cc0b67e1dd7c08837937ccd368863ab05028f8ad2c6273f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fur_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9ed8a6f5570ab8ff3a35fd7dd0d8bfcfd2e82f7d09312228101a25bb4de4ea81",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fy_DE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7e130ad986ad28ef62dcf1413a62fe4dc0f0a52f905b6b918d98efcb51af26c2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/fy_NL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3116ebf7dd7d23371d3035edacd90e792add8ef5796997a08b2c17905da6557f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ga_IE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "823d60d47d2876efa5104d67fa358b8f06660aca29bd989dcab4c6847e02f4b1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ga_IE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1179fb8388d6ff1eecdeb758a678e48d786740ee84559a2609b8f05a649a7427",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gbm_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ee2bdbfcf9b4131c0db500b920d562a87cb3790387288a30543229add2bae1ab",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gd_GB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3ae35ef6a368da00a5271b3222da0769098a25d4320047022a2dc41e098d30ae",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gez_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0041730a3d4fd05d8a3f50ed43fc1556c1c402932d277ad71de41f9e75ca7e49",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gez_ER@abegede": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d5dbd616c1967ab85e011d50b2b6e1d8115fdc6cf8680f4914fcaa284afa381d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gez_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "75425bf9b5fc895c12fc90c2363542e515b6680cdaf0bfd668261fbfc70a5030",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gez_ET@abegede": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c1b15b070c0677d015145eac961e86761e7f8f9bcd4b50c2d41d05844be3bb79",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gl_ES": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c3cd56cf9aad12e32e44e63ff6a4ac5c7243ffe30c6f18604c39be712043404a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gl_ES@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2624fd10c8bed191dc4faf337bc6b8838d2a595667f2af6235e795efaec7958",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gu_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "50cd8b9d4e5773b926e1c72fd8591604a7d866d0a22cb655f73768f993fd8b74",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/gv_GB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2cda14b8849e6a29d95a14410284dfc63acb2ec5a215a6ed5a96812db374fc13",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ha_NG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "66e11f3675ca7f4cf8f64808d2bf7473a5dbf75878eda075bd9a231c6ab8ca16",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hak_TW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b69bb4bd9714477ca8982cdd492514a5c2f1db56c80a249154404891f38ec47c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/he_IL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ed9e725df112c419dd254128d52bbd1b150b899704f2bf0703c7db60c136c115",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hi_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "243fb45cb18ca0821f6ec79452ff3ba4e19afd9e5ec0ae1fd378010b19cc6a24",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hif_FJ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a94e9059925283068567a1d9afa0ef9a8b9e38ee510b735f38905c548f5a3a14",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hne_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aa113532830f8fec254fe080db135c11eb5a35c0389e4755c462bcd2943a65a3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hr_HR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8961e9a27c6d0fd25753cc678a9ecba222185f4b7960e5e5081766601374ea9a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hsb_DE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "092e82126b627cb04fe7c74b057b597c36857cc1c589293357f9a9362c2448e1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ht_HT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "315489d7726ce3a6b7d4eec0e59a181b62f1d3b1702fd3793a16dde161de1e97",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hu_HU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9e89e731853673bff71fa6cdde425267b0b419065dda5df4fb6a05875fe6f9c6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/hy_AM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "838f858995b126f2c70f2671bc935470e067d4d3b1ae2f4fc1429b88881556c0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/i18n": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "31be32b94ad308109cc9de918005dc51b006d1bdf4c27d37e791f05bde643fef",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/i18n_ctype": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a3f70b3265b86857b3586be109b34116645e24cb600427ecf4a83b73c703fbc3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ia_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "49043cca741e6fd9cf43a18fd4ac79f6b6df91efb689403f7f72717c12d1d834",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/id_ID": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "59aacb463ce998f72aba844c7d542d560fd3f7e97059d8653b6e4106179d3c8e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ig_NG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f1ddfc3df561fc6fd3d396a72c10b0bfa2458c6f2936a4305dd4098eae66867b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ik_CA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e7c40560abe00306c57f661c125c924d3dd6ab23b8d3f6e64bceffb244fe74c1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/is_IS": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d4888937dc1c5fba964797d7f0d4273411851b37938b49eba3aa5ba89d895736",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/iso14651_t1": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "368b462ba34ace172f685f7a4cdeefb95a093432e504a686912d5784a3bc85f3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/iso14651_t1_common": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e1941ce316bb5b1a987553e67728089475453a5225c24f8a88e8df2c1dccbfc5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/iso14651_t1_pinyin": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4585feb729213815861540fc89e65332b6b53e6b3f9e0715307e8421a1697221",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/it_CH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cbb27e25835d1f04ffba1be4ce22998e7c23631a8d3e706c4d57540cb36f94ee",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/it_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "83b5746a42ceb748f726a6cb8fcc012bfd98a704dfeceedc8b1b97b19f814f46",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/it_IT@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a60a529bd0e446e8f36700cb1142cdfd6519d9d1e7e86a03872b104db74269ef",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/iu_CA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d60ce5b9e4cce03d7f8a083e02bd25d6f40e449e69f0a7458d6356aa5549013d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ja_JP": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ef119b7f62343b7d104abcd41c7a69dcd91ed6f65b517ab3347d6f840efbac02",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ka_GE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "03fa13f05f34922d01835da744e2b3dc5d0eefdd3980aa78fe9d1baa480a8225",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kab_DZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4e59d7a163cf964bdea0a547139fe9dcf9cd7460b62ce86ba67c0c6bf2984cfa",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kk_KZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "741370b1396189a5c5fdd736f3b94cc447efb88f3c162e1e7f69d4fd5d04ffea",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kl_GL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f60168ba9c875036fc62c3c7e1e002bb13b190628e5f20ba33901fc418096d63",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/km_KH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1a7482a4273dcc23e471c60e441196a7209a651eee39b60e7f6f0bd0882a00ba",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kn_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cd077e2685376c81fbaf3dd7e651cdd8d8c11d4cb0d1a133daaf96b73659fab0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ko_KR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cdf2a50ac5433652995effc4e1cb326faed2b673aa3ab13d86ae9d5ec1935718",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kok_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d5e493d76c5fc21e0b7ac35e01ec0e80b6d5b633052bd2096c4805e02cbf6a5b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ks_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e687f96ed99e39465f88a64b6fd4205fb9f2a173674ac388a12cbda6f4b425f1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ks_IN@devanagari": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "27951a2de0cde0cb8405ed8774257fd8b7a3c31413e239925bc7c66b62da8c32",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ku_TR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4d5a4adaf5c1593bd35498d410a168ebd6216fc7293bba06091990d60dc21ff1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kv_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ca102f841f2aa215982726155f0cad4807589dbe2f63335f2494a0b6fc5b2f99",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/kw_GB": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "52254e006c2f517ef2b88752e0d53d30457271f572dca102e5924643de594a00",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ky_KG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1da2ccf26c47f9c88aac14952c3fc39140db28ab1fdd22886c51c05903531f3f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lb_LU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3cf6a156b374103877a8ab1b38943cd1f9c6659ad5ee51f3cf0f3fd120d8383d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lg_UG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "486493722b96143bab4b6688a82dc1e533a4ab155634c1301b63b78574cb7822",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/li_BE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1d0446c06df752f0bc08733ae2b2c5bdcae3f0199dcafbe3b33897b787a40df0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/li_NL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a60686071d1929206e5068ff28aef0f8026ebca27473edd83d616df15cbb03f0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lij_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8d72af663e4c2e03b1d97e4fb92a20f15ac4704610cde9eadba5e8287e15df25",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ln_CD": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "61df308a12b45aeba36e289fd5d0b4951e61b590282e8fd0d23aa6817caca770",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lo_LA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "efed5af04b036197109d507df2e20e2cda7693ab99449029488751b3261da3b6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lt_LT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0c9a7ce2f1102833e26ba18f4acd36320ebc57d252ff31ffdf9320adae61e52f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ltg_LV": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9d6d5e2c7d8d757c6374d3f63dbf299b2e6c523183967b58b023aee18fbe49e5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lv_LV": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "45db081019b565b4765099c21c8b438389d56cc0ed2d9942a25a98d71ab1f512",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/lzh_TW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4a6d326b4e29b7b1adab682b62518aaeacd144a0ce2d755ef2752ccdcf8ca6b0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mag_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eb6a8c5cde98dd3f747ff947b8b140de4c12a0682776d338a70a95155d5cae1f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mai_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5191a6fa5fdf8c0d08732db626796b3f729ace3888fa873472193994c5abfb2d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mai_NP": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5b87a6fef91de1c2395cfee4154b195ddca97eba88947ea135b58a387a710695",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mdf_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7eaf58cc74c1ec99fd194fa324e301999558930ec2c326fd0611c4382418c9f6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mfe_MU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "294edbc7665213447d3ab45b2ae6e696111cd2eb9367f74f0ae4382b3067fbf5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mg_MG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d45d16d09ef3285d8ff042a2575375f6030f7ffa79d1e19f82050f8449bc7499",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mhr_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "73e3a2eeb4481a1399eafd4b5420c74e3806501508fe21d3582066c593b32cca",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mi_NZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a3afb0f7c3f4b69325a4b4810417c433e8014af3e55d613697febbd958aa19d5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/miq_NI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "55f8c312848566add5c4c9632e5a5c2ab1894d292fd601049a77ac74fe283bfe",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mjw_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3c94d76e630d2cf9fd70fccb377b501890d1fc848d7331654c247fcae744f42c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mk_MK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1c125fa3f2529785c33120ea173afbb911f90de8e3ea0d229d92aeb262051355",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ml_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "373794e02e696ecd86c95a1394f6acd5285d198115234a510d50b7131c554cab",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mn_MN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4131e9d95f69135efa1e0651c0ca5e13513b44d2ac7a742681081cce3cda760d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mni_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0ccbe0c6f8c99a0fb91db24dddeb7053936f0d379a79739eb7ddcffd4327b8ad",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mnw_MM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e80b9262478781a88cd3c47d2f6f85340ea2bcbf212b7644af5c89ad8c3d796d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mr_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dc413293a08f8972659b6ff5b9f01049f41647e69a65c354b965572f5765ab0c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ms_MY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ade50413dca9853ddeb2c5f4f04869441e58c95fba51532e1b69029dd5014183",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/mt_MT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6d7de67258d7f020547919d9a2d648cf00d67ef39f20e2a33dd261d2042b4560",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/my_MM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0ef05c5563e59288f84ce7f01e19b4d45027d25007ced91cf808e233047e3469",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nan_TW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4d931e70dc1e7e71a299735a0554a07ce104cbe9ce6a6b8c3ebc5f61a9a6643c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nan_TW@latin": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "40d63247d5bf003a31203f3872b0a6b8361f9184cc7839353752880f276acdce",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nb_NO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f4ef1f09379a24cd2744a05407b1afb5ec0fe2b74ed76bcfab538af366ae2f57",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nds_DE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "31739ff2ede27323adfb89f5692193cb1c0a750de69b79fa46b7755b813a2a4d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nds_NL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "26903f90d093bbe15018d69bbe424bc63c1af91bfb6299c468e1cc2be28af8b7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ne_NP": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6fafe2395a98b102ff99717ad2890c1e5b4ba14ca04da553622ff2d68ecffc34",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nhn_MX": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "726cae1910500c48f8b2c936cd2c705586c2f77ae68ce6bca05c747dc58b727f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/niu_NU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7d60f6edf6a71751b54082572eb177f721b82fbb91c4eb49bee92063c72c18f8",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/niu_NZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a1c6f9658b803de7cb7a06fa016a7481d72174ab9661e6095783b093f41c5cad",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nl_AW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "abccd3e73e2c5dd85748e0b18a9403d1d230b7b8a3ce1e025dd6b43f1ea07747",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nl_BE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "60beada520f728851335902337ec37e1b8afe9446bcd2fb18b74b0b0bf002bca",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nl_BE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "644bca0d9937ee5365d7df6b4a6ae3e1ef88681a39fc245748c0c346cd954b91",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nl_NL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a7e58667ba61ecffef29648c1db096cdb4824c1710c9b13a1f8d2a53645231a0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nl_NL@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9dc2e32ee77d446e268018f95bd023d1f40cc34c7f90a9a686bb8aede542caef",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nn_NO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3f3c616ed002ddb79189877f2e2233a5c8b39fcf6c0cde6ba2236247e13a17b0",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nr_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6df71e8fd5bac4eb099fe829f65ca6d9b7a85caf2a1a10e6ac6b950d15e74b38",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/nso_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c3cb23f58cd762ccf5221dcecdc67fa1a8e97c7c9ca5606329ea0b7a80650c6e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/oc_FR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e29c35474ef410466800fd6b63e7ed936e3001acd856cb709d7614ba071055bc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/om_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1dd432bafded515eb14bb5e4879d05a3a2e8daabafe6fe34db4ff203e616dca4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/om_KE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "95c5007d910ce0692d956da112f94fd36053c18454cbfc8fa2effb9c9580b983",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/or_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "adc2170659ab2186be53bea7b9db76310440ad3dd3fdeab43838aa62b937f9f5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/os_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "77b000fb6867d21c2a65c88a1925d2541935dc3765fc5746f3a34d945116a8a2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pa_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "84e4680ec0bffdc81e56826aa4ff259dd3cece32e7787ccecb16b5477bfc532a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pa_PK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c692efeae33e621c79cbce17bddfb4f7f891ae4aaffa374dc01f511d2973ea54",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pap_AW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1cb2e620123aaf6205f22c929548a8eff5659f85d75278b4062a5f9f46efbe36",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pap_CW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1a2ccd1b3bce16fac9c655e15d2366ca648054df7ce5ca2527efb0addac235b3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pl_PL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5dc6a4aad5f584d38c0981e0d87a90f34e9e8686d0a29d3b6e1cd37f92810f9b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ps_AF": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2aef0524b8df3f2030722087c09a44a4c122e850506d92e880455f9a1f537d3b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pt_BR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c8d0c05724b302c7d53242e93ce8f33a75f5a77052423c92cd3df88a4c84d7fc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pt_PT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1aa7537fa1920c24ad09d366c4c3f9dd1ed46e28944cd5f4bf76452d9609839d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/pt_PT@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "598d6199a87dd444b2685e587d5c10171ba9c086f52d3832609b1ef85d7ecf25",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/quz_PE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "734bcbf1282717803365b28d570d74ae8adab3577d52f85643be4d9f9d114a09",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/raj_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "74e75d96af6ff3267057f42ca5583ae7bd998fbabd36b253008b97cc04e000f7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/rif_MA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dd0810166568f20f25289d24d1f4e89c6ccdc5ec1ff84bfc301e446e049d15e7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ro_RO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6d14c683f17fb7712d83bf4d01c12461362f7f9d9340ac10bfbdb39450079d59",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ru_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "567dae30d14a27ec0942cd08775db8d1cf832a6e683abb3cc14950759cac0d85",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ru_UA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6432b3e2a1663b7a3ef9a66ae0921cee2abea40dd4313df5928fccff7ba0bdf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/rw_RW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c77ff1af314c85b2c8ea6748677c6fb68f99a230fa93045012b18406866106a2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sa_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "90435705b611f326e0afa7e46783308b73925dd698234fa471489de95265edb1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sah_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10ca754fc0fce1a8809f405063451c85cd9dbff0b40f34bbd7046bfe603dd236",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sat_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b2301e0f0d5a67fe66418b44d68c960577831bc823e6b5790b801c523ce58e0d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sc_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "994a3a50b42efcb7065794914c103de28d185583b865a2dff65da1e35ee59a15",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/scn_IT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0206f4a929cd846fd3e90c8c3fd1e7b92505256151adf72c60b05df9607dca0e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sd_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e5b91b7f06c1b99ced024edc0703fd48adeda2ffd823ca7588bafbeec2ede89c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sd_IN@devanagari": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "07235c4488cd799932034154387a7b8f6a313fd4a9fbaa09dedb9eccbff04603",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/se_NO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bf624923f9faa3c5a74f24ee3a94cf1fd1f331a9c91c508b6d027e1d69793518",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sgs_LT": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8879b34788a8608b6d2eaf62f638758e616285297acdc6fff05286d0c3c8c8f3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/shn_MM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "dd3ced7cf3dbe10e3f59466d24b551546f4d7b4c6c1b93efd9416d1a42520762",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/shs_CA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8a7c5f3582d3423b371132c992f14dcfbea1436cbe80a8407bd13226493b29a4",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/si_LK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e37aa8a32f293f9ebfdcbea649ff3508cd85038dd8978a64d87f40c8c8a149d6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sid_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a17e2a57c64f38345147fcfaeb02d7539061c144d0c9ebc578d6967b2ff5208f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sk_SK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bd99a0059f9517fcdbfbdc43c9b07c6f0eab7d2895bd53389c78d2a9fe5709e2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sl_SI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aff89d135db7f2d2334dadbc511e56fbcc33385e573969113952a5d5d9f4b87e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sm_WS": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5ee8a5638bdb5200a49ba66202c1873a1a43cb7d5ebd4fe9205419cf11136ffd",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/so_DJ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "34feec511fda1d39af3678a38d746c7efb88b50fee6e3616e8973e04a3c44442",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/so_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2615ff98dd270fa4fd5ec2583e70a989701662b75c9bee4bb0d6649539f52742",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/so_KE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "367d27267741f364901c41154d3345625a766c7fa0443241d3cf133735f99f77",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/so_SO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "80c51b742613a34ee9d7695a347897a8624971f64a5f7b43a9c63514e9867bdf",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sq_AL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "41bdd4e6b728fbefe827a9af8bb155423d20c08371bed9236ff4545760b42531",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sq_MK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "80912987bb96fe61da9d00920d701247188867560e91709eb8c06089ef884533",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sr_ME": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1c5ef7a53eaeb6ac7870b8709bb0a227f2b70b68bfbc426220389af258647b5a",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sr_RS": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ef325b7f06cda74b3f10464fb23ce1000cb99364bfc9f57a3e5af54d945d38fe",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sr_RS@latin": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fafabcf701d957938c9732010bebfc51cc28dac5d33dabcae67b420adb3462ea",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ss_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10d0754dbf41d3c8ce1c9d5e85a4bce80073e188c38910a4deb65234cf2b7533",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ssy_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "9847aab00f8f96b9b58ec361c7ac399c6ef91cb33a76e19aad15c75ef45a3790",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/st_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0dddc1d1e00f64533fd2e74fa6f0f1e54d2e104e8b1984f76a485adfe948532b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/su_ID": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "8da4f0ca9dd7feb51be735ea623da7c7978700f92dc1ae751c2ea61d9abe8aff",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sv_FI": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7c7fa721aae7cc4547262fc868be2b22a28564538f5b09436477adf8bf5fd191",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sv_FI@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "128e62bfe5e923a542f13e29601194a64f110dd3509bfdc20d94897894346500",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sv_SE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "535490e000f9ab971b48a47167f27cdaa11f3cea630bd759dcb461d2c6d01ad7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sw_KE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "75fa9023ace08c3bf7d43e8f52455164368aa9d56241b97a0696de1e02b7ded3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/sw_TZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4eff3c71845cc62d7b16d56590f2f9734e063da4e2faa522afbf78458af876fa",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/syr": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eb31abb0929af27dc064692b3ffc62064525a8f451440f0375249f5f35c8fc09",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/szl_PL": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f195efdf4a55b9bf5ccae7f367440b685a6af7574e83894d0153af6adac23d27",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ta_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "25fe2686a6a50745cac2fe1dc73a49d614b786da6b9f07e8207636616fea7396",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ta_LK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "264384a1976b215253126817a225ee926f25041f0a7b3e7251cef77dc1ce88ba",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tcy_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7a5f7854d5f3b280c42dd6f12e5bc1c413cdda635c85febc69dad052b23b2175",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/te_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1a07982616bdf94cddc897a23347f5e1c6c27e8f552e0c9b65f690b729d35993",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tg_TJ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "10ce73e86644e1f2678e1c23dad3b03e940f8a4dad7f8f1fe7e732169432daa7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/th_TH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "79b0264ab0cdbc0680f3989b5f8f90016cef983610b331d2807cf02149d78cee",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/the_NP": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cb96281821e67a7a725c2cc0d674eac78446770fcad4ba99e552a637f849e674",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ti_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0be7fb39d51ac32bcf34897c2d5d561098cd8bfb1b5952591a0a0cec01408887",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ti_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b54d6efebc9df53b8263b9c0691dfc7efc82aa79e1372bfcbaa632576aab18d8",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tig_ER": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "12d2973bb402e7d25796c0977831ce5154a21708b5575018b0fa8fb0a768c51b",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tk_TM": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bb1ec579a64d19f4861f9da7baf30af9e7c0a885de7faf40ce9bc70903d79b18",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tl_PH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "bbf17f52cca4dd6b9878cdfa69e8d5c79c75e3557a43257089279c1939710f6d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tn_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "87bdc0e2cd391de0863ee4500f65a60e9f6b3d4a7bba0c5eb96b7dd9ed5c2440",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/to_TO": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "46de82133189edd6dd01d73b8882cebd8574654f4e9fd4f13677d9143e383111",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tok": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "842b297f89618e3eaa0b3edaf0f9c04fc5eda910de9c7bca27cea5328abac6fc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tpi_PG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7a8416bc5eec3d27dd478566d979a01746dbbd311c1ca6374d5562a1a5e39c0c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tr_CY": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e2b5e3733074b8731db5e567a95043ac1d3bd797b83b1e660ffa0884dbcf6d6d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tr_TR": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "027bcb70d3e3ef1a555861388a4fcb8fcc18b93be63ce397fa577c41719cc11f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_circle": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b8142f0dc707dce2fb18e6ab8a4d7b57031cbdaa24b6ba5a25b6744476636b8d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_cjk_compat": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "fe92c69cf583117eef76a172f7ed60e0c948392e245c121c6fdb7203ec7ce759",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_cjk_variants": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "568fa85028e371cc1244c7e09523b218989056816f1b940af9670042ccc18c71",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_combining": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2cd46a442f5f44bdfe8e593e6a0e4abe7386ad7501c3dc63ece084f3ea192b41",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_compat": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0c87daafc2b9e8e9982dcc635cc858be24e6b0bbfedc1d5456be50f0e93def73",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_emojis": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a95717f5f3d957519f3b9a37baf5554bf35564b31d41a33e413306b513d6116e",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_font": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "b3e2a47a8c0ca9dfe73b05288a2d24b6c222fd026c2e565963bef71a83026e35",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_fraction": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f73a0c3a520b64d245b0ae5be3817bea4c78ce571aed37009bcc99be7c26e21c",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_hangul": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "13cec6a6bf7bef45d4995922766ae329710f7115b52630c41e07483fc6f83cc5",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_narrow": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "184b98b706b7c10b9d4888e445d3a9aca065d76c2c085de2616d8cf09943e327",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_neutral": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5307a822fbb3bfbfc90ed2b54e8ef8da6ff83a4f8e3d1bc21897d4e94fcbabeb",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_small": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "cb1a339c7d70ed8e3f147fb5391c3953c9f7710396f91faf472e4d8158be7960",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/translit_wide": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "98b36082ed8aed818a43a708e80829525d445f6ab3f794e9133c3cfc367b1e87",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ts_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "6e5b09e4fb391bd871d75b9be902511a3d2cb3d51e935937a229bbc6c1ea8a24",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tt_RU": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "437076fef1078920baca236e0ea58efd22bde7ecd4f5ad0a598f30f127834566",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/tt_RU@iqtelif": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "74cabde9569e844a8c6090019ee796d67ce1495a3b755ff9094fc267fa9854f7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ug_CN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "121069bdbc9f30b1352624487afba2f965f26ccbe66f5481f8faa394ae69a306",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/uk_UA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "aee9867480706b0e9387030d24fde974e01a1408f378f93db8fca2f31487258d",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/unm_US": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "e4b55dee5ad2300c81ef958e35ac32854adecd12f742a0f58b871e9f0cb0f581",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ur_IN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "05249e14298d8ccd67d71761fedf2d04c26d54e644bb257b629797bb7fbbcf60",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ur_PK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c96849c8475f38ef8d34ce3dfdf834b33f1f97472f6c4ecc825d430958100532",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/uz_UZ": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ba871a9cd5908ca7de00ebcdcf1253cd502b9ef493ca82e00c6a48726f42cde8",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/uz_UZ@cyrillic": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d6cfdee419aa262aa82db1742de92c6f851c6dc9db1630b361bf754f7d3aeed7",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/ve_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "055f9430e1fadb5f9c44dbb385243e59d1cf792b464cd50c9d316d48365d9693",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/vi_VN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "947f62f4eaa13963d814f16513140fd58954c0bc1070fedbf0af56df63166ec9",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/wa_BE": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3b17babc08549fe58802f6a594e432d1739e2bc7544295a3b6d0dac7dd3c96b2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/wa_BE@euro": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5783b95de68099c96a13dcde325169a9acc891b379960d4b18c03035d19d6565",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/wae_CH": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "d2f5262c5cff0bf3e7db215d3b00788cb58de7885d7e6f5ef33313bc72735145",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/wal_ET": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "534897552b977d30b271fa75de0e5c232168c42a687deeb27f07813c44a906a3",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/wo_SN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "17802bb2b4a7c37bddc1ea5364690a0daf84285b39f38dd614c1b6e9d92424e6",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/xh_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "560f87e00c84617a697245ec2d6f26b6a977ae71434bbe96dd131ec4bf1920c2",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/yi_US": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eff9e31b693e9ca1b7a06ec38724c7eae872f8fd5d66c52d414d1d8b139c8ed1",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/yo_NG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "604b68eddc055bb8e1fcd880e37bd34fd034d146b3200106c938f11b01291cde",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/yue_HK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c66a5fdc66f72804407aad5514be03601fd51922a8a69f2b3d9efa0956453a8f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/yuw_PG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1b36f66db6b944503996a6f6091decf9b84397e20e88f8d22f4abdec89a6fa44",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zgh_MA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "786d5084bac25c2d96e630c4834269e361d7a139f61a41edfed2822efb6c0f20",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zh_CN": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "7db3b1ef783ebbb6b1f182bec829842804e30d4c2da3f1672545cf1ac0c08377",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zh_HK": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "081cd0107c40f5ddf2522d89984c88f7997ef704557562c97c61406c3cf60625",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zh_SG": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4f8b8e25d01b6f8cf6bb18a344e0fa8a7a8fdbe11da027f8dc4435f8b645755f",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zh_TW": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "73cf949970ce6ef9161296d15270799e3b317ebd402779c7c3d333e7b96c8edc",
+    "uid": 0
+  },
+  "usr/share/i18n/locales/zu_ZA": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "da0be545d004964a82bab518ed86f028616c286e8993d28f337b113a26703525",
+    "uid": 0
+  },
+  "usr/share/libc-bin/nsswitch.conf": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "eec30745bade42a3f3f792e4d4192e57d2bcfe8e472433b1de426fe39a39cddb",
+    "uid": 0
+  },
+  "usr/share/lintian/overrides/libc-bin": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "63c1c2e5a851bfeb05f10bdb0c8a9ccf3e84220366b53fa3eb9ce002641b2767",
+    "uid": 0
+  },
+  "usr/share/lintian/overrides/libc6": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0897b1b340b6588f122f63908fb930a292c0b533de1ccaa588ae4b9aa0927b2b",
+    "uid": 0
+  },
+  "usr/share/man/de/man8/validlocale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "56af20694da9ee8354211ac8da07b65b7cf6e03dd7bc42b04a17d28682a18e65",
+    "uid": 0
+  },
+  "usr/share/man/es/man8/validlocale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3323d5ff82a7e352b9348cb9283e894fccfef9879307c7343e04263023f7de74",
+    "uid": 0
+  },
+  "usr/share/man/fr/man8/validlocale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "80564178fa038d79a8dc7adfb9de6263df3d9873fd8ff52e62b89a75119fc801",
+    "uid": 0
+  },
+  "usr/share/man/man1/getconf.1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4745793c5e7b5422af68469bf8dc36e8db0bc2ff79f4021c1d1a3d5260069221",
+    "uid": 0
+  },
+  "usr/share/man/man1/tzselect.1.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "1cd78837dba577698f3060b2610873ff1cea8de753315c571a8e233b9dda8658",
+    "uid": 0
+  },
+  "usr/share/man/man5/locale.gen.5.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "3df77377f0be31cd208940dd42299d0ffa4b45a27f1ef1819cf3bf4078b57799",
+    "uid": 0
+  },
+  "usr/share/man/man8/locale-gen.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "39cd2a41130dae2502a8cd9ff36c62842c3e56af477fd692af20ac66b84eea51",
+    "uid": 0
+  },
+  "usr/share/man/man8/update-locale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2f999ba1e6c645f8b4d699ea8786ddf921e96c0b20e7919381aa506dc234ec52",
+    "uid": 0
+  },
+  "usr/share/man/man8/validlocale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c9f1fd4bebc38a9fa3b40a6b28f6b4a01541ff32dcc44adf58007347553b78ea",
+    "uid": 0
+  },
+  "usr/share/man/pl/man8/validlocale.8.gz": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5eb4b7c0eec22f4d5d254161423a91a2f1e4cba2ee5aa982662d300fbfbf5dab",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc-bin.conffiles": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ed1819b3573af7f7dfa94bc34567884dce8f5fabd0ae065a646d4f23d28ade32",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc-bin.list": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "f4e1e4e9eb964bc5cf9c49bb2f392c11e5bd17f9f8d5f6f97df3d09f109f116b",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc-bin.md5sums": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "4b6b4b0fb6031ee9934a7fe40f2e92fee26b69c51f200ef8cfae33d1c6f3feb5",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc-bin.postinst": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "3daa7e3ffd429c1d77287f0fc840a490a607697906d2303452f70578647ce0d4",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc-bin.triggers": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c3d6b5df131336e54c31dc5687929467de7abea5c5798e3d6a6b2a64ef971fd4",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.conffiles": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "a59a14914231cc9a833ba49b14308e57b755236ff70bc3b0c4ee77b2bd34eed8",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.list": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "5a8d475cefac4d88b69f4a1ae062f9f48ad349a4da2d0cf610c3f921121050bd",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.md5sums": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c080b0ba5a0a10da8c03f3be2173cfecb27c9882a2cb7cca82083c8e3df55db9",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.postinst": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "ff2a3a7a0e74ceac331ca5ad22e7ef57c974a7b891a9b1e7f3def4377ec6f1b5",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.postrm": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "d911893b23b52a371e843a621a27d49060f0aefdc07c8cb43ef77563a84fbd5b",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.preinst": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "964a417b9c330f80213fe8aebb1f44eaea307203962aecb0de493742583bb454",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.shlibs": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "0cd84ab17272c7733ed2f0d933eaa21014d96505d943f9937f59a1a3b00a70f8",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.symbols": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "64c277b6c98f98287fce26d8af3831d8c92b39d5d2a98de5cedd7140fe36eb3b",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.templates": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "2af890832b593c1eec89031803cb9cbe7e4b19acc73adcaf96fdc89450396ceb",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/libc6:amd64.triggers": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.conffiles": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "ba1472882c0913352fb46199438f7ec4e28db5df92d1b5e0ca307ae20e85fdf4",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.config": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "c597d6a5870d5408fa83bd2aa659b741f68c3e8b75046345dab45b7c871c4834",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.list": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "360b1ff726cbff8dac0aa605bd2232e30d25cfb00e07d7ecf0641f26f2365059",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.md5sums": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "087fcc3a46c34f8bfec34c2c6612a9b15d87d0138e2ea15c8b0c856e73189f49",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.postinst": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "1c681aec0a7dd580faf35d36ff99f9f425552bda594ef00a535929de3b22c442",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.postrm": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "9e7ee82a94e72f21088b113d57fc0f777b9375adab97a1ee75d98882046cf6bd",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.prerm": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 493,
+    "sha256": "327e0aae9f2bd286b311e9f2ef129b516923dc9b0b40c20b52ce4e30f2577a00",
+    "uid": 0
+  },
+  "var/lib/dpkg/info/locales.templates": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "886bef47c9e4559f7d63dce31a8319974d9db135ec90903df7e0cdc6a78d5319",
+    "uid": 0
+  },
+  "var/lib/dpkg/status": {
+    "gid": 0,
+    "kind": "file",
+    "mode": 420,
+    "sha256": "df84459d012cc58d27bd72fdc1f39a6b43c2cb79ce665f7c3df0878df7911fba",
+    "uid": 0
+  }
+}

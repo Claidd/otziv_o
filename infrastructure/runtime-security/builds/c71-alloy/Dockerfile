@@ -46,12 +46,12 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
        -e 's|golang.org/x/telemetry v0.0.0-20260811182544-a038080d80e5|golang.org/x/telemetry v0.0.0-20260924152758-ed294f943157|' \
        /out/collector.go.mod.before.txt > /tmp/before \
     && sed '/google.golang.org\/grpc /d' collector/go.mod > /tmp/after && cmp /tmp/before /tmp/after \
-    && go get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
-    && test "$(go list -m -f '{{.Version}}' github.com/klauspost/compress)" = 'v1.20.2' \
+    && go get github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
+    && test "$(go list -m -f '{{.Version}}' github.com/klauspost/compress)" = 'v1.20.3' \
     && test "$(go list -m -f '{{.Version}}' github.com/go-openapi/swag/yamlutils)" = 'v0.27.1' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/configgrpc)" = 'v1.71.0' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/confighttp)" = 'v1.71.0' \
-    && go -C collector get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
+    && go -C collector get github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
     && go mod verify && go -C collector mod verify \
     && RELEASE_BUILD=1 VERSION=1.19.2-otziv.4 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
        SKIP_UI_BUILD=1 SKIP_CODE_GENERATION=1 GO_FLAGS='-p=2 -trimpath' make alloy \
@@ -91,4 +91,4 @@ LABEL org.opencontainers.image.source="https://github.com/grafana/alloy" \
 COPY --from=build /src/build/alloy /bin/alloy
 COPY --from=build /out/*.txt /out/LICENSE /usr/share/otziv-build/
 COPY --from=closure /out/alloy.packages.txt /usr/share/otziv-build/alloy.packages.txt
-LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0"
+LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.27.1 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0"

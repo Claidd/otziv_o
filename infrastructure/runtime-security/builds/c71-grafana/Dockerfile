@@ -17,9 +17,9 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && go get github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2 github.com/apache/thrift@v0.24.0 golang.org/x/net@v0.62.0 \
        github.com/getkin/kin-openapi@v0.149.0 github.com/santhosh-tekuri/jsonschema/v6@v6.0.3 \
     && cp go.mod /out/go.mod.c55.txt \
-    && go get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1 github.com/openfga/openfga@v1.23.0 \
+    && go get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0 \
     && test "$(go list -m -f '{{.Version}}' github.com/klauspost/compress)" = 'v1.20.2' \
-    && test "$(go list -m -f '{{.Version}}' github.com/go-openapi/swag/yamlutils)" = 'v0.27.1' \
+    && test "$(go list -m -f '{{.Version}}' github.com/go-openapi/swag/yamlutils)" = 'v0.29.2' \
     && test "$(go list -m -f '{{.Version}}' github.com/openfga/openfga)" = 'v1.23.0' \
     && go mod verify && go list -m all > /out/modules.after.txt \
     && cp go.mod /out/go.mod.after.txt && cp go.sum /out/go.sum.after.txt \
@@ -86,4 +86,4 @@ COPY --from=build /out/grafana /out/grafana-cli /out/grafana-server /usr/share/g
 COPY --from=build /out/*.txt /out/LICENSE /usr/share/otziv-build/
 RUN grafana server -v | sed -e 's/Version //' > /.grafana-version && chmod 644 /.grafana-version
 USER 472
-LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1 github.com/openfga/openfga@v1.23.0"
+LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0"
