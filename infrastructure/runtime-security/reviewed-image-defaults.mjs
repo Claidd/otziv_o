@@ -67,6 +67,10 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c71-tempo/publication/registry-attestation-0-payload-0.json', '78aefe43e2048e896bbceeadc71f14d1e7a84a6cbe6b194e44db85306fd00685'],
+  ['infrastructure/runtime-security/proofs/c71-tempo/anonymous/registry-attestation-0-payload-0.json', '78aefe43e2048e896bbceeadc71f14d1e7a84a6cbe6b194e44db85306fd00685'],
+  ['infrastructure/runtime-security/proofs/c71-tempo/publication/vulnerabilities.sbom.cdx.json', 'ab5826f312fb897f2687ed6f70eab287ddf2aea634183c414eb4d14227e26790'],
+  ['infrastructure/runtime-security/proofs/c71-tempo/publication/vulnerabilities.json', '07952e4e2b905c176967a456228c10edbfecd70b88afc2c26435509f89b7d72f'],
   ['infrastructure/runtime-security/proofs/c71-grafana/publication/registry-attestation-0-payload-0.json', '5e219b88a390daaa2ff4b73d0a0b4e1573fbc966186bc46127b8748f3ad3ebc1'],
   ['infrastructure/runtime-security/proofs/c71-grafana/anonymous/registry-attestation-0-payload-0.json', '5e219b88a390daaa2ff4b73d0a0b4e1573fbc966186bc46127b8748f3ad3ebc1'],
   ['infrastructure/runtime-security/proofs/c71-grafana/publication/vulnerabilities.sbom.cdx.json', 'adf74468dccf7886e56b79c14e2fde60002cdb9c1eceaa4d8836404157b47537'],

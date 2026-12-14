@@ -289,21 +289,21 @@
     },
     {
       "component": "tempo",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:0f78ae6a2adb786b21bfdc57a3670cf2fee5c892eebf6315b7076f089f64c980",
-      "commit": "725608d30b3d11064ef27d6045418ad765134e72",
-      "run": "44529296152",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:48f1a464574beab646b3d63c67324d9eafa072b6630c1b4bd3d0afeb3da2ed00",
+      "commit": "f583cae85efc237f0934f0f3519d4b891af364ad",
+      "run": "49319740925",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c55-tempo.json",
-        "sha256": "6f0bde48f737d22e53f713547f55b0093e6b3bb1fc8c5af2eda880066c67e271"
+        "path": "infrastructure/runtime-security/reviewed-images-c71-tempo.json",
+        "sha256": "257d58f89393db23606e7bac083f78338c60a9fd422c8ecc1ca80747a3f52eb0"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c55-tempo/publication/publication.json",
-        "sha256": "7179800b8bd57c923ef4c5a37614884ceec3bf156436d1c7b040df9e693af94b"
+        "path": "infrastructure/runtime-security/proofs/c71-tempo/publication/publication.json",
+        "sha256": "448ad5f7bb181fce5ab75cc3cec7df9ec22c3fa22175d22663e82f5f1dd20585"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c55-tempo/anonymous/anonymous-download.json",
-        "sha256": "803e7a235a94cf8b8b8a2f27cb39660382a3ce5cd7aa81eba6a68e900c2ed3ee"
+        "path": "infrastructure/runtime-security/proofs/c71-tempo/anonymous/anonymous-download.json",
+        "sha256": "b130203d8e6ae624784eeffc05a4c3735011877ffb19c07cd29b3faa96336641"
       }
     }
   ]

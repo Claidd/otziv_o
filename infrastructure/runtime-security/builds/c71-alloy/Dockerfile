@@ -68,8 +68,10 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && go mod verify && go -C collector mod verify \
     && test "$(go -C collector list -m -f '{{.Version}}' github.com/go-openapi/runtime/server-middleware)" = 'v0.30.0' \
     && cp collector/go.mod /tmp/collector.pinned.mod \
+    && test "$(go -C collector list -m -f '{{.Version}}' golang.org/x/tools)" = 'v0.51.0' \
     && go -C collector mod download \
-    && go -C collector list -mod=mod -deps -test -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' ./... > /tmp/collector-deps \
+    && go -C collector list -mod=mod -deps -test -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' ./... \
+         golang.org/x/tools/cmd/goimports golang.org/x/tools/cmd/stringer golang.org/x/tools/go/packages > /tmp/collector-deps \
     && diff -u /tmp/collector.pinned.mod collector/go.mod \
     && go -C collector mod vendor \
     && go -C collector mod verify \
