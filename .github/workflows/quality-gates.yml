@@ -147,6 +147,17 @@ on:
           - c68-certbot
           - c68-node
           - c70-node
+          - c71-alloy
+          - c71-grafana
+          - c71-loki
+          - c71-mc
+          - c71-minio
+          - c71-prometheus
+          - c71-tempo
+          - c71-keycloak
+          - c71-mysql
+          - c71-postgres
+          - c71-phpmyadmin
           - c48-alloy
   pull_request:
   push:
@@ -399,6 +410,7 @@ jobs:
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c62-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c63-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c67-mysql
+          ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c71-mysql
       - name: Verify the historical C64 PostgreSQL deployment bundle and issuer guard
         shell: pwsh
         run: ./infrastructure/scripts/security/test-coordinated-postgres-deploy-bundle.ps1
@@ -756,7 +768,7 @@ jobs:
           MYSQL_IMAGE="$(node infrastructure/runtime-security/ci-mysql-fixture.mjs)"
           docker pull --platform linux/amd64 "$MYSQL_IMAGE"
           docker tag "$MYSQL_IMAGE" otziv-mysql-ci
-          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c69-fixture.mjs)"
+          POSTGRES_IMAGE="$(node infrastructure/runtime-security/ci-postgres-c71-fixture.mjs)"
           docker pull --platform linux/amd64 "$POSTGRES_IMAGE"
           docker tag "$POSTGRES_IMAGE" otziv-postgres-ci
           node infrastructure/runtime-security/scan.mjs image otziv-mysql-ci "$RUNNER_TEMP/mysql-vulnerabilities.json"

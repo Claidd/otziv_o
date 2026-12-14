@@ -22,6 +22,12 @@ RUN printf 'Acquire::Retries "1"; Acquire::http::Timeout "20"; Acquire::https::T
     curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 'https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_153.0.8010.36-1_amd64.deb' --output /tmp/chrome.deb && \
     printf '%s  /tmp/chrome.deb\n' '9bb44e33031c2f2857cf36b4343051a12f93058e4b781e3c76313df87f6c8d32' | sha256sum --check --strict && \
     apt-get install -y --no-install-recommends /tmp/chrome.deb && \
+    for package in libc6 libc-bin; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '2.41-12+deb13u6' || exit 1; \
+    done && \
+    for package in libdbus-1-3 dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common dbus-user-session; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '1.16.6-0+deb13u1' || exit 1; \
+    done && \
     test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = "153.0.8010.36-1" && \
     /usr/bin/google-chrome-stable --version | grep -Fx "Google Chrome 153.0.8010.36 " && \
     rm /tmp/chrome.deb && apt-get clean && rm -rf /var/lib/apt/lists/*

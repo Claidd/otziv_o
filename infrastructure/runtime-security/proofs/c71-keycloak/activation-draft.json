@@ -1,0 +1,24 @@
+{
+  "schema": "otziv-reviewed-image-activation-draft-v1",
+  "activationReady": false,
+  "remaining": "C66 issuer glibc comparison and C71 joint authentication and rollback rehearsal",
+  "entry": {
+    "component": "keycloak",
+    "reference": "ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7",
+    "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
+    "run": "49297882032",
+    "attempt": "1",
+    "manifest": {
+      "path": "infrastructure/runtime-security/reviewed-images-c71-keycloak.json",
+      "sha256": "584355f69e1815ee1dc899d353a70367a488da2bbd7c0e145cfbff29ebc1a1eb"
+    },
+    "publication": {
+      "path": "infrastructure/runtime-security/proofs/c71-keycloak/publication/publication.json",
+      "sha256": "ce16681f08d1b5ca424363cddfd3d340dd0a5a387ab716fa55cf2e646e892011"
+    },
+    "anonymous": {
+      "path": "infrastructure/runtime-security/proofs/c71-keycloak/anonymous/anonymous-download.json",
+      "sha256": "0ef10b5a1f0df268f528d48f0dc9d26dc818ffee7e46f654a5582ff8ab273212"
+    }
+  }
+}

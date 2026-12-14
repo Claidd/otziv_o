@@ -1,0 +1,31 @@
+--- a/vendor/github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl/contexts/internal/ctxprofilecommon/attributes.go
++++ b/vendor/github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl/contexts/internal/ctxprofilecommon/attributes.go
+@@ -24,5 +24,5 @@
+ 		Getter: func(_ context.Context, tCtx K) (any, error) {
+ 			dict, attributable := source(tCtx)
+-			return pprofile.FromAttributeIndices(dict.AttributeTable(), attributable, dict), nil
++			return pprofile.FromAttributeIndices(dict.AttributeTable(), attributable, dict)
+ 		},
+ 		Setter: func(_ context.Context, tCtx K, val any) error {
+@@ -57,5 +57,9 @@
+ 		Getter: func(ctx context.Context, tCtx K) (any, error) {
+ 			dict, attributable := source(tCtx)
+-			return ctxutil.GetMapValue[K](ctx, tCtx, pprofile.FromAttributeIndices(dict.AttributeTable(), attributable, dict), key)
++			m, err := pprofile.FromAttributeIndices(dict.AttributeTable(), attributable, dict)
++			if err != nil {
++				return nil, err
++			}
++			return ctxutil.GetMapValue[K](ctx, tCtx, m, key)
+ 		},
+ 		Setter: func(ctx context.Context, tCtx K, val any) error {
+--- a/modules/distributor/receiver/shim.go
++++ b/modules/distributor/receiver/shim.go
+@@ -259,6 +259,6 @@
+ 			otlpRecvCfg := cfg.(*otlpreceiver.Config)
+ 
+-			if otlpRecvCfg.HTTP.HasValue() {
+-				otlpRecvCfg.HTTP.Get().ServerConfig.IncludeMetadata = true
++			if otlpRecvCfg.Protocols.HTTP.HasValue() {
++				otlpRecvCfg.Protocols.HTTP.Get().ServerConfig.IncludeMetadata = true
+ 				cfg = otlpRecvCfg
+ 			}

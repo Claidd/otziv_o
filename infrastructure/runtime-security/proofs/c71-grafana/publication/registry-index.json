@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "mediaType": "application/vnd.oci.image.index.v1+json",
+  "manifests": [
+    {
+      "mediaType": "application/vnd.oci.image.manifest.v1+json",
+      "digest": "sha256:7f17fb9cdb59ba77fca8d53daf020b76470af31de536e998e0f1832f2163b00d",
+      "size": 6390,
+      "platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      }
+    },
+    {
+      "mediaType": "application/vnd.oci.image.manifest.v1+json",
+      "digest": "sha256:3a171f412772c520bae8ab8e7edfd3c448207f654e1d858c1d12a4c208364c71",
+      "size": 1112,
+      "annotations": {
+        "vnd.docker.reference.digest": "sha256:7f17fb9cdb59ba77fca8d53daf020b76470af31de536e998e0f1832f2163b00d",
+        "vnd.docker.reference.type": "attestation-manifest"
+      },
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    }
+  ]
+}

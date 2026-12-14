@@ -1,0 +1,78 @@
+{
+  "schema": "otziv-reviewed-image-publication-v1",
+  "component": "minio",
+  "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
+  "run": "49297891897",
+  "attempt": "1",
+  "tag": "ghcr.io/claidd/otziv-security:minio-08ccff34b76fc7ce587b974675b41479b06414a1-49297891897-1",
+  "manifestSet": "c71-minio",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c71-minio.json",
+  "sourceBeforeRef": "minio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e",
+  "platform": "linux/amd64",
+  "productionActivated": false,
+  "publicDownloadReadiness": "NOT_VERIFIED_REQUIRES_ANONYMOUS_PULL_AFTER_VISIBILITY_CONFIGURATION",
+  "manifestSha256": "9c906a22aaaeb43727dbf0608b4b059b7c52346d547bdea9706b7b775184f0ef",
+  "dockerfileSha256": "4b129ddf5eb275b94872722b487e0083bda011c60cd3cf2ba8bd805ef42b83a9",
+  "builder": "moby/buildkit@sha256:28a898719c18a33f4e8000685287fa36fd0dd9560c6440227d3a732d79bb41d8",
+  "sbomGenerator": "docker/buildkit-syft-scanner@sha256:ae4f3b554449e7e25548e7d8ccc029d17357348e30c6e3df01b92bc93654d6a9",
+  "result": "PASS",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:d4d55b820bd7746521130972f29268c2ecb438ec00dad5251b773eb5fd145fdb",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:1df88a93ef2d7c30e9547cec0ed0bcf5b13598c8c8517a7875b6d30f46788adb",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:d4d55b820bd7746521130972f29268c2ecb438ec00dad5251b773eb5fd145fdb",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:1df88a93ef2d7c30e9547cec0ed0bcf5b13598c8c8517a7875b6d30f46788adb",
+        "size": 3715
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:cc6d0502db949f2836a38d670c6b3b3def0497e7623cfdc82122c4071fb8ad53",
+        "size": 14112
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:99dd9b0515207298db82d01e9352af37cae525bc4069d3f922070d174ae64cce",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:9865957671f0234eff5631ccce30069d1c47e9adfc54f560cd18b3a9ed650a1f",
+        "size": 211920
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:7ce67795c3628041ced14bdbeccefc18b471953c8930e88ae1d71d0228c9c9d8",
+        "size": 27838
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "imageId": "sha256:cc6d0502db949f2836a38d670c6b3b3def0497e7623cfdc82122c4071fb8ad53",
+  "security": {
+    "schema": "otziv-vulnerability-scan-v1",
+    "artifactCount": 2,
+    "high": 0,
+    "critical": 0,
+    "unfixedHighOrCritical": 0,
+    "blockingFixedHighOrCritical": 0,
+    "adjudicatedFixedHighOrCritical": 0,
+    "effectiveBlockingFixedHighOrCritical": 0,
+    "result": "PASS",
+    "adjudicatedAbsentFixedHighOrCritical": 0,
+    "adjudicatedAbsentUnfixedHighOrCritical": 0,
+    "effectiveUnfixedHighOrCritical": 0,
+    "unresolvedRiskReview": "NONE",
+    "scannerImage": "aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969"
+  }
+}

@@ -1,0 +1,41 @@
+Unable to find image 'aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969' locally
+docker.io/aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969: Pulling from aquasec/trivy
+55afa1ecc21d: Pulling fs layer
+0c664a59f299: Pulling fs layer
+9b17763e725d: Pulling fs layer
+99f1ca71a2b5: Pulling fs layer
+99f1ca71a2b5: Waiting
+55afa1ecc21d: Verifying Checksum
+55afa1ecc21d: Download complete
+0c664a59f299: Verifying Checksum
+0c664a59f299: Download complete
+55afa1ecc21d: Pull complete
+9b17763e725d: Verifying Checksum
+9b17763e725d: Download complete
+0c664a59f299: Pull complete
+99f1ca71a2b5: Verifying Checksum
+99f1ca71a2b5: Download complete
+9b17763e725d: Pull complete
+99f1ca71a2b5: Pull complete
+Digest: sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969
+Status: Downloaded newer image for aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969
+2026-12-14T13:45:33Z	INFO	[vulndb] Need to update DB
+2026-12-14T13:45:33Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-14T13:45:33Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+37.15 MiB / 148.18 MiB [--------------->____________________________________________] 25.07% ? p/s ?101.02 MiB / 148.18 MiB [---------------------------------------->__________________] 68.18% ? p/s ?148.18 MiB / 148.18 MiB [--------------------------------------------------------->] 100.00% ? p/s ?148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 184.88 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 184.88 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 184.88 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 172.95 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 172.95 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 172.95 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 161.79 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 161.79 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 161.79 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 151.35 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 151.35 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 151.35 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 141.59 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 141.59 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 141.59 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 132.45 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 132.45 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 132.45 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 123.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 123.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 123.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 115.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 115.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 115.91 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 108.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 108.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 108.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 101.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 101.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [------------------------------------------->] 100.00% 101.44 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 94.90 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 94.90 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 94.90 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 88.77 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 88.77 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 88.77 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 83.05 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 83.05 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 83.05 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 77.69 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 77.69 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 77.69 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 72.68 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 72.68 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-------------------------------------------->] 100.00% 72.68 MiB p/s ETA 0s148.18 MiB / 148.18 MiB [-----------------------------------------------] 100.00% 15.45 MiB p/s 9.8s2026-12-14T13:45:44Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-14T13:45:44Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-14T13:45:44Z	WARN	Third-party SBOM may lead to inaccurate vulnerability detection
+2026-12-14T13:45:44Z	WARN	Recommend using Trivy to generate SBOMs
+2026-12-14T13:45:44Z	WARN	Third-party SBOM may lead to inaccurate vulnerability detection
+2026-12-14T13:45:44Z	WARN	Recommend using Trivy to generate SBOMs
+2026-12-14T13:45:46Z	INFO	Detected OS	family="debian" version="13.6"
+2026-12-14T13:45:46Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=57
+2026-12-14T13:45:46Z	INFO	Number of language-specific files	num=1
+2026-12-14T13:45:46Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-12-14T13:45:46Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.74/guide/scanner/vulnerability#severity-selection for details.
+
+📣 [34mNotices:[0m
+  - Version 0.77.0 of Trivy is now available, current version is 0.74.0
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+

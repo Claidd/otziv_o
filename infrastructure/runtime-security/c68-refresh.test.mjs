@@ -64,16 +64,24 @@ function recipeVersions(recipe, name) {
 }
 
 for (const component of C68_COMPONENTS) {
-  test(`C68 ${component} recipe overlays only the official packages on the active image`, async () => {
+  test(`C68 ${component} recipe overlays only the official packages on its reviewed base image`, async () => {
     const baseline = await read(PREFIX + 'reviewed-images.json');
     const path = PREFIX + `reviewed-images-c68-${component}.json`;
     const image = validateReviewedImageSet(`c68-${component}`, await read(path), baseline).images[0];
     assert.equal(reviewedImageSetForComponent(component, path).name, `c68-${component}`);
     const parentFolder = PREFIX + 'proofs/' + C68_PARENTS[component] + '/publication/';
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
-    const active = component === 'node'
-      ? JSON.parse(await read(PREFIX + 'proofs/c68-node/activation-candidate.json'))
-      : activations.images.find(entry => entry.component === component);
+    const current = activations.images.find(entry => entry.component === component);
+    const active = JSON.parse(await read(PREFIX + `proofs/c68-${component}/activation-candidate.json`));
+    if (['phpmyadmin', 'minio', 'mc', 'grafana'].includes(component) &&
+        current.manifest.path === PREFIX + `reviewed-images-c71-${component}.json`) {
+      const successor = JSON.parse(await read(current.manifest.path)).images[0];
+      assert.equal(successor.candidateBaseRef, active.reference);
+      assert.equal(current.reference, JSON.parse(await read(PREFIX + `proofs/c71-${component}/publication/publication.json`)).reference);
+    } else if (component !== 'node') {
+      assert.equal(current.manifest.path, path);
+      assert.equal(current.reference, active.reference);
+    }
     assert.equal(parent.reference, image.candidateBaseRef);
     assert.equal(active.manifest.path, path);
     const published = JSON.parse(await read(PREFIX + `proofs/c68-${component}/publication/publication.json`));

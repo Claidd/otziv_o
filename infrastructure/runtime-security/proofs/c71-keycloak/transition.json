@@ -1,0 +1,10 @@
+{
+  "passkeyRefreshAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c71-keycloak/acceptance.json",
+    "sha256": "0ba37d441028d43d3cb54c912b99edad83b242c1bb5a26988fb46cc2997fc79f"
+  },
+  "migrationAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c71-keycloak/acceptance.json",
+    "sha256": "0ba37d441028d43d3cb54c912b99edad83b242c1bb5a26988fb46cc2997fc79f"
+  }
+}

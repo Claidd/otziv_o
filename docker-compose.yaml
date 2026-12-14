@@ -55,7 +55,7 @@ services:
   mysql:
     # A different running DB image is blocked by the ordinary deployment guard.
     # Upgrade the retained volume only through the reviewed coordinated cutover.
-    image: ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25
+    image: ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7
     user: "999:999"
     container_name: my-mysql
     restart: unless-stopped
@@ -104,7 +104,7 @@ services:
       - internal_net
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:04c875e27cd5a63a82b2591590ff88001b29d376851f47d05747b6217ab553ff
+    image: ghcr.io/claidd/otziv-security@sha256:c26d5a816830ed7652851953e5a0746122456dd57a07f8a003e1e60158eb31c3
     oom_score_adj: 600
     profiles: ["db-admin"]
     restart: unless-stopped
@@ -131,7 +131,7 @@ services:
       start_period: 20s
 
   keycloak-postgres:
-    image: ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002
+    image: ghcr.io/claidd/otziv-security@sha256:c1529c5114b4cee03950f92b764b1be7d938eac4cc3db23b6ac9cee08eda42fb
     container_name: keycloak-postgres
     restart: unless-stopped
     logging: *default-logging
@@ -154,7 +154,7 @@ services:
       - internal_net
 
   keycloak:
-    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2}
+    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7}
     oom_score_adj: -300
     restart: unless-stopped
     logging: *default-logging
@@ -947,7 +947,7 @@ services:
       start_period: 10s
 
   prometheus:
-    image: ghcr.io/claidd/otziv-security@sha256:76960ff4e1ba986d0931bbcfff4582e8dd7f60d7ee9a5f52b39ce1e1d2d6105f
+    image: ghcr.io/claidd/otziv-security@sha256:f3a417796d3c7b32de73e8d2cfaac3eddb39fa237a4cc6a5d05afd2c866606b7
     oom_score_adj: 300
     container_name: prometheus
     restart: unless-stopped
@@ -981,7 +981,7 @@ services:
       - observer_metrics_net
 
   loki:
-    image: ghcr.io/claidd/otziv-security@sha256:c203823da14ba5df9c78bbd3dae4637ec3c9c468ae14269fa9edd9f0cf49e0f2
+    image: ghcr.io/claidd/otziv-security@sha256:373fd831951673807732b3393d9f5da293475fe2842cb6bc9f5e7ae03fe73b46
     oom_score_adj: 500
     container_name: loki
     restart: unless-stopped
@@ -1003,7 +1003,7 @@ services:
       - internal_net
 
   tempo:
-    image: ghcr.io/claidd/otziv-security@sha256:0f78ae6a2adb786b21bfdc57a3670cf2fee5c892eebf6315b7076f089f64c980
+    image: ghcr.io/claidd/otziv-security@sha256:48f1a464574beab646b3d63c67324d9eafa072b6630c1b4bd3d0afeb3da2ed00
     oom_score_adj: 500
     stop_grace_period: 30s
     container_name: tempo
@@ -1026,7 +1026,7 @@ services:
       - internal_net
 
   alloy:
-    image: ghcr.io/claidd/otziv-security@sha256:f98e02b5b97e5c7102f25432208c3aded46ce545ad259abda1ca227222ed751f
+    image: ghcr.io/claidd/otziv-security@sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9
     oom_score_adj: 500
     container_name: alloy
     restart: unless-stopped
@@ -1059,7 +1059,7 @@ services:
       - internal_net
 
   grafana:
-    image: ghcr.io/claidd/otziv-security@sha256:abe3b60696929261bc8a5b602e36bab0e699de15fc2f3a180bf357591cf61197
+    image: ghcr.io/claidd/otziv-security@sha256:48b0174f9b59681258dd56b903f17123ba5f229b31d61f233d300f16b1a7e084
     # Builds the Telegram contact point for the alert rules, then runs the image entrypoint.
     entrypoint: ["/bin/sh", "/etc/otziv/grafana-alerting-entrypoint.sh"]
     oom_score_adj: 400

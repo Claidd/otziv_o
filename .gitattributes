@@ -271,3 +271,6 @@ infrastructure/runtime-security/adjudications/postgres-review-renewal-2026-12/**
 infrastructure/runtime-security/*c70* text eol=lf
 infrastructure/runtime-security/builds/c70-node/** text eol=lf
 infrastructure/runtime-security/proofs/c70-node/** -text
+infrastructure/runtime-security/*c71* text eol=lf
+infrastructure/runtime-security/builds/c71-*/** text eol=lf
+infrastructure/runtime-security/proofs/c71-*/** -text

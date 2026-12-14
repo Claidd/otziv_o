@@ -1,0 +1,107 @@
+[
+    {
+        "Id": "sha256:1d2a8bac6e3d3824f8dcd8644209ab401c1b76aa085c659bf70d747c8aac5764",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:48f1a464574beab646b3d63c67324d9eafa072b6630c1b4bd3d0afeb3da2ed00"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-14T15:23:55.328108334Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "10001:10001",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+            ],
+            "Cmd": null,
+            "Healthcheck": {
+                "Test": [
+                    "CMD",
+                    "/usr/bin/http-ready",
+                    "http://127.0.0.1:3200/ready"
+                ],
+                "Interval": 10000000000,
+                "Timeout": 3000000000,
+                "StartPeriod": 40000000000,
+                "Retries": 12
+            },
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/tempo"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "f583cae85efc237f0934f0f3519d4b891af364ad",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "tempo",
+                "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
+                "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+                "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0",
+                "com.otziv.security.c71-compat": "confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf",
+                "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.4; grpc1.83.2; thrift0.24.0; xcrypto0.58.0; x/net0.62.0; exact required transitive versions; request queue drain patch; loopback HTTP200 readiness",
+                "org.opencontainers.image.revision": "f0f3ed59197bfe9f54f3b0f8015ccca112f9e544",
+                "org.opencontainers.image.source": "https://github.com/grafana/tempo",
+                "org.opencontainers.image.version": "2.10.8-otziv.5"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 498423879,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/750641d923e409e0d63703202bf645f8b3741169a032410fc83f12ecad31e257/diff:/var/lib/docker/overlay2/ccc7d1f8a970f4d19e013ff07c84f14938ccb79f95a8866212444cce4dfd7f10/diff:/var/lib/docker/overlay2/8f2d6ff56671435a87cd019bda514014321cb154940a2c4d80e0af14639b475d/diff:/var/lib/docker/overlay2/8617704602fae0a462498a86d67395cbe1fec1195635bafecaa2aef9c2a09bc4/diff:/var/lib/docker/overlay2/7753a1b20d9b7f64c21ff2e15586129d41b94a0b04235b8c945130f9260dcf3b/diff:/var/lib/docker/overlay2/2ae1c8ec04306d9ac992fbccd804285db70e1e2fb7f343d05b605c4c6120a0fa/diff:/var/lib/docker/overlay2/fafc69e5e653e0316cb867d08f1b23fd11cc12adeddccc28bbe2e29e978759a0/diff:/var/lib/docker/overlay2/4f485e8ee12c99cc25db476b591888fde366176904b2d36c267750acfe0fb189/diff:/var/lib/docker/overlay2/e5fb72efecb9fc32471f6393efc9f52019f501c259beab35f97513bf8cd39311/diff:/var/lib/docker/overlay2/ed77f847d5d8fcce08cbb91e03982e3298b72d3f32d10ccd8ea8d273ae9d13ad/diff:/var/lib/docker/overlay2/51610be2beb1a7d3f4441a5c1f6ecd2fd2a8055dcd2899b17040bde40bba533a/diff:/var/lib/docker/overlay2/4088e567066d09f5b049f3d197c19ebe9b98e9214e6615617c0c7fb44e822dce/diff:/var/lib/docker/overlay2/b63c8a938ec9a1645c0859738be7d72d057212012f6350e1b2aa7f738da16c86/diff:/var/lib/docker/overlay2/d183783a1b195932ea248833965fea7bffab3dfe3c01ce828ab68e32b6bb244e/diff:/var/lib/docker/overlay2/658968267a28e8df320da1641a54fa0505926923390904dac701f1da8af664da/diff:/var/lib/docker/overlay2/d26f9b1cca609c1756d576b90f0d21a2f39f59c22214c26b89434a3d2fc866f9/diff:/var/lib/docker/overlay2/91fe6e3ef13987f8d5607074ddb65dd2a755c229e0d365b7a4c55971d0bf0ee3/diff:/var/lib/docker/overlay2/1ad660b89639558e6e2c8e2c176d78e1894bef2bd519fc8889b1e5b0ccf67a98/diff:/var/lib/docker/overlay2/7fd19847a81e0d5496706e6c6f8f89d78dbfa2ac8266bb472142f3ed9b4be7f4/diff:/var/lib/docker/overlay2/49d2f1417075e8fa0c80d1b7fef62d1aaf5ef94a0088726aa1c450c7324bc0d1/diff:/var/lib/docker/overlay2/2f6c5b3ac760e34178a26b8559c82402fa8bff840d3fad8882a0d333008f6082/diff:/var/lib/docker/overlay2/6d6f750419183ebbf979db32f1b8f6f83ff91daa60dbf7bd35d0ae5638e24231/diff:/var/lib/docker/overlay2/c150a9b543065ed9bca6b742b07c3e5ca0cf123e7e68871a8f1087451a14d943/diff:/var/lib/docker/overlay2/086ee25b7d31ed7c0e2a7701ddeb9d33ed087c3e6375d5f5ae861b49aac8e5a2/diff:/var/lib/docker/overlay2/2dac6d026934891ba0d2857df175304094ddc1bf7501311daaf79b7f8c1f5b31/diff",
+                "MergedDir": "/var/lib/docker/overlay2/60fb5600ceb82686ec7704806de8791d2751b2c0298839c6a8f3667967e25eb8/merged",
+                "UpperDir": "/var/lib/docker/overlay2/60fb5600ceb82686ec7704806de8791d2751b2c0298839c6a8f3667967e25eb8/diff",
+                "WorkDir": "/var/lib/docker/overlay2/60fb5600ceb82686ec7704806de8791d2751b2c0298839c6a8f3667967e25eb8/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:a33ba213ad26a605d904a741f67154f3904c74a43182c872c35f36b10fa005e0",
+                "sha256:8fa10c0194df9b7c054c90dbe482585f768a54428fc90a5b78a0066a123b1bba",
+                "sha256:4840c7c54023c867f19564429c89ddae4e9589c83dce82492183a7e9f7dab1fa",
+                "sha256:114dde0fefebbca13165d0da9c500a66190e497a82a53dcaabc3172d630be1e9",
+                "sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368",
+                "sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc",
+                "sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4",
+                "sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38",
+                "sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b",
+                "sha256:1a73b54f556b477f0a8b939d13c504a3b4f4db71f7a09c63afbc10acb3de5849",
+                "sha256:6e7fbcf090d09b73a4aa85f9dce690d0ace73877c150b7c56955487b6e7a822a",
+                "sha256:33b37ab0b0901175c2699d81c10b0c887f0dff944de74763cca00c155904d6fb",
+                "sha256:596aa4748482ec32a76ae870304063db963c2489a1f6c5e3ce25f7f029289798",
+                "sha256:35d2912c7ea8879bab20da64c13d2d5ee082ee764442d5a91dd69c0a968a14d2",
+                "sha256:348188802106e4ac68166057b5a1dabc82c4eadcb89ac284a5a14eae46346fbf",
+                "sha256:f5e1041c62c395a6ad21a611252a63c07af127c56d176fbbb52a369e77bef76a",
+                "sha256:0a05f870951d1056bf73f0d6669a4a651e647944cd08f04a4bc6b3976000aba7",
+                "sha256:de25c7bcc10d395291affc16549b15fd0636daa289db087c94078ab6620751ef",
+                "sha256:8e768cd5e004062592a5af51768c29ad80d1ac5777679b5609edc3c06457017d",
+                "sha256:991f23f3116cecd9112403267937d249e9b1d6b90808220447a8164ecd47c61f",
+                "sha256:dc0b3a94a71a237c5608d2ad535da79c030781f7e3b0a57b1b065fc38b543fe3",
+                "sha256:8995472bb315c538c1e5e733d071ecf5a318ae607eaf9b34613e24e71455f4df",
+                "sha256:869b1922c996f123f4bddf49242923d6eb45dfef2c27c854160c666aadfc5172",
+                "sha256:5803177b75c1f68323645065d64d9d00a3cc479b5312bf16c5b9b8dba4f4d696",
+                "sha256:412aab5f3ce0e90d8c4b141cc3daaa4d3d8d9484f3a41f1155b0066d2bc2bae6",
+                "sha256:dfc7515edb9cbdecb7d190806f722485ef04faab2b6c08f69760215b92631e82"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

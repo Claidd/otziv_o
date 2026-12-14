@@ -1,0 +1,101 @@
+[
+    {
+        "Id": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-14T16:30:12.040123104Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "ALLOY_DEPLOY_MODE=docker"
+            ],
+            "Cmd": [
+                "run",
+                "/etc/alloy/config.alloy",
+                "--storage.path=/var/lib/alloy/data"
+            ],
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "/bin/alloy"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "alloy",
+                "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
+                "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+                "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0",
+                "com.otziv.security.c71-compat": "confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf",
+                "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.4; google.golang.org/grpc1.83.2; original UI lock and vendor build tags",
+                "com.otziv.security.proof": "alloy-daemon-c71",
+                "org.opencontainers.image.revision": "becfd489a7bb459c0496893b555fb87a003296b1",
+                "org.opencontainers.image.source": "https://github.com/grafana/alloy",
+                "org.opencontainers.image.version": "1.19.2-otziv.4",
+                "otziv.apt": "2.8.4ubuntu0.1",
+                "otziv.apt-advisory": "CVE-2026-109518"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 2864992695,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/24e0b0885b13cd21f175780b8022e5030c860389e46a4957b4edd266fbfbc94e/diff:/var/lib/docker/overlay2/266ce80458b80b853f1e21173555e4b8b51f7f82a0e2b28356b65dc440a8476b/diff:/var/lib/docker/overlay2/ae04bdde9c46a896311839d6fa16dc6ea5cf8e1df20526883e30543abdf269f4/diff:/var/lib/docker/overlay2/b057c2645a9e7d951d3faabf59f513d666530f213bbf563dc85be7129d9330d3/diff:/var/lib/docker/overlay2/6423d0916bf155c7040cac3c2a5d56edee71c9c7d26dddd0fd3652b931699b80/diff:/var/lib/docker/overlay2/875fdc0bd4e6c90db159834febdf1db765a46926a7cb50b743bfcb17ddbf0be9/diff:/var/lib/docker/overlay2/fb5f388593e79cc98516aaa6fc9031c1e9281faa384a4bb5a95cd52b29f417d4/diff:/var/lib/docker/overlay2/93014d9604b5d6648c5c7f2062cf23c00edf233b500d113b6042e650bed56caf/diff:/var/lib/docker/overlay2/6097ff6a5ce3f8dfe1cd4d757f9511277010e65c0fed9b4e458f7d9b4743a1d1/diff:/var/lib/docker/overlay2/55e271248b7fbad35240c5463f870540fc215cd674268cd2a45107e3e97d1e09/diff:/var/lib/docker/overlay2/26eee8710918f27ae6bd8e734dd227e2c8ad74d6f75d45c3097acf47d190a79b/diff:/var/lib/docker/overlay2/966900d8c8b6ae6e0a62569b8c6144b4c32ea2ff2460b8286bf003781f3608a0/diff:/var/lib/docker/overlay2/0d33edc03bdfc9f5afefafa0751304b5ab2fbbb915f8a04e6b22df44c063b239/diff:/var/lib/docker/overlay2/ca91c65e77719160c7035d377286c1c7cd5bde53d7560111b51681c9cae4bffd/diff:/var/lib/docker/overlay2/1c900182f3f0fab89d125cab4261ba0c20001165c8ed4f6119182bc292118936/diff:/var/lib/docker/overlay2/4ddc43a6652a47e7f11f40e50c7e46e1f1315d8f29df75b4f924eefe9d089360/diff:/var/lib/docker/overlay2/f1b4de718d75175eef90ad7ff5e849e416fbfdfe08c41d7a0fb0a552e80ad08e/diff:/var/lib/docker/overlay2/843a0dcf508604ff937b4fe4dd57a46f0ee83e3532892fb2b1974ec2337bf957/diff:/var/lib/docker/overlay2/a3ce3dda13c575c5d4161be08eca7e32ea65e1fbb91d09e9c724899294b4a358/diff:/var/lib/docker/overlay2/e8a23a409d5811c1c1f417b105ea4f94fdf95605187552fe5c4d77f4e27bd107/diff:/var/lib/docker/overlay2/5930a2badd20254a7a46a4d32d9435f5505dfba6ed954cf8d081c2854cd02516/diff:/var/lib/docker/overlay2/cfba7fff7b48e55f36beb14fe41e10ef857165d7ba94e47bbaf08faac0d83b78/diff",
+                "MergedDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/merged",
+                "UpperDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/diff",
+                "WorkDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:538812a4b9bd45adaac2b5e5b967daa6999aa44eb110aa32ae7c69702b906475",
+                "sha256:9c37a913490f54b19ed0b7adb27bbbb1977e9e8b1efde260f6518e7f66946be7",
+                "sha256:3811aad73903fceb82a51458fe600c12a78d741d6bbd031bd87e7589e41a6d8d",
+                "sha256:4502af2c8dcd9cc2c4fc5b04a5b0a7a746ac9500be97fd2b0a59a692304bb442",
+                "sha256:16240de67cd4f746c51e41736cfaf5d8344b3330a1dd53239f3177d3ad99265b",
+                "sha256:2eaa7339e917e84cdf320a367113f59b8b24d57f5e9eaa6ca311b1cd528a7407",
+                "sha256:6dc3d145ddf72e263546e156710268581d13524319f7ab644744e8fa8ffe5107",
+                "sha256:45eadccc303c879365ed980fe4ed21262b0bd1a4957c8f8b2f357d40e4ec1d62",
+                "sha256:396cc1480c006362620aeb035c50470a0ecb100a2776e984ecdde2f590d44968",
+                "sha256:897b9c539878bf6e79564fc72d74d45f24d619607ee87704d665956dcca40651",
+                "sha256:cbb45aa622be58af54ed4fc2c0da6a596c288c81d2816a0fb5f188799b93d48f",
+                "sha256:1aa620e64f71e6b4232c5565159d0e85b80b9f0603e533ef7e9a79c50fcb93b4",
+                "sha256:3c362907395766015592194a371d44fa97f23e26186826e83f3a5aed30818b35",
+                "sha256:09331416dc1f0d2e23e5998fc91f9da3133e629eed23925934c5ad158e6b8929",
+                "sha256:faba12ddbbdcb63054eb87ce7dd9dd04596c09cfb9958869fb3c64a5b68f7d68",
+                "sha256:6861963181b97360c27816b7e96265b4954aad5259a93c60a034ac7d3ece7679",
+                "sha256:1ecce63dccc8c52455a0f5b52da4525e62d85a2cfef7b1c3c28fdaea5829b8eb",
+                "sha256:8f2065f3cc545fcd45fd1893fad55d749917f4bd2c66d037e5dfa40835dc6497",
+                "sha256:2bdfea340e93c8e33e59128ea5097c42baefc7aad34656235c2829eb6b9a3ee4",
+                "sha256:6e1d9dc7f8042b45af6a3759a8fb1956dce6cb848266e99cf393490ee57cfac8",
+                "sha256:0b15d10fe17b86462b60c85172faecc21f9baa04dbf7dcd8830d84ab1bbd89d2",
+                "sha256:b0c39b5155ba2206b9f4f079ec32f9856af8fcd06482b7ef4b9fd34f77b73116",
+                "sha256:80bd438512ebf38cbf34e22e4a231622cd121e051669db52dcd8e5c17c60ba34"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

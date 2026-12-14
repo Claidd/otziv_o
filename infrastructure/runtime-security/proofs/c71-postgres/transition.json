@@ -1,0 +1,10 @@
+{
+  "postgresC71Acceptance": {
+    "path": "infrastructure/runtime-security/proofs/c71-postgres/acceptance.json",
+    "sha256": "ccbae5609ee10ee0b93e5790dfc94870314428aea18f072268eae8d2a1a27e6f"
+  },
+  "databaseTransition": {
+    "path": "infrastructure/runtime-security/proofs/c71-postgres/acceptance.json",
+    "sha256": "ccbae5609ee10ee0b93e5790dfc94870314428aea18f072268eae8d2a1a27e6f"
+  }
+}

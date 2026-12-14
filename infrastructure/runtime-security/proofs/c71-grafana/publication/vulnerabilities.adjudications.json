@@ -1,0 +1,53 @@
+{
+  "schema": "otziv-image-adjudication-v1",
+  "rawReportSha256": "b723cc3927abd59593a2be73eeeb837e947b13d2b7896102a1b2a2f8a7c4c38f",
+  "imageConfigId": "sha256:05c100f542d6abee6218a82b022862090297560cadf05f0c4f1f3383b8abe5d1",
+  "immutableImageId": "sha256:05c100f542d6abee6218a82b022862090297560cadf05f0c4f1f3383b8abe5d1",
+  "rawReportModified": false,
+  "decisions": [
+    {
+      "resultIndex": 2,
+      "findingIndex": 0,
+      "cve": "CVE-2026-21728",
+      "target": "usr/share/grafana/bin/grafana",
+      "package": "github.com/grafana/tempo",
+      "version": "v1.5.1-0.20260427112133-525d1bab07e0",
+      "state": "not_affected",
+      "justification": "fixed_code_present",
+      "fixCommit": "650eb1985a0776789c8564122990f588a742356f",
+      "fixedHighOrCritical": true
+    },
+    {
+      "resultIndex": 2,
+      "findingIndex": 1,
+      "cve": "CVE-2026-28377",
+      "target": "usr/share/grafana/bin/grafana",
+      "package": "github.com/grafana/tempo",
+      "version": "v1.5.1-0.20260427112133-525d1bab07e0",
+      "state": "not_affected",
+      "justification": "fixed_code_present",
+      "fixCommit": "bb8ca663db34a0980c9758b40d918fda3b4dbec3",
+      "fixedHighOrCritical": true
+    }
+  ],
+  "status": "EXACT_BINARY_FIXED_CODE_PROVEN",
+  "reviewSha256": "aa589bc284c5c5e051adb83ae523ad22053d0b3d4184f3a4aa8f7939cc84a966",
+  "binarySha256": "64248077cbdd126232e0a50c0f57f8e021a456fe5f88c7ceea7c8d97ee5d7df5",
+  "canonicalBuildInfoSha256": "2e3fa5cb841a8cc059ab957bb4bd34591ff723ff7a3984a2dbcb251b4e1e6fbb",
+  "buildInfoReader": "golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea",
+  "inspectedBinaryExecuted": false,
+  "module": {
+    "name": "github.com/grafana/tempo",
+    "version": "v1.5.1-0.20260427112133-525d1bab07e0",
+    "sum": "h1:kE5kdMnyPJmlNUdWhahfzqPYB3vM8DtAxgWymbB8nOA="
+  },
+  "alloy": {
+    "schema": "otziv-alloy-adjudication-v1",
+    "rawReportSha256": "b723cc3927abd59593a2be73eeeb837e947b13d2b7896102a1b2a2f8a7c4c38f",
+    "imageConfigId": "sha256:05c100f542d6abee6218a82b022862090297560cadf05f0c4f1f3383b8abe5d1",
+    "immutableImageId": "sha256:05c100f542d6abee6218a82b022862090297560cadf05f0c4f1f3383b8abe5d1",
+    "rawReportModified": false,
+    "decisions": [],
+    "status": "NOT_APPLICABLE"
+  }
+}

@@ -11,8 +11,8 @@ test('C66 requires the registered C64 digest in every PostgreSQL Compose default
   ]};
   const verify = rows => validateReviewedDefaults(rows, source, index, async () => assert.fail('unexpected evidence read'));
   await assert.rejects(verify([]), /ci_postgres_activation_ambiguous/);
-  const current = JSON.parse(await readFile(new URL('./reviewed-image-activations.json', import.meta.url)));
-  const postgres = current.images.find(entry => entry.component === 'postgres');
+  const postgres = JSON.parse(await readFile(new URL('./c69-postgres-parent.json', import.meta.url)));
+  assert.equal(postgres.manifest.path, 'infrastructure/runtime-security/reviewed-images-c64-postgres.json');
   index.images.push(postgres);
   const references = ['compose.yaml', 'compose.prod-local.yaml', 'docker-compose.yaml'].map(path => ({path, service: 'keycloak-postgres'}));
   await assert.rejects(verify([{image: 'wrong', references}]), /ci_postgres_compose_activation_mismatch/);
