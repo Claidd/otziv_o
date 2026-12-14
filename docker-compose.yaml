@@ -1026,7 +1026,7 @@ services:
       - internal_net
 
   alloy:
-    image: ghcr.io/claidd/otziv-security@sha256:f98e02b5b97e5c7102f25432208c3aded46ce545ad259abda1ca227222ed751f
+    image: ghcr.io/claidd/otziv-security@sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009
     oom_score_adj: 500
     container_name: alloy
     restart: unless-stopped

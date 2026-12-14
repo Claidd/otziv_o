@@ -1,0 +1,55 @@
+{
+  "schema": "otziv-image-adjudication-v1",
+  "rawReportSha256": "17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a",
+  "imageConfigId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+  "immutableImageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+  "rawReportModified": false,
+  "decisions": [],
+  "status": "NOT_APPLICABLE",
+  "alloy": {
+    "schema": "otziv-alloy-c43-adjudication-v1",
+    "rawReportSha256": "17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a",
+    "imageConfigId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+    "immutableImageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+    "rawReportModified": false,
+    "decisions": [
+      {
+        "resultIndex": 1,
+        "findingIndex": 0,
+        "cve": "CVE-2026-41567",
+        "target": "usr/bin/alloy",
+        "package": "github.com/docker/docker",
+        "version": "v28.5.2+incompatible",
+        "state": "not_affected",
+        "justification": "vulnerable_code_not_present",
+        "fixedHighOrCritical": false,
+        "unfixedHighOrCritical": true
+      },
+      {
+        "resultIndex": 1,
+        "findingIndex": 1,
+        "cve": "CVE-2026-42306",
+        "target": "usr/bin/alloy",
+        "package": "github.com/docker/docker",
+        "version": "v28.5.2+incompatible",
+        "state": "not_affected",
+        "justification": "vulnerable_code_not_present",
+        "fixedHighOrCritical": false,
+        "unfixedHighOrCritical": true
+      }
+    ],
+    "status": "EXACT_BINARY_AFFECTED_CODE_ABSENT",
+    "binarySha256": "158ec55ea980674bbf79d87139b7c328bfa7bf3d8b9b5bba68495d097e4a9682",
+    "buildInfoSha256": "b664f3c954c8979414369c45090c570deb61ada46d152f64aca56b793abf6444",
+    "goJoseVersion": "v4.1.6",
+    "buildInfoReader": "golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea",
+    "inspectedBinaryExecuted": false,
+    "functionCount": 424603,
+    "daemonFunctions": 0,
+    "clientFunctions": 309,
+    "functionNamesSha256": "aea381fff37afc6d49cee85b3085f811e3da8319f0f3490f2d010e12a963d525",
+    "packageCount": 5228,
+    "daemonPackages": 0,
+    "closureSha256": "cdf0ca25148e8df7566756cf4d04608159b7a579de3b79aa357db0ea87287e15"
+  }
+}
