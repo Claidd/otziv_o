@@ -73,6 +73,7 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && go -C collector list -mod=mod -deps -test -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' ./... \
          golang.org/x/tools/cmd/goimports golang.org/x/tools/cmd/stringer golang.org/x/tools/go/packages > /tmp/collector-deps \
     && diff -u /tmp/collector.pinned.mod collector/go.mod \
+    && make download-beyla \
     && go -C collector mod vendor \
     && go -C collector mod verify \
     && (cd collector/vendor/go.opentelemetry.io/collector/config/confighttp \
@@ -83,8 +84,8 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
         && git apply /out/confighttp-compat.patch.txt \
         && gofmt -w client.go server.go generated_config.go \
         && sha256sum client.go server.go generated_config.go > /out/confighttp-compat.sha256.txt) \
-    && GOFLAGS=-mod=vendor RELEASE_BUILD=1 VERSION=1.19.2-otziv.4 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
-       SKIP_UI_BUILD=1 SKIP_CODE_GENERATION=1 GO_FLAGS='-p=2 -trimpath' make alloy \
+    && RELEASE_BUILD=1 VERSION=1.19.2-otziv.4 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
+       SKIP_UI_BUILD=1 SKIP_CODE_GENERATION=1 GO_FLAGS='-p=2 -trimpath -mod=vendor' make alloy \
        GIT_REVISION=becfd489a7bb459c0496893b555fb87a003296b1 GIT_BRANCH=release-1.19 BUILDER_USER=otziv-security BUILDER_HOST=build \
     && cp go.mod /out/root.go.mod.after.txt && cp go.sum /out/root.go.sum.after.txt \
     && cp collector/go.mod /out/collector.go.mod.after.txt && cp collector/go.sum /out/collector.go.sum.after.txt \
