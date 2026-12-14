@@ -154,7 +154,7 @@ async function repositoryCopy(edit) {
 
 async function replaceIn(root, file, from, to) {
   const path = join(root, file);
-  const text = await readFile(path, 'utf8');
+  const text = (await readFile(path, 'utf8')).replaceAll('\r\n', '\n');
   assert.ok(text.includes(from), `${file}: ${from}`);
   await writeFile(path, text.replace(from, to));
 }

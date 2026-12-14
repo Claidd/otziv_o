@@ -22,9 +22,9 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export async function adjudicateAlloyC43Image(report, reportBytes, immutableImageId, scratch) {
   const base = { schema: 'otziv-alloy-c43-adjudication-v1', rawReportSha256: sha256(reportBytes),
     imageConfigId: report.Metadata?.ImageID, immutableImageId, rawReportModified: false, decisions: [] };
-  const c55 = labelsOf(report)['com.otziv.security.proof'] === 'alloy-daemon-c55';
-  const reader = c55 ? C55_ALLOY_BUILD_INFO_READER : C43_ALLOY_BUILD_INFO_READER;
-  if (!c55 && labelsOf(report)['com.otziv.security.proof'] !== C43_ALLOY_PROOF_LABEL)
+  const go1274 = ['alloy-daemon-c55', 'alloy-daemon-c71'].includes(labelsOf(report)['com.otziv.security.proof']);
+  const reader = go1274 ? C55_ALLOY_BUILD_INFO_READER : C43_ALLOY_BUILD_INFO_READER;
+  if (!go1274 && labelsOf(report)['com.otziv.security.proof'] !== C43_ALLOY_PROOF_LABEL)
     return { ...base, status: 'NOT_APPLICABLE' };
   try {
     const labels = labelsOf(report);
@@ -70,7 +70,7 @@ export async function adjudicateAlloyC43Image(report, reportBytes, immutableImag
         '--cap-drop=ALL', '--security-opt=no-new-privileges:true', '--memory', '512m', '--pids-limit', '64',
         '-e', 'GOTOOLCHAIN=local', '--mount', `type=bind,source=${directory},target=/input,readonly`,
         reader, 'go', 'version', '-m', '/input/alloy'], { timeoutMs: 120_000 });
-      assert.ok(buildInfo.split(/\r?\n/)[0].endsWith(c55 ? ': go1.27.4' : ': go1.27.3') &&
+      assert.ok(buildInfo.split(/\r?\n/)[0].endsWith(go1274 ? ': go1.27.4' : ': go1.27.3') &&
         buildInfo.includes(`\tdep\t${MODULE}\t${MODULE_VERSION}\t`) &&
         buildInfo.includes('\tdep\tgithub.com/go-jose/go-jose/v4\tv4.1.6\t'), 'alloy_c43_build_info');
       return { ...base, status: 'EXACT_BINARY_AFFECTED_CODE_ABSENT', binarySha256: sha256(binaryBytes),
