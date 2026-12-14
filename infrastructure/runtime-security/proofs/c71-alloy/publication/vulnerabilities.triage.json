@@ -1,8 +1,8 @@
 {
   "schema": "otziv-runtime-triage-v1",
-  "scanCreatedAt": "2026-12-14T15:57:22.041036543Z",
-  "imageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
-  "reportSHA256": "17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a",
+  "scanCreatedAt": "2026-12-14T16:31:52.13182216Z",
+  "imageId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
+  "reportSHA256": "8001fe87359d36f8c8cc65c04bd71489c386c995bf65f582d8aa70fcbfdbd958",
   "policy": "Context only. No finding is excluded or accepted by this file.",
   "findings": [
     {

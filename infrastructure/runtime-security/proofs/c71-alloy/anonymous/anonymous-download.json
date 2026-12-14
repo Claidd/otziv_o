@@ -1,24 +1,24 @@
 {
   "schema": "otziv-anonymous-download-v1",
   "component": "alloy",
-  "commit": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
-  "run": "49323604549",
+  "commit": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
+  "run": "49331478776",
   "attempt": "1",
   "manifestSet": "c71-alloy",
   "manifestPath": "infrastructure/runtime-security/reviewed-images-c71-alloy.json",
-  "runner": "GitHub Actions 1000045753",
-  "startedAt": "2026-12-14T15:58:49.653Z",
-  "sourcePublicationSha256": "381e0064b0dd900dde51e06c64a164b55e88a05bb2c78509fcba50ef6d8e3ef7",
+  "runner": "GitHub Actions 1000045863",
+  "startedAt": "2026-12-14T16:33:21.019Z",
+  "sourcePublicationSha256": "1c4426fcce9382696686692f96bdf139212a55ced740bb6306d66318ab5964eb",
   "result": "PASS",
   "accountCredentialsUsed": false,
   "dockerCredentialHelpersAvailable": false,
   "dockerTransport": "unix:///var/run/docker.sock",
-  "reference": "ghcr.io/claidd/otziv-security@sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9",
   "imageAbsentBeforePull": true,
   "daemonVersion": "\"28.0.4\"",
   "attestationEvidence": {
     "schema": "otziv-registry-evidence-v1",
-    "imageManifestDigest": "sha256:db88bf70d512b1c710334de152af919a870fce0788c071954e64622ee51b36d1",
+    "imageManifestDigest": "sha256:8ad0921ba8fb32dfa496ab44fd8d3df59e58f64d10c3c71b9c708a30736585eb",
     "predicates": [
       "https://slsa.dev/provenance/v1",
       "https://spdx.dev/Document"
@@ -26,42 +26,42 @@
     "artifacts": [
       {
         "file": "registry-index.json",
-        "digest": "sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009",
+        "digest": "sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9",
         "size": 857
       },
       {
         "file": "registry-amd64-manifest.json",
-        "digest": "sha256:db88bf70d512b1c710334de152af919a870fce0788c071954e64622ee51b36d1",
+        "digest": "sha256:8ad0921ba8fb32dfa496ab44fd8d3df59e58f64d10c3c71b9c708a30736585eb",
         "size": 4692
       },
       {
         "file": "registry-amd64-config.json",
-        "digest": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+        "digest": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
         "size": 14154
       },
       {
         "file": "registry-attestation-0.json",
-        "digest": "sha256:3f8a59d93f6b6bc64e25e089de19565a921d15e09cd11f612a544d5a3596e5e1",
+        "digest": "sha256:50a6cd88379dce8dd1fefa3078e7452869430594e41cd020b448b53e68bb5180",
         "size": 1112
       },
       {
         "file": "registry-attestation-0-payload-0.json",
-        "digest": "sha256:f5ddda64c660ab6ef172e969b17d5f2459d7bad7ebc7a04a1c1214ff4870ed05",
+        "digest": "sha256:a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b",
         "size": 3845625
       },
       {
         "file": "registry-attestation-0-payload-1.json",
-        "digest": "sha256:98dfe31979ee36d75d2f18f6aac4d20d09dc398e8bb060a115e6e3b514beef74",
-        "size": 71920
+        "digest": "sha256:a66993323f66899dd6221865dccb147f7064a2bfa320f881897b84fba606227e",
+        "size": 73656
       }
     ],
     "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
   },
   "pullExitCode": 0,
-  "imageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+  "imageId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
   "platform": "linux/amd64",
   "labels": {
-    "com.otziv.publication.revision": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+    "com.otziv.publication.revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
     "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
     "com.otziv.reviewed-component": "alloy",
     "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
@@ -77,5 +77,5 @@
     "otziv.apt-advisory": "CVE-2026-109518"
   },
   "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
-  "finishedAt": "2026-12-14T15:59:26.474Z"
+  "finishedAt": "2026-12-14T16:33:58.743Z"
 }

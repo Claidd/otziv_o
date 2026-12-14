@@ -11,7 +11,7 @@
   "layers": [
     {
       "mediaType": "application/vnd.in-toto+json",
-      "digest": "sha256:f5ddda64c660ab6ef172e969b17d5f2459d7bad7ebc7a04a1c1214ff4870ed05",
+      "digest": "sha256:a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b",
       "size": 3845625,
       "annotations": {
         "in-toto.io/predicate-type": "https://spdx.dev/Document"
@@ -19,8 +19,8 @@
     },
     {
       "mediaType": "application/vnd.in-toto+json",
-      "digest": "sha256:98dfe31979ee36d75d2f18f6aac4d20d09dc398e8bb060a115e6e3b514beef74",
-      "size": 71920,
+      "digest": "sha256:a66993323f66899dd6221865dccb147f7064a2bfa320f881897b84fba606227e",
+      "size": 73656,
       "annotations": {
         "in-toto.io/predicate-type": "https://slsa.dev/provenance/v1"
       }
@@ -28,7 +28,7 @@
   ],
   "subject": {
     "mediaType": "application/vnd.oci.image.manifest.v1+json",
-    "digest": "sha256:db88bf70d512b1c710334de152af919a870fce0788c071954e64622ee51b36d1",
+    "digest": "sha256:8ad0921ba8fb32dfa496ab44fd8d3df59e58f64d10c3c71b9c708a30736585eb",
     "size": 4692
   }
 }

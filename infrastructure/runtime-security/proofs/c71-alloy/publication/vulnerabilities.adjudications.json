@@ -1,16 +1,16 @@
 {
   "schema": "otziv-image-adjudication-v1",
-  "rawReportSha256": "17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a",
-  "imageConfigId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
-  "immutableImageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+  "rawReportSha256": "8001fe87359d36f8c8cc65c04bd71489c386c995bf65f582d8aa70fcbfdbd958",
+  "imageConfigId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
+  "immutableImageId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
   "rawReportModified": false,
   "decisions": [],
   "status": "NOT_APPLICABLE",
   "alloy": {
     "schema": "otziv-alloy-c43-adjudication-v1",
-    "rawReportSha256": "17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a",
-    "imageConfigId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
-    "immutableImageId": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+    "rawReportSha256": "8001fe87359d36f8c8cc65c04bd71489c386c995bf65f582d8aa70fcbfdbd958",
+    "imageConfigId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
+    "immutableImageId": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
     "rawReportModified": false,
     "decisions": [
       {
@@ -39,7 +39,7 @@
       }
     ],
     "status": "EXACT_BINARY_AFFECTED_CODE_ABSENT",
-    "binarySha256": "158ec55ea980674bbf79d87139b7c328bfa7bf3d8b9b5bba68495d097e4a9682",
+    "binarySha256": "fe1d3f91681420a0ddff720b53849f2fe6894f611e4816da34cb29872b6fd2bf",
     "buildInfoSha256": "b664f3c954c8979414369c45090c570deb61ada46d152f64aca56b793abf6444",
     "goJoseVersion": "v4.1.6",
     "buildInfoReader": "golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea",

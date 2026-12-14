@@ -1,13 +1,13 @@
 [
     {
-        "Id": "sha256:f96b722dba5791a0fc9d47181a0bcf6ef9c692233ea42a217d4882fad7f366fa",
+        "Id": "sha256:fb035418be68becac153095142dcc050c689393e538e014720b555e26adf9b01",
         "RepoTags": [],
         "RepoDigests": [
-            "ghcr.io/claidd/otziv-security@sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009"
+            "ghcr.io/claidd/otziv-security@sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9"
         ],
         "Parent": "",
         "Comment": "buildkit.dockerfile.v0",
-        "Created": "2026-12-14T15:54:49.384612194Z",
+        "Created": "2026-12-14T16:30:12.040123104Z",
         "DockerVersion": "",
         "Author": "",
         "Config": {
@@ -38,7 +38,7 @@
             ],
             "OnBuild": null,
             "Labels": {
-                "com.otziv.publication.revision": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+                "com.otziv.publication.revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
                 "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
                 "com.otziv.reviewed-component": "alloy",
                 "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
@@ -59,10 +59,10 @@
         "Size": 2864992695,
         "GraphDriver": {
             "Data": {
-                "LowerDir": "/var/lib/docker/overlay2/f9a0a8f85be806adf8746af3eae3303c6141e8bbf2cedf8dff1b9f955fe385b9/diff:/var/lib/docker/overlay2/15f3b20c25f2279f665124fc81c92872be26850377432faee1f948ecf5dddf7c/diff:/var/lib/docker/overlay2/68f4276c1ccb8130bff54b8b8d6b9f1dbb8b845d91b23cfe73a84f52232d1e47/diff:/var/lib/docker/overlay2/568d4d536dd1c61de45dd221de7437929fffe3c4104d07a4e8b13f46505e7625/diff:/var/lib/docker/overlay2/6e3e8111ced63ddb75bbbc4783ae40b1dca0772ae63cd8530c341e176c2c93bf/diff:/var/lib/docker/overlay2/d116fa7f00d6f8e7107f600e79ce8243288963514ee1f29309b46e6bcf53dd84/diff:/var/lib/docker/overlay2/d22be49b6b5cb753f47fd8ba4f6dc5a01fbef365cb0596ed806e1d072e3a7731/diff:/var/lib/docker/overlay2/fe4e3517d9ff8cdff427966b03ce9f32d214745a6db85d73dc8144b95f793fdd/diff:/var/lib/docker/overlay2/68512b1a7ac1ba4ccd4146f7d62827c59ef18269d45297d169aac4ea417bd4e0/diff:/var/lib/docker/overlay2/ff95ebe20b7758aea4446bfaa85d2503fd602fd054a18dfab4a06e67de33cc77/diff:/var/lib/docker/overlay2/bf54e867b24b0158fb41be1dceec201a667660927551b0e65a77113bd1c80730/diff:/var/lib/docker/overlay2/9225a04725d7143abe142b1f492cb3d0da69195efe71490ca29f6100be904fc4/diff:/var/lib/docker/overlay2/41f6c5e17a09b81ce2c91ecc610dcd06eb661f5fc13e240769123b8d59c8f66c/diff:/var/lib/docker/overlay2/84a41be9c4d12baa90fe3a366271e744f3a0c0a4c881ef0d7ced5312bfc2f08a/diff:/var/lib/docker/overlay2/d7d32a58b9b6909833ed8a2d0f5443eec69fdc7fdd3179fbaec39ec5cd03ca60/diff:/var/lib/docker/overlay2/de4db157e6e303d0c228fb51b2f53a9f5bcde8c5e7ca5af0a593eb83df00eec7/diff:/var/lib/docker/overlay2/aa89d34c4681deeb6854cd5f1378b023dd0f8b25c5686328996549eb64b169df/diff:/var/lib/docker/overlay2/8c83959a9d59b5213b6ab00906fd723840b9ede3f2c5375717c735beb2708be3/diff:/var/lib/docker/overlay2/624aaf92e5ed7dd6a69af800b328e6d56263606ac381da022749253a37f7ed37/diff:/var/lib/docker/overlay2/a152040b5dcc01ae42d5432d4fc9c5024aeef5dd45128d360bb42beeb391d8a9/diff:/var/lib/docker/overlay2/8d22f5743a738971c8dfe530fe8b5c1d39731b98bb789c16ab8960fdcc2ccc06/diff:/var/lib/docker/overlay2/081b34bec6b8f5d55b4bac0818b70430b0f6713f632f5b7e4a73e5fe0991bd8c/diff",
-                "MergedDir": "/var/lib/docker/overlay2/ae2287cf4034f81a9f6ac1b62a67d8d9dcb5ebf443138b01532cb0732a4625a6/merged",
-                "UpperDir": "/var/lib/docker/overlay2/ae2287cf4034f81a9f6ac1b62a67d8d9dcb5ebf443138b01532cb0732a4625a6/diff",
-                "WorkDir": "/var/lib/docker/overlay2/ae2287cf4034f81a9f6ac1b62a67d8d9dcb5ebf443138b01532cb0732a4625a6/work"
+                "LowerDir": "/var/lib/docker/overlay2/24e0b0885b13cd21f175780b8022e5030c860389e46a4957b4edd266fbfbc94e/diff:/var/lib/docker/overlay2/266ce80458b80b853f1e21173555e4b8b51f7f82a0e2b28356b65dc440a8476b/diff:/var/lib/docker/overlay2/ae04bdde9c46a896311839d6fa16dc6ea5cf8e1df20526883e30543abdf269f4/diff:/var/lib/docker/overlay2/b057c2645a9e7d951d3faabf59f513d666530f213bbf563dc85be7129d9330d3/diff:/var/lib/docker/overlay2/6423d0916bf155c7040cac3c2a5d56edee71c9c7d26dddd0fd3652b931699b80/diff:/var/lib/docker/overlay2/875fdc0bd4e6c90db159834febdf1db765a46926a7cb50b743bfcb17ddbf0be9/diff:/var/lib/docker/overlay2/fb5f388593e79cc98516aaa6fc9031c1e9281faa384a4bb5a95cd52b29f417d4/diff:/var/lib/docker/overlay2/93014d9604b5d6648c5c7f2062cf23c00edf233b500d113b6042e650bed56caf/diff:/var/lib/docker/overlay2/6097ff6a5ce3f8dfe1cd4d757f9511277010e65c0fed9b4e458f7d9b4743a1d1/diff:/var/lib/docker/overlay2/55e271248b7fbad35240c5463f870540fc215cd674268cd2a45107e3e97d1e09/diff:/var/lib/docker/overlay2/26eee8710918f27ae6bd8e734dd227e2c8ad74d6f75d45c3097acf47d190a79b/diff:/var/lib/docker/overlay2/966900d8c8b6ae6e0a62569b8c6144b4c32ea2ff2460b8286bf003781f3608a0/diff:/var/lib/docker/overlay2/0d33edc03bdfc9f5afefafa0751304b5ab2fbbb915f8a04e6b22df44c063b239/diff:/var/lib/docker/overlay2/ca91c65e77719160c7035d377286c1c7cd5bde53d7560111b51681c9cae4bffd/diff:/var/lib/docker/overlay2/1c900182f3f0fab89d125cab4261ba0c20001165c8ed4f6119182bc292118936/diff:/var/lib/docker/overlay2/4ddc43a6652a47e7f11f40e50c7e46e1f1315d8f29df75b4f924eefe9d089360/diff:/var/lib/docker/overlay2/f1b4de718d75175eef90ad7ff5e849e416fbfdfe08c41d7a0fb0a552e80ad08e/diff:/var/lib/docker/overlay2/843a0dcf508604ff937b4fe4dd57a46f0ee83e3532892fb2b1974ec2337bf957/diff:/var/lib/docker/overlay2/a3ce3dda13c575c5d4161be08eca7e32ea65e1fbb91d09e9c724899294b4a358/diff:/var/lib/docker/overlay2/e8a23a409d5811c1c1f417b105ea4f94fdf95605187552fe5c4d77f4e27bd107/diff:/var/lib/docker/overlay2/5930a2badd20254a7a46a4d32d9435f5505dfba6ed954cf8d081c2854cd02516/diff:/var/lib/docker/overlay2/cfba7fff7b48e55f36beb14fe41e10ef857165d7ba94e47bbaf08faac0d83b78/diff",
+                "MergedDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/merged",
+                "UpperDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/diff",
+                "WorkDir": "/var/lib/docker/overlay2/4ca86b47c0626824e3da1fb45ff92a27565a2c55e9b88077826933dac4830b13/work"
             },
             "Name": "overlay2"
         },
@@ -88,10 +88,10 @@
                 "sha256:1ecce63dccc8c52455a0f5b52da4525e62d85a2cfef7b1c3c28fdaea5829b8eb",
                 "sha256:8f2065f3cc545fcd45fd1893fad55d749917f4bd2c66d037e5dfa40835dc6497",
                 "sha256:2bdfea340e93c8e33e59128ea5097c42baefc7aad34656235c2829eb6b9a3ee4",
-                "sha256:b2450d5708b5d66f92b961d2c9f2b0c505635eaa86f0a98b025f3720c8d5f0a9",
-                "sha256:2fba831b18fbf79e83d1b65209b18b89e6ae34409bdeb7b8060979c12347bccc",
-                "sha256:e39fd06277b1efc9adfe995e6a49946482a62c05fc4175c460e74a8468a23fd2",
-                "sha256:03ae28cdec5b30c5fa11cecdc5a67be887376c501e81691c9229ff2713fd76bf"
+                "sha256:6e1d9dc7f8042b45af6a3759a8fb1956dce6cb848266e99cf393490ee57cfac8",
+                "sha256:0b15d10fe17b86462b60c85172faecc21f9baa04dbf7dcd8830d84ab1bbd89d2",
+                "sha256:b0c39b5155ba2206b9f4f079ec32f9856af8fcd06482b7ef4b9fd34f77b73116",
+                "sha256:80bd438512ebf38cbf34e22e4a231622cd121e051669db52dcd8e5c17c60ba34"
             ]
         },
         "Metadata": {

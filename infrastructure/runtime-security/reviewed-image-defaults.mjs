@@ -67,10 +67,10 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
-  ['infrastructure/runtime-security/proofs/c71-alloy/publication/registry-attestation-0-payload-0.json', 'f5ddda64c660ab6ef172e969b17d5f2459d7bad7ebc7a04a1c1214ff4870ed05'],
-  ['infrastructure/runtime-security/proofs/c71-alloy/anonymous/registry-attestation-0-payload-0.json', 'f5ddda64c660ab6ef172e969b17d5f2459d7bad7ebc7a04a1c1214ff4870ed05'],
-  ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.sbom.cdx.json', 'db4ba58594825c9fd80514eb3be0fa6ee5e9cf38608e37823d84365a40224cab'],
-  ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.json', '17348c7c645c944e522a59313795b154ffa12aaeda9d0ac86fa082689dee755a'],
+  ['infrastructure/runtime-security/proofs/c71-alloy/publication/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
+  ['infrastructure/runtime-security/proofs/c71-alloy/anonymous/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
+  ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.sbom.cdx.json', '420226d61bda355e24a2934c916e2a99fc399885e01340f3e9225816b607a1bc'],
+  ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.json', '8001fe87359d36f8c8cc65c04bd71489c386c995bf65f582d8aa70fcbfdbd958'],
   ['infrastructure/runtime-security/proofs/c71-tempo/publication/registry-attestation-0-payload-0.json', '78aefe43e2048e896bbceeadc71f14d1e7a84a6cbe6b194e44db85306fd00685'],
   ['infrastructure/runtime-security/proofs/c71-tempo/anonymous/registry-attestation-0-payload-0.json', '78aefe43e2048e896bbceeadc71f14d1e7a84a6cbe6b194e44db85306fd00685'],
   ['infrastructure/runtime-security/proofs/c71-tempo/publication/vulnerabilities.sbom.cdx.json', 'ab5826f312fb897f2687ed6f70eab287ddf2aea634183c414eb4d14227e26790'],

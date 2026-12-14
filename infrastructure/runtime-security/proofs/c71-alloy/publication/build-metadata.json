@@ -43,7 +43,7 @@
       "parameters": {
         "frontend": "dockerfile.v0",
         "args": {
-          "label:com.otziv.publication.revision": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+          "label:com.otziv.publication.revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
           "label:com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
           "label:com.otziv.reviewed-component": "alloy"
         },
@@ -61,12 +61,12 @@
           },
           "request": {
             "args": {
-              "label:com.otziv.publication.revision": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+              "label:com.otziv.publication.revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
               "label:com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
               "label:com.otziv.reviewed-component": "alloy",
               "vcs:localdir:context": "infrastructure/runtime-security",
               "vcs:localdir:dockerfile": "infrastructure/runtime-security/builds/c71-alloy",
-              "vcs:revision": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+              "vcs:revision": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
               "vcs:source": "https://github.com/Claidd/otziv_o"
             }
           }
@@ -166,9 +166,9 @@
             "private": false,
             "pull_request_creation_policy": "all",
             "pulls_url": "https://api.github.com/repos/Claidd/otziv_o/pulls{/number}",
-            "pushed_at": "2026-12-14T15:35:12Z",
+            "pushed_at": "2026-12-14T16:11:22Z",
             "releases_url": "https://api.github.com/repos/Claidd/otziv_o/releases{/id}",
-            "size": 672202,
+            "size": 676179,
             "ssh_url": "git@github.com:Claidd/otziv_o.git",
             "stargazers_count": 0,
             "stargazers_url": "https://api.github.com/repos/Claidd/otziv_o/stargazers",
@@ -220,30 +220,30 @@
         "github_repository_owner": "Claidd",
         "github_repository_owner_id": "121088694",
         "github_run_attempt": "1",
-        "github_run_id": "49323604549",
-        "github_run_number": "1111",
+        "github_run_id": "49331478776",
+        "github_run_number": "1114",
         "github_runner_arch": "X64",
         "github_runner_environment": "github-hosted",
         "github_runner_image_os": "ubuntu24",
         "github_runner_image_version": "20261129.29.1",
-        "github_runner_name": "GitHub Actions 1000045710",
+        "github_runner_name": "GitHub Actions 1000045820",
         "github_runner_os": "Linux",
-        "github_runner_tracking_id": "github_5ff96bff-1144-4005-a6c5-fc21161887da",
+        "github_runner_tracking_id": "github_3aae3edc-2f63-46db-817e-6ce794acb859",
         "github_server_url": "https://github.com",
         "github_triggering_actor": "Claidd",
         "github_workflow": "Quality gates",
         "github_workflow_ref": "Claidd/otziv_o/.github/workflows/quality-gates.yml@refs/heads/codex/android101-publish-20261214",
-        "github_workflow_sha": "a3cfd499fde18ff20c6bd6ca50f3f823d214af8d",
+        "github_workflow_sha": "bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554",
         "platform": "linux/amd64"
       }
     }
   },
-  "buildx.build.ref": "otziv-review-alloy-49323604549-1/otziv-review-alloy-49323604549-10/yjmra6o6ikod5ouhy2ab8z1q6",
+  "buildx.build.ref": "otziv-review-alloy-49331478776-1/otziv-review-alloy-49331478776-10/k6c2o27z51k2no4ts0vbu7t6q",
   "containerimage.descriptor": {
     "mediaType": "application/vnd.oci.image.index.v1+json",
-    "digest": "sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009",
+    "digest": "sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9",
     "size": 857
   },
-  "containerimage.digest": "sha256:d0cebb77816783db2d938251bce44c68b3f708a20fcfddc42f077e08ba915009",
-  "image.name": "ghcr.io/claidd/otziv-security:alloy-a3cfd499fde18ff20c6bd6ca50f3f823d214af8d-49323604549-1"
+  "containerimage.digest": "sha256:2226ca698c8c6af3c19c9acce6ba2a3f7879338333572f45c6600611f8df10c9",
+  "image.name": "ghcr.io/claidd/otziv-security:alloy-bf5a9d5fea4b6021d1ea4b034d6d87e1ce71c554-49331478776-1"
 }
