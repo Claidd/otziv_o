@@ -147,6 +147,17 @@ on:
           - c68-certbot
           - c68-node
           - c70-node
+          - c71-alloy
+          - c71-grafana
+          - c71-loki
+          - c71-mc
+          - c71-minio
+          - c71-prometheus
+          - c71-tempo
+          - c71-keycloak
+          - c71-mysql
+          - c71-postgres
+          - c71-phpmyadmin
           - c48-alloy
   pull_request:
   push:

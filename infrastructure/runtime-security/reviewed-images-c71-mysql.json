@@ -1,0 +1,35 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c71-mysql",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "mysql",
+      "sourceBeforeRef": "mysql@sha256:8b879a3959bc59adcb7281a41950d39cf8c9b3fb23b87b9b62318ce884a7c383",
+      "defaultReferencesBefore": [
+        {
+          "path": "compose.yaml",
+          "line": 32,
+          "service": "mysql"
+        },
+        {
+          "path": "compose.prod-local.yaml",
+          "line": 48,
+          "service": "mysql"
+        },
+        {
+          "path": "docker-compose.yaml",
+          "line": 49,
+          "service": "mysql"
+        }
+      ],
+      "context": "infrastructure/runtime-security/builds/c71-mysql",
+      "dockerfile": "infrastructure/runtime-security/builds/c71-mysql/Dockerfile",
+      "platform": "linux/amd64",
+      "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25",
+      "buildArgs": {},
+      "dockerfileSha256": "895e31a18e9d203323a9a563684cfb361b7dce0724c4828aa88cd54d4c668003"
+    }
+  ]
+}

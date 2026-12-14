@@ -170,6 +170,17 @@ const EXPLICIT_RELEASE_SETS = {
   'c68-certbot': { component: 'certbot', path: 'infrastructure/runtime-security/reviewed-images-c68-certbot.json', context: 'infrastructure/runtime-security/builds/c68-certbot', dockerfile: 'infrastructure/runtime-security/builds/c68-certbot/Dockerfile' },
   'c68-node': { component: 'node', path: 'infrastructure/runtime-security/reviewed-images-c68-node.json', context: 'infrastructure/runtime-security/builds/c68-node', dockerfile: 'infrastructure/runtime-security/builds/c68-node/Dockerfile' },
   'c70-node': { component: 'node', path: 'infrastructure/runtime-security/reviewed-images-c70-node.json', context: 'infrastructure/runtime-security/builds/c70-node', dockerfile: 'infrastructure/runtime-security/builds/c70-node/Dockerfile' },
+  'c71-alloy': { component: 'alloy', path: 'infrastructure/runtime-security/reviewed-images-c71-alloy.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-alloy/Dockerfile' },
+  'c71-grafana': { component: 'grafana', path: 'infrastructure/runtime-security/reviewed-images-c71-grafana.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-grafana/Dockerfile' },
+  'c71-loki': { component: 'loki', path: 'infrastructure/runtime-security/reviewed-images-c71-loki.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-loki/Dockerfile' },
+  'c71-mc': { component: 'mc', path: 'infrastructure/runtime-security/reviewed-images-c71-mc.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-mc/Dockerfile' },
+  'c71-minio': { component: 'minio', path: 'infrastructure/runtime-security/reviewed-images-c71-minio.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-minio/Dockerfile' },
+  'c71-prometheus': { component: 'prometheus', path: 'infrastructure/runtime-security/reviewed-images-c71-prometheus.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-prometheus/Dockerfile' },
+  'c71-tempo': { component: 'tempo', path: 'infrastructure/runtime-security/reviewed-images-c71-tempo.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-tempo/Dockerfile' },
+  'c71-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c71-keycloak.json', context: 'infrastructure/runtime-security/builds/c71-keycloak', dockerfile: 'infrastructure/runtime-security/builds/c71-keycloak/Dockerfile' },
+  'c71-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c71-mysql.json', context: 'infrastructure/runtime-security/builds/c71-mysql', dockerfile: 'infrastructure/runtime-security/builds/c71-mysql/Dockerfile' },
+  'c71-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c71-postgres.json', context: 'infrastructure/runtime-security/builds/c71-postgres', dockerfile: 'infrastructure/runtime-security/builds/c71-postgres/Dockerfile' },
+  'c71-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c71-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c71-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c71-phpmyadmin/Dockerfile' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
@@ -229,7 +240,7 @@ export function validateReviewedImageSet(name, manifestBytes, baselineBytes = ma
   assert.equal(image.prepare, undefined, 'reviewed_image_set_preparation_forbidden');
   assert.equal(image.sourceBeforeRef, original.sourceBeforeRef, 'reviewed_image_set_historical_source_changed');
   assert.deepEqual(image.defaultReferencesBefore, original.defaultReferencesBefore, 'reviewed_image_set_service_coverage_changed');
-  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak'].includes(name)
+  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak', 'c71-keycloak'].includes(name)
     || OVERLAYS.get(name)?.component === 'keycloak')
     assert.equal(image.knownRuntimeDependencyPolicy, C26_POLICY, 'reviewed_image_set_dependency_policy');
   return manifest;
