@@ -29,7 +29,7 @@
       "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:0f78ae6a2adb786b21bfdc57a3670cf2fee5c892eebf6315b7076f089f64c980",
       "context": "infrastructure/runtime-security",
       "dockerfile": "infrastructure/runtime-security/builds/c71-tempo/Dockerfile",
-      "dockerfileSha256": "de6f5e70e74c0f1852609b0184353c96406c54e209865850be294b2e3ec2e860",
+      "dockerfileSha256": "53410c144a57c0eddae2a76b891730139aef42a4433d3795a11e5eb27a068e83",
       "version": "2.10.8-otziv.5"
     }
   ]

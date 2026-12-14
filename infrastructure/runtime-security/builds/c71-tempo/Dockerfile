@@ -52,6 +52,8 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && diff -u /tmp/expected.c71 go.mod \
     && (diff -u /out/go.mod.before.txt /out/go.mod.after.txt > /out/modules.diff.txt || test "$?" -eq 1) \
     && cp LICENSE /out/
+# Preserve metadata forwarding and propagate errors from the profile dictionary.
+COPY builds/c71-tempo/receiver.patch /out/receiver.patch.txt
 COPY builds/tempo-queue-shutdown.patch /out/source.patch.txt
 COPY builds/tempo-queue-shutdown_test.go modules/frontend/queue/otziv_shutdown_test.go
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
@@ -72,6 +74,10 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
         && git apply /out/confighttp-compat.patch.txt \
         && gofmt -w client.go server.go generated_config.go \
         && sha256sum client.go server.go generated_config.go > /out/confighttp-compat.sha256.txt) \
+    && echo '9843e990560a462c315a546ee73ad2aa7622795dfeb1cf71a4ad963892ee7790  /out/receiver.patch.txt' | sha256sum -c - \
+    && echo 'dd9bae0f13a0820e0085cde297dd8e029b2726d1c54b1991cff93f3db5ac8ba3  vendor/github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl/contexts/internal/ctxprofilecommon/attributes.go' | sha256sum -c - \
+    && echo '8652706b63861e2da8f9f410db6be48f92092a36d8a22629c9d4e43764e9bda8  modules/distributor/receiver/shim.go' | sha256sum -c - \
+    && git apply --check /out/receiver.patch.txt && git apply /out/receiver.patch.txt \
     && export GOFLAGS=-mod=vendor \
     && go test -p 2 -count=1 -timeout=90s -v ./modules/frontend/queue | tee /out/queue-tests.txt \
     && CGO_ENABLED=1 go test -race -p 2 -count=5 -run '^TestOtziv' -timeout=60s -v ./modules/frontend/queue | tee /out/queue-race-tests.txt \
