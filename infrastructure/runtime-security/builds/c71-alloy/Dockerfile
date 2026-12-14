@@ -57,7 +57,7 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/configgrpc)" = 'v1.71.0' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/config/confighttp)" = 'v1.71.0' \
     && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/collector/receiver/otlpreceiver)" = 'v0.165.0' \
-    && go -C collector get github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0 \
+    && go -C collector get github.com/go-openapi/runtime/server-middleware@v0.30.0 github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0 \
     && for dir in . collector; do \
          test "$(go -C "$dir" list -m -f '{{.Version}}' go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc)" = 'v0.23.0' && \
          test "$(go -C "$dir" list -m -f '{{.Version}}' go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp)" = 'v0.23.0' && \
@@ -66,6 +66,7 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
          test "$(go -C "$dir" list -m -f '{{.Version}}' go.opentelemetry.io/contrib/bridges/otelzap)" = 'v0.21.0' || exit 1; \
        done \
     && go mod verify && go -C collector mod verify \
+    && test "$(go -C collector list -m -f '{{.Version}}' github.com/go-openapi/runtime/server-middleware)" = 'v0.30.0' \
     && cp collector/go.mod /tmp/collector.pinned.mod \
     && go -C collector mod download \
     && go -C collector list -mod=mod -deps -test -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' ./... > /tmp/collector-deps \
