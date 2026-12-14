@@ -16,6 +16,11 @@ RUN --mount=type=cache,id=otziv-alloy-npm,target=/root/.npm,sharing=locked \
 WORKDIR /src
 RUN mkdir /out && cp go.mod /out/root.go.mod.before.txt && cp go.sum /out/root.go.sum.before.txt \
     && cp collector/go.mod /out/collector.go.mod.before.txt && cp collector/go.sum /out/collector.go.sum.before.txt
+# Use the fixed upstream HTTP and gRPC modules. Retain only the legacy Go
+# keepalive fields used by this release's receivers in an isolated vendor tree.
+# Keep the verified module cache untouched and ship the exact delta with the binary.
+COPY builds/c71-confighttp-keepalive.patch /out/confighttp-compat.patch.txt
+RUN echo '2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf  /out/confighttp-compat.patch.txt' | sha256sum -c -
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=otziv-monitoring-go-build,target=/root/.cache/go-build,sharing=locked \
     go get github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2 golang.org/x/net@v0.62.0 \
@@ -61,7 +66,17 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
          test "$(go -C "$dir" list -m -f '{{.Version}}' go.opentelemetry.io/contrib/bridges/otelzap)" = 'v0.21.0' || exit 1; \
        done \
     && go mod verify && go -C collector mod verify \
-    && RELEASE_BUILD=1 VERSION=1.19.2-otziv.4 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
+    && go -C collector mod vendor \
+    && go -C collector mod verify \
+    && (cd collector/vendor/go.opentelemetry.io/collector/config/confighttp \
+        && echo 'd170d4285f2c23611291c084d4648b78bf0c754a233b09eaba9ac00e8809113f  client.go' | sha256sum -c - \
+        && echo 'b875d56f20845d706dee519e08f502a5e7f83da6481eca548a83beb72852dc42  server.go' | sha256sum -c - \
+        && echo 'd66308d8b3c667962d76fe73109a9372f2951e04321327668cc3ed0e68385c9f  generated_config.go' | sha256sum -c - \
+        && git apply --check /out/confighttp-compat.patch.txt \
+        && git apply /out/confighttp-compat.patch.txt \
+        && gofmt -w client.go server.go generated_config.go \
+        && sha256sum client.go server.go generated_config.go > /out/confighttp-compat.sha256.txt) \
+    && GOFLAGS=-mod=vendor RELEASE_BUILD=1 VERSION=1.19.2-otziv.4 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
        SKIP_UI_BUILD=1 SKIP_CODE_GENERATION=1 GO_FLAGS='-p=2 -trimpath' make alloy \
        GIT_REVISION=becfd489a7bb459c0496893b555fb87a003296b1 GIT_BRANCH=release-1.19 BUILDER_USER=otziv-security BUILDER_HOST=build \
     && cp go.mod /out/root.go.mod.after.txt && cp go.sum /out/root.go.sum.after.txt \
@@ -75,7 +90,7 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
 FROM build AS closure
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=otziv-monitoring-go-build,target=/root/.cache/go-build,sharing=locked \
-    go -C collector list -deps -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' \
+    go -C collector list -mod=vendor -deps -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' \
       -f '{{.ImportPath}}' . | LC_ALL=C sort -u > /out/alloy.packages.txt \
     && grep -qx 'github.com/docker/docker/client' /out/alloy.packages.txt \
     && ! grep -Eq '^(github.com/docker/docker/daemon|github.com/moby/moby(/v2)?/daemon)(/|$)' /out/alloy.packages.txt \
@@ -100,3 +115,5 @@ COPY --from=build /src/build/alloy /bin/alloy
 COPY --from=build /out/*.txt /out/LICENSE /usr/share/otziv-build/
 COPY --from=closure /out/alloy.packages.txt /usr/share/otziv-build/alloy.packages.txt
 LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0"
+
+LABEL com.otziv.security.c71-compat="confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf"

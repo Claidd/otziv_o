@@ -6,6 +6,11 @@ ADD --checksum=sha256:c354a7495843161a41ad75d96dd4e8f17aabc9a5f439060cf974a57b4e
 WORKDIR /src
 RUN tar xzf /tmp/source.tar.gz --strip-components=1 && mkdir /out \
     && cp go.mod /out/go.mod.before.txt && cp go.sum /out/go.sum.before.txt
+# Use the fixed upstream HTTP and gRPC modules. Retain only the legacy Go
+# keepalive fields used by this release's receivers in an isolated vendor tree.
+# Keep the verified module cache untouched and ship the exact delta with the binary.
+COPY builds/c71-confighttp-keepalive.patch /out/confighttp-compat.patch.txt
+RUN echo '2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf  /out/confighttp-compat.patch.txt' | sha256sum -c -
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=otziv-monitoring-go-build,target=/root/.cache/go-build,sharing=locked \
     go get github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2 github.com/apache/thrift@v0.24.0 golang.org/x/crypto@v0.58.0 golang.org/x/net@v0.62.0 \
@@ -57,6 +62,17 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && gofmt -w modules/frontend/queue/queue.go modules/frontend/queue/otziv_shutdown_test.go \
     && sha256sum modules/frontend/queue/queue.go > /out/source.after.sha256.txt \
     && cp modules/frontend/queue/otziv_shutdown_test.go /out/queue-regression-source.txt \
+    && go -C . mod vendor \
+    && go -C . mod verify \
+    && (cd ./vendor/go.opentelemetry.io/collector/config/confighttp \
+        && echo 'd170d4285f2c23611291c084d4648b78bf0c754a233b09eaba9ac00e8809113f  client.go' | sha256sum -c - \
+        && echo 'b875d56f20845d706dee519e08f502a5e7f83da6481eca548a83beb72852dc42  server.go' | sha256sum -c - \
+        && echo 'd66308d8b3c667962d76fe73109a9372f2951e04321327668cc3ed0e68385c9f  generated_config.go' | sha256sum -c - \
+        && git apply --check /out/confighttp-compat.patch.txt \
+        && git apply /out/confighttp-compat.patch.txt \
+        && gofmt -w client.go server.go generated_config.go \
+        && sha256sum client.go server.go generated_config.go > /out/confighttp-compat.sha256.txt) \
+    && export GOFLAGS=-mod=vendor \
     && go test -p 2 -count=1 -timeout=90s -v ./modules/frontend/queue | tee /out/queue-tests.txt \
     && CGO_ENABLED=1 go test -race -p 2 -count=5 -run '^TestOtziv' -timeout=60s -v ./modules/frontend/queue | tee /out/queue-race-tests.txt \
     && diff -u /tmp/expected.c71 go.mod \
@@ -79,3 +95,5 @@ COPY --from=build /out/http-ready /usr/bin/http-ready
 COPY --from=build /out/*.txt /out/LICENSE /usr/share/otziv-build/
 HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=12 CMD ["/usr/bin/http-ready", "http://127.0.0.1:3200/ready"]
 LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0"
+
+LABEL com.otziv.security.c71-compat="confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf"

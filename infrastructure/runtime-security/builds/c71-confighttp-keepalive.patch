@@ -1,0 +1,60 @@
+--- a/client.go
++++ b/client.go
+@@ -58,2 +58,4 @@
+ 	return ClientConfig{
++		MaxIdleConns:      NewDefaultKeepaliveClientConfig().MaxIdleConns,
++		IdleConnTimeout:   NewDefaultKeepaliveClientConfig().IdleConnTimeout,
+ 		Keepalive:         configoptional.Some(NewDefaultKeepaliveClientConfig()),
+@@ -123,2 +125,13 @@
+ 	}
++	// Legacy struct literals have no nested Keepalive. Explicit new settings take precedence.
++	ka := cc.Keepalive.Get()
++	defaults := NewDefaultKeepaliveClientConfig()
++	legacy := cc.DisableKeepAlives || cc.MaxIdleConnsPerHost != 0 ||
++		cc.MaxIdleConns != defaults.MaxIdleConns || cc.IdleConnTimeout != defaults.IdleConnTimeout
++	if legacy && (ka == nil || *ka == defaults) {
++		transport.DisableKeepAlives = cc.DisableKeepAlives
++		transport.MaxIdleConns = cc.MaxIdleConns
++		transport.MaxIdleConnsPerHost = cc.MaxIdleConnsPerHost
++		transport.IdleConnTimeout = cc.IdleConnTimeout
++	}
+ 	transport.MaxConnsPerHost = cc.MaxConnsPerHost
+--- a/server.go
++++ b/server.go
+@@ -50,2 +50,4 @@
+ 		return ServerConfig{
++			IdleTimeout: time.Minute,
++			KeepAlivesEnabled: true,
+ 			NetAddr:           netAddr,
+@@ -58,2 +60,4 @@
+ 	return ServerConfig{
++		IdleTimeout: time.Minute,
++		KeepAlivesEnabled: true,
+ 		NetAddr:           netAddr,
+@@ -247,2 +251,10 @@
+ 		idleTimeout = kaCfg.IdleTimeout
++		if idleTimeout == NewDefaultKeepaliveServerConfig().IdleTimeout {
++			idleTimeout = sc.IdleTimeout
++			keepAlivesEnabled = sc.KeepAlivesEnabled
++		}
++	} else if sc.KeepAlivesEnabled {
++		idleTimeout = sc.IdleTimeout
++	} else {
++		keepAlivesEnabled = false
+ 	}
+--- a/generated_config.go
++++ b/generated_config.go
+@@ -30,2 +30,7 @@
+ type ClientConfig struct {
++	// Compatibility for pre-1.71 Go callers only. Do not expose legacy keys in configuration.
++	MaxIdleConns int `mapstructure:"-"`
++	MaxIdleConnsPerHost int `mapstructure:"-"`
++	IdleConnTimeout time.Duration `mapstructure:"-"`
++	DisableKeepAlives bool `mapstructure:"-"`
+ 	// DialerMiddleware dialer middleware is a handler customizing how the client will dial connections over TCP.
+@@ -184,2 +189,5 @@
+ type ServerConfig struct {
++	// Compatibility for pre-1.71 Go callers only. Do not expose legacy keys in configuration.
++	IdleTimeout time.Duration `mapstructure:"-"`
++	KeepAlivesEnabled bool `mapstructure:"-"`
+ 	// NetAddr holds configuration for the network listener.
