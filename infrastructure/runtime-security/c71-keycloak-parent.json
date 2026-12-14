@@ -1,0 +1,27 @@
+{
+  "component": "keycloak",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2",
+  "commit": "8683a8c5e1d8cd29cc74b4709f43eb45e2b6fa80",
+  "run": "46311792633",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c66-keycloak.json",
+    "sha256": "e9d9e11cfbec155d7e6b8c1d3cd0b017ce110d810d1004621b9c782f8c4a282c"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c66-keycloak/publication/publication.json",
+    "sha256": "1ce4a0299bd7b129ed6c8898a9fb1f5097ce95fa2bc49aa3ef67bb99308d7ff9"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c66-keycloak/anonymous/anonymous-download.json",
+    "sha256": "e407b8d0b833adf1614b7fd4a78514b2828a3262969b826efae9812742c915af"
+  },
+  "passkeyRefreshAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c66-keycloak/acceptance.json",
+    "sha256": "9a920bcdabe242fd7f6e23125bc3aca47dafc73f27c21fc3deaa06af4af70671"
+  },
+  "migrationAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c66-keycloak/acceptance.json",
+    "sha256": "9a920bcdabe242fd7f6e23125bc3aca47dafc73f27c21fc3deaa06af4af70671"
+  }
+}

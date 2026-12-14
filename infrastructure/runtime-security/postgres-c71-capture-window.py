@@ -137,7 +137,8 @@ def main():
             record['captureResult'] = json.loads(capture_path.read_bytes())['result']
     finally:
         restore_errors = []
-        for service in moved:
+        # Reconnect dynamic addresses in allocation order on the local Docker bridge.
+        for service in sorted(moved, key=lambda name: tuple(map(int, original[name]['ipAddress'].split('.')))):
             container = containers[service]
             current = inspect(container['Id'])
             if NETWORK not in current['NetworkSettings']['Networks']:
@@ -168,10 +169,11 @@ def main():
     keys = ('id', 'imageId', 'startedAt', 'restarts', 'running', 'networks', 'portBindings')
     unchanged = all({key: record['before'][s][key] for key in keys} == {key: record['after'][s][key] for key in keys}
                     and record['before'][s]['attachment']['aliases'] == record['after'][s]['attachment']['aliases'] for s in SERVICES)
-    record['restoredExactly'] = unchanged
     record['addressesPreserved'] = all(record['before'][s]['attachment']['ipAddress'] == record['after'][s]['attachment']['ipAddress']
                                        for s in SERVICES)
-    ok = (record.get('captureResult') == 'PASS' and record.get('captureExitCode') == 0 and unchanged
+    record['restoredExactly'] = unchanged and all(record['before'][s]['attachment'] == record['after'][s]['attachment']
+                                                 for s in SERVICES)
+    ok = (record['restoredExactly'] and record['addressesPreserved'] and record.get('captureResult') == 'PASS' and record.get('captureExitCode') == 0 and unchanged
           and record['stackStatus'] == 200 and record['temporaryNetworkRemaining'] == 0)
     record['result'] = 'PASS' if ok else 'FAIL'
     args.record.parent.mkdir(parents=True, exist_ok=True)

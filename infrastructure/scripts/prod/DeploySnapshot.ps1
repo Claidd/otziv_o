@@ -570,6 +570,14 @@ function Get-OtzivCoordinatedMysqlBundlePaths {
     $activation = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $Repository $activationPath) | ConvertFrom-Json
     $entries = @($activation.images | Where-Object { $_.component -eq 'mysql' })
     $policies = @{
+        'ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7' = @{
+            set = 'c71-mysql'
+            config = 'sha256:fd0915c7d62ea374bcc854d5a830dedd2f526b511401ef2d3d794d9aa26fb95a'
+            rehearsal = '418d76ba088b5a68542d9e1356f1a6ef4d44992f81f4717783856981e35efd08'
+            script = 'infrastructure/runtime-security/mysql-c71-rehearsal.py'
+            parentHash = '7e630bca76e03ce5ad2618cfd5a28a669fd6c9b7ddfede114885038edb5c04ad'
+            source = 'ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25'
+        }
         'ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25' = @{
             set = 'c67-mysql'
             config = 'sha256:a8dcbee6e9e41bd8128a0e5e3a3ae53a6caf13afc54a07be823d215c587b9a58'
@@ -750,7 +758,17 @@ function Get-OtzivCoordinatedPostgresBundlePaths {
         $issuerConfig = 'sha256:41dd58dcb9f4efd361de01bd173724301ecc22a21fed5b7924a6bc9a4e3103b7'
         $issuerGeneration = 'c66'; $issuerAcceptanceProperty = 'passkeyRefreshAcceptance'; $issuerProof = $prefix + 'proofs/c66-keycloak/'
     }
-    $parentPath = if ($generation -in @('c64', 'c69')) { $prefix + $generation + '-postgres-parent.json' } else { $prefix + $generation + '-parent-postgres.json' }
+    if ($postgres.Count -eq 1 -and $postgres[0].reference -ceq 'ghcr.io/claidd/otziv-security@sha256:c1529c5114b4cee03950f92b764b1be7d938eac4cc3db23b6ac9cee08eda42fb') {
+        # C71 couples the two rehearsed glibc refreshes on the existing volume.
+        $generation = 'c71'; $parentGeneration = 'c69'; $acceptanceProperty = 'postgresC71Acceptance'
+        $source = 'ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002'; $sourceConfig = 'sha256:45ff54807450e7d53da2f9e8b5b27b2adb0afde3bf813eeccb6472f9472e56f1'
+        $target = 'ghcr.io/claidd/otziv-security@sha256:c1529c5114b4cee03950f92b764b1be7d938eac4cc3db23b6ac9cee08eda42fb'; $targetConfig = 'sha256:0f4abbef5ab47e58cff3cbe9a2ddfe27fbd7f1a89e5b29edb04e2d8523dcfdbf'
+        $parentHash = '679d944e00cf6f291f19a5cb5085f7f2db8ba965e23a3df825853abcbcf9c9cb'
+        $issuer = 'ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7'
+        $issuerConfig = 'sha256:be0cd957413280161a0d3550ae00a6c92490344d47718076497be35c2984d9a0'
+        $issuerGeneration = 'c71'; $issuerAcceptanceProperty = 'passkeyRefreshAcceptance'; $issuerProof = $prefix + 'proofs/c71-keycloak/'
+    }
+    $parentPath = if ($generation -in @('c64', 'c69', 'c71')) { $prefix + $generation + '-postgres-parent.json' } else { $prefix + $generation + '-parent-postgres.json' }
     $acceptancePath = $prefix + 'proofs/' + $generation + '-postgres/acceptance.json'
     if ($postgres.Count -ne 1 -or $keycloak.Count -ne 1 -or
         $postgres[0].reference -cne $target -or $keycloak[0].reference -cne $issuer -or
@@ -792,7 +810,23 @@ function Get-OtzivCoordinatedPostgresBundlePaths {
         @(@('commit','run','attempt') | Where-Object { $pgAcceptance.$_ -cne $pg.$_ }).Count -gt 0) {
         throw 'Invalid accepted PostgreSQL refresh evidence: postgres'
     }
-    if ($issuerGeneration -eq 'c66') {
+    if ($issuerGeneration -eq 'c71') {
+        $sources = @($pgAcceptance.issuerSources)
+        $expected = @('builds/c71-keycloak/Dockerfile', 'passkeys-c66-inspection.py', 'apt-c48-inspection.py', 'c71-keycloak-parent.json')
+        if ($sources.Count -ne $expected.Count) { throw 'Incomplete issuer source list.' }
+        for ($i=0; $i -lt $sources.Count; $i++) {
+            if ($sources[$i].path -cne ($prefix + $expected[$i])) { throw 'Unexpected issuer source.' }
+            $null = Read-OtzivBoundPostgresEvidence $sources[$i].path $sources[$i].sha256
+            $paths += $sources[$i].path
+        }
+        if ($kcAcceptance.schema -cne 'otziv-passkey-c71-acceptance-v1' -or $kcAcceptance.result -cne 'PASS' -or
+            $kcAcceptance.reference -cne $issuer -or $kcAcceptance.imageConfigId -cne $issuerConfig -or
+            $kcAcceptance.postgresAcceptance.path -cne $pg.databaseTransition.path -or
+            $kcAcceptance.postgresAcceptance.sha256 -cne $pg.databaseTransition.sha256 -or
+            @(@('commit','run','attempt') | Where-Object { $kcAcceptance.$_ -cne $kc.$_ }).Count -gt 0) {
+            throw 'Invalid accepted joint refresh evidence: keycloak'
+        }
+    } elseif ($issuerGeneration -eq 'c66') {
         if ($kcAcceptance.schema -cne 'otziv-passkey-c66-acceptance-v1' -or $kcAcceptance.result -cne 'PASS' -or
             $kcAcceptance.reference -cne $issuer -or $kcAcceptance.imageConfigId -cne $issuerConfig) {
             throw 'Invalid accepted PostgreSQL refresh evidence: keycloak'

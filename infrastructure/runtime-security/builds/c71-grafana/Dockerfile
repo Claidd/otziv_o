@@ -17,10 +17,11 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && go get github.com/go-jose/go-jose/v4@v4.1.6 google.golang.org/grpc@v1.83.2 github.com/apache/thrift@v0.24.0 golang.org/x/net@v0.62.0 \
        github.com/getkin/kin-openapi@v0.149.0 github.com/santhosh-tekuri/jsonschema/v6@v6.0.3 \
     && cp go.mod /out/go.mod.c55.txt \
-    && go get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0 \
+    && go get github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 \
     && test "$(go list -m -f '{{.Version}}' github.com/klauspost/compress)" = 'v1.20.2' \
     && test "$(go list -m -f '{{.Version}}' github.com/go-openapi/swag/yamlutils)" = 'v0.29.2' \
     && test "$(go list -m -f '{{.Version}}' github.com/openfga/openfga)" = 'v1.23.0' \
+    && test "$(go list -m -f '{{.Version}}' go.opentelemetry.io/otel/sdk/log)" = 'v1.47.0' \
     && go mod verify && go list -m all > /out/modules.after.txt \
     && cp go.mod /out/go.mod.after.txt && cp go.sum /out/go.sum.after.txt \
     && cp go.work /out/go.work.after.txt && cp go.work.sum /out/go.work.sum.after.txt \
@@ -58,6 +59,12 @@ RUN sed -e 's|github.com/go-jose/go-jose/v4 v4.1.4|github.com/go-jose/go-jose/v4
     && for module in $(find . -name go.mod ! -path ./go.mod); do \
          cmp /tmp/source-modules/${module#./} "$module" || exit 1; \
        done
+# OpenFGA 1.23 uses Level to skip construction of log fields. Defer filtering
+# to Grafana's configured logger, as before, for all levels passed to the adapter.
+RUN cd pkg/services/authz/zanzana/logger \
+    && echo '7962ecb94904d5a535f85b57ecae3933cf50aced6f83990d2b17365d86466416  logger.go' | sha256sum -c - \
+    && printf '\nfunc (l *ZanzanaLogger) Level() zapcore.Level { return zapcore.DebugLevel }\n' >> logger.go \
+    && cp logger.go /out/zanzana-logger.go.txt
 # Same release entrypoints and flags as the inspected official binaries. SQLite
 # stays on modernc (CGO=0); do not substitute a CGO build or add feature tags.
 RUN grep -q 'CGO_ENABLED=0$' /out/upstream.grafana.buildinfo.txt \
@@ -86,4 +93,4 @@ COPY --from=build /out/grafana /out/grafana-cli /out/grafana-server /usr/share/g
 COPY --from=build /out/*.txt /out/LICENSE /usr/share/otziv-build/
 RUN grafana server -v | sed -e 's/Version //' > /.grafana-version && chmod 644 /.grafana-version
 USER 472
-LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0"
+LABEL com.otziv.security.c71="github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0 go.opentelemetry.io/otel/sdk/log@v1.47.0"

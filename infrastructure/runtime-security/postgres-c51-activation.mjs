@@ -185,8 +185,9 @@ export async function validatePostgresRehearsal(value,read,transition){
   checksPassed(replay,checks,'postgres_c51_rehearsal');
   assert.equal(replay.candidatePostgres,value.reference,'postgres_c51_rehearsal_candidate');
   sameId(replay.candidatePostgresLocalId,value.imageConfigId,value.reference);
-  assert.equal(replay.candidate,issuer.reference,'postgres_c51_rehearsal_candidate_keycloak');
-  sameId(replay.candidateLocalId,issuer.config,issuer.reference);
+  const candidateIssuer=generation==='c71'?transition.candidateIssuer:issuer;
+  assert.equal(replay.candidate,candidateIssuer.reference,'postgres_c51_rehearsal_candidate_keycloak');
+  sameId(replay.candidateLocalId,candidateIssuer.config,candidateIssuer.reference);
   assert.match(capture.dumpSha256||'',/^[a-f0-9]{64}$/,'postgres_c51_rehearsal_dump_missing');
   assert.equal(replay.dumpSha256,capture.dumpSha256,'postgres_c51_rehearsal_dump');
   assert.deepEqual(replay.ownedResourcesRemaining,{container:0,volume:0,network:0},'postgres_c51_rehearsal_cleanup');
