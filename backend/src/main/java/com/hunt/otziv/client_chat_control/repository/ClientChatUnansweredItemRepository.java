@@ -60,6 +60,7 @@ public interface ClientChatUnansweredItemRepository extends JpaRepository<Client
 
     List<ClientChatUnansweredItem> findByLastClientMessage(ClientChatMessage lastClientMessage);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<ClientChatUnansweredItem> findFirstByPlatformAndChatIdAndStatusOrderByLastClientMessageAtDesc(
             ClientChatPlatform platform,
             String chatId,

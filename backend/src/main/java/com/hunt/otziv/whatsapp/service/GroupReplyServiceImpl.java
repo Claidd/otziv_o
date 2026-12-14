@@ -64,6 +64,13 @@ public class GroupReplyServiceImpl implements GroupReplyService {
     @Override
     @Transactional
     public void processGroupReply(WhatsAppGroupReplyDTO reply) {
+        if (reply != null && reply.getControl() != null) {
+            if (!reply.isFromMe()) {
+                clientChatMessageTrackerService.trackWhatsAppControl(reply.getGroupId(), reply.getControl(),
+                        whatsappMessageTime(reply.getTimestamp()));
+            }
+            return;
+        }
         if (isSystemNotificationPlaceholder(reply)) {
             log.info("WhatsApp system notification ignored: groupId={}, message={}",
                     reply == null ? null : reply.getGroupId(),

@@ -60,9 +60,34 @@ function withAttachmentMarker(message, text) {
   return isCaptionedMedia(message) ? `${attachmentMarker(type)} ${text}` : text;
 }
 
+function controlKind(message) {
+  const type = String(message?.type || "").trim().toLowerCase();
+  if (type === "revoked") return "REVOKED";
+  // WhatsApp emits a container in addition to the individual photos/videos.
+  if (type === "album" && !message.hasMedia && !String(message.body || message._data?.caption || "").trim()) {
+    return "ALBUM_HEADER";
+  }
+  return null;
+}
+
+function controlPayload(message, groupId) {
+  const kind = controlKind(message);
+  const sourceId = messageId(message);
+  if (!kind || !sourceId || !groupId || message.fromMe) return null;
+  const key = message.protocolMessageKey || message._data?.protocolMessageKey;
+  const originalId = kind === "REVOKED" ? serializedId(key) || null : null;
+  // Use a separate inbox/receipt key even when WhatsApp reused the original ID.
+  // The message text alone is never proof of deletion.
+  return {
+    messageId: `${sourceId}:${kind}${originalId ? ":ref" : ""}`,
+    control: { kind, sourceId, originalId },
+    message: kind === "REVOKED" ? "Сообщение удалено в WhatsApp" : "Заголовок альбома WhatsApp",
+  };
+}
+
 function trackedBody(message) {
   // WhatsApp reactions are acknowledgements attached to another message, not replies.
-  if (isSystemNotification(message)
+  if (controlKind(message) || isSystemNotification(message)
       || String(message && message.type || "").trim().toLowerCase() === "reaction") {
     return "";
   }
@@ -538,13 +563,14 @@ function createMessageHandler({ clientId, postWebhook, outboundRegistry, partici
     if (!message || from === "status@broadcast") {
       return { ignored: true };
     }
+    const groupId = deriveGroupId(message);
+    const control = controlPayload(message, groupId);
     const body = trackedBody(message);
-    if (!body) {
+    if (!body && !control) {
       return { ignored: true };
     }
 
     const externalMessageId = messageId(message) || null;
-    const groupId = deriveGroupId(message);
     if (groupId) {
       if (!groupWebhookEnabled) {
         return { ignored: true, group: true, reason: "group_webhook_disabled" };
@@ -567,6 +593,7 @@ function createMessageHandler({ clientId, postWebhook, outboundRegistry, partici
         fromMe: Boolean(message.fromMe),
         systemGenerated,
         message: body,
+        ...control,
       };
       const result = await postWebhook("/webhook/whatsapp-group-reply", payload);
       return { [result && result.queued ? "queued" : "delivered"]: true, group: true, systemGenerated };
@@ -648,7 +675,7 @@ async function reconciliationPayloads({
   const seen = new Set();
   const candidates = (Array.isArray(messages) ? messages : [])
     .filter((message) => {
-      const id = messageId(message);
+      const id = controlPayload(message, groupId)?.messageId || messageId(message);
       const timestamp = Number(message && message.timestamp);
       if (!message || !id || seen.has(id) || !Number.isFinite(timestamp) || timestamp <= cutoff) {
         return false;
@@ -684,6 +711,7 @@ async function reconciliationPayloads({
       fromMe,
       systemGenerated: Boolean(recentGenerated || durableGenerated),
       message: body,
+      ...controlPayload(message, groupId),
     };
     if (payload.message && payload.messageId) {
       payloads.push(payload);

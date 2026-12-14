@@ -152,6 +152,19 @@ class GroupReplyServiceImplTest {
         );
     }
 
+    @org.junit.jupiter.api.Test void deletionDoesNotLinkAGroupOrTriggerCommands() throws Exception {
+        var reply = new com.fasterxml.jackson.databind.ObjectMapper().readValue("""
+                {"clientId":"test","groupId":"1@g.us","messageId":"false_1@g.us_del:REVOKED:ref",
+                 "message":"Сообщение удалено в WhatsApp","timestamp":1700000123,
+                 "control":{"kind":"REVOKED","sourceId":"false_1@g.us_del","originalId":"false_1@g.us_q"}}
+                """, WhatsAppGroupReplyDTO.class);
+        service.processGroupReply(reply);
+        org.mockito.Mockito.verify(clientChatMessageTrackerService).trackWhatsAppControl(
+                org.mockito.ArgumentMatchers.eq(reply.getGroupId()), org.mockito.ArgumentMatchers.eq(reply.getControl()),
+                org.mockito.ArgumentMatchers.any());
+        verifyNoInteractions(companyService, groupCompanyLinker, publicationProgressPreferenceService, replyOutbox);
+    }
+
     @org.junit.jupiter.api.Test void trackingFailurePropagatesSoReceiptRollsBack() {
         var reply = new WhatsAppGroupReplyDTO(); reply.setClientId("client"); reply.setGroupId("1@g.us");
         reply.setMessageId("first"); reply.setMessage("hello");

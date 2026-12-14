@@ -111,6 +111,7 @@ async function fetchRecentMessagesFromRawChat(client, groupId, limit = 100, { af
           body: String(message && message.body || ""),
           caption: String(message && message.caption || ""),
           type: String(message && message.type || ""),
+          protocolMessageKey: asString(message && message.protocolMessageKey),
           directPath: message && message.directPath || null,
           notifyName: String(message && message.notifyName || ""),
         };

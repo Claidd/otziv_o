@@ -12,6 +12,7 @@ import com.hunt.otziv.client_chat_control.repository.ClientChatMessageRepository
 import com.hunt.otziv.client_chat_control.repository.ClientChatUnansweredItemRepository;
 import com.hunt.otziv.u_users.model.Manager;
 import com.hunt.otziv.whatsapp.dto.WhatsAppChatMessageCursor;
+import com.hunt.otziv.whatsapp.dto.WhatsAppMessageControl;
 import com.hunt.otziv.whatsapp.dto.WhatsAppReconciledMessage;
 import com.hunt.otziv.whatsapp.service.service.WhatsAppService;
 import java.time.LocalDateTime;
@@ -48,6 +49,31 @@ class ClientChatMessageReconciliationServiceTest {
 
     @InjectMocks
     private ClientChatMessageReconciliationService service;
+
+    @Test
+    void readsFromTheFirstQuestionEvenWhenTheLastAlbumIsLater() {
+        Manager manager = new Manager();
+        manager.setId(3L);
+        manager.setClientId("whatsapp_vika");
+        var open = new ClientChatUnansweredItem();
+        open.setChatId("12001@g.us");
+        open.setFirstOpenedAt(LocalDateTime.of(2026, 12, 14, 12, 48, 28));
+        open.setLastClientMessageAt(open.getFirstOpenedAt().plusSeconds(21));
+        var control = new WhatsAppMessageControl(WhatsAppMessageControl.Kind.REVOKED,
+                "false_12001@g.us_notice", "false_12001@g.us_original");
+        var at = open.getFirstOpenedAt().atZone(ZoneId.systemDefault()).toEpochSecond();
+        when(unansweredRepository.findByManagerAndPlatformAndStatus(
+                manager, ClientChatPlatform.WHATSAPP, ClientChatUnansweredStatus.OPEN))
+                .thenReturn(List.of(open), List.of());
+        when(whatsAppService.reconcileGroupMessages("whatsapp_vika",
+                List.of(new WhatsAppChatMessageCursor(open.getChatId(), at - 1))))
+                .thenReturn(List.of(new WhatsAppReconciledMessage("whatsapp_vika", open.getChatId(),
+                        "Чат", "7@lid", "Клиент", "notice:REVOKED:ref", at, false, false,
+                        "Сообщение удалено в WhatsApp", control)));
+        assertEquals(1, service.reconcileOpenWhatsAppMessages(manager).closedItems());
+        verify(trackerService).trackWhatsAppControl(open.getChatId(), control, open.getFirstOpenedAt());
+        verify(trackerService, org.mockito.Mockito.never()).track(any(), any());
+    }
 
     @Test
     void tracksMessagesFoundAfterTheOpenCardAndReportsClosedItems() {

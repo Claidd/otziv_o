@@ -1329,7 +1329,7 @@ export class ManagerControlComponent implements OnInit {
     });
   }
 
-  private syncDetails(managerId: number): void {
+  private syncDetails(managerId: number, closedChatItems?: number): void {
     this.stopRepairResultWatch();
     const requestId = ++this.detailRequestSeq;
     this.detailError.set(null);
@@ -1342,7 +1342,13 @@ export class ManagerControlComponent implements OnInit {
         }
         this.applyDetail(detail);
         this.detailLoading.set(false);
-        this.toast.success('Контроль обновлен', 'Карточки синхронизированы');
+        if (closedChatItems === undefined) {
+          this.toast.success('Контроль обновлен', 'Карточки синхронизированы');
+        } else if (closedChatItems > 0) {
+          this.toast.success('Чаты проверены', `Закрыто карточек: ${closedChatItems}`);
+        } else {
+          this.toast.info('Чаты проверены', 'Новых оснований для закрытия нет');
+        }
         this.load({ silent: true });
       },
       error: (err) => {
@@ -2247,13 +2253,10 @@ export class ManagerControlComponent implements OnInit {
           next.delete(itemId);
           return next;
         });
-        if (result.closedItems > 0) {
-          this.toast.success('Ответ найден', 'Чат синхронизирован, отвеченные карточки закрыты');
-        } else {
-          this.toast.info('Ответ не найден', 'Карточка остаётся в замечаниях до реального ответа клиенту');
+        // GET serves the previous snapshot. Rebuild the cards even if a different question survived.
+        if (this.detail()?.managerId === detail.managerId) {
+          this.syncDetails(detail.managerId, result.closedItems);
         }
-        this.loadDetails(detail.managerId);
-        this.load({ silent: true });
       },
       error: (err) => {
         this.updatingConcreteItemIds.update((ids) => {
