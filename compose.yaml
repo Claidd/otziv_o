@@ -30,7 +30,7 @@ services:
 
   mysql:
     # A fresh development volume retains older engine data separately.
-    image: ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25
+    image: ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7
     container_name: my-mysql
     command:
       - mysqld
@@ -251,7 +251,7 @@ services:
       internal_net:
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:04c875e27cd5a63a82b2591590ff88001b29d376851f47d05747b6217ab553ff
+    image: ghcr.io/claidd/otziv-security@sha256:c26d5a816830ed7652851953e5a0746122456dd57a07f8a003e1e60158eb31c3
     profiles: ["db-admin"]
     ports:
       - "127.0.0.1:6571:80"
@@ -285,7 +285,7 @@ services:
       - internal_net
 
   keycloak-postgres:
-    image: ghcr.io/claidd/otziv-security@sha256:3a51c7d58720b58dd13c5c6a456d4a48eceb2141a823aaddf3f5f1cff9e7a002
+    image: ghcr.io/claidd/otziv-security@sha256:c1529c5114b4cee03950f92b764b1be7d938eac4cc3db23b6ac9cee08eda42fb
     container_name: otziv-keycloak-postgres
     environment:
       POSTGRES_USER: keycloak
@@ -302,7 +302,7 @@ services:
       - internal_net
 
   keycloak:
-    image: ghcr.io/claidd/otziv-security@sha256:5e37da651f007340a46d21f2e0a3d719f90c030890140bfbe1546670443299c2
+    image: ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7
     container_name: otziv-keycloak
     command: start-dev --import-realm
     ports:
@@ -333,7 +333,7 @@ services:
       - internal_net
 
   prometheus:
-    image: ghcr.io/claidd/otziv-security@sha256:76960ff4e1ba986d0931bbcfff4582e8dd7f60d7ee9a5f52b39ce1e1d2d6105f
+    image: ghcr.io/claidd/otziv-security@sha256:f3a417796d3c7b32de73e8d2cfaac3eddb39fa237a4cc6a5d05afd2c866606b7
     profiles: ["observability"]
     container_name: otziv-prometheus
     ports:
@@ -345,7 +345,7 @@ services:
       - internal_net
 
   loki:
-    image: ghcr.io/claidd/otziv-security@sha256:c203823da14ba5df9c78bbd3dae4637ec3c9c468ae14269fa9edd9f0cf49e0f2
+    image: ghcr.io/claidd/otziv-security@sha256:373fd831951673807732b3393d9f5da293475fe2842cb6bc9f5e7ae03fe73b46
     profiles: ["observability"]
     container_name: otziv-loki
     command: -config.file=/etc/loki/loki-config.yaml

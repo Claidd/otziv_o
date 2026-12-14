@@ -191,7 +191,9 @@ class CoordinatedPostgresOpensslRefreshTest(unittest.TestCase):
         paths = {PREFIX + "reviewed-image-activations.json", refresh.PARENT_PATH}
         entries = {entry["component"]: entry for entry in json.loads(
             (ROOT / PREFIX / "reviewed-image-activations.json").read_bytes())["images"]}
-        # The active C66 Keycloak names its evidence relative to its own proof directory.
+        for component in ("postgres", "keycloak"):
+            entries[component] = json.loads((ROOT / PREFIX / ("c71-" + component + "-parent.json")).read_bytes())
+        # The historical C66 Keycloak names its evidence relative to its own proof directory.
         for entry, key, base in ((entries["postgres"], "postgresC69Acceptance", ""),
                                  (entries["keycloak"], "passkeyRefreshAcceptance", refresh.C66_PROOF)):
             paths |= {entry["manifest"]["path"], entry[key]["path"]}

@@ -9,8 +9,8 @@ const read = path => readFile(new URL('../../'+path,import.meta.url));
 const json = async path => JSON.parse(await read(path));
 
 test('the activated OpenSSL refresh is the published image rehearsed with the active C66 issuer',async()=>{
-  const index = await json('infrastructure/runtime-security/reviewed-image-activations.json');
-  const entry = index.images.find(item=>item.component==='postgres');
+  const parent = await json('infrastructure/runtime-security/c71-postgres-parent.json');
+  const entry = parent;
   const accepted = await validateC69Acceptance(entry,read);
   const replay = await json(accepted.replayPath);
   assert.equal(replay.candidatePostgres,entry.reference);
@@ -23,8 +23,8 @@ test('the activated OpenSSL refresh is the published image rehearsed with the ac
 });
 
 test('the C69 rehearsal does not satisfy a transition that names another issuer',async()=>{
-  const index = await json('infrastructure/runtime-security/reviewed-image-activations.json');
-  const accepted = await validateC69Acceptance(index.images.find(item=>item.component==='postgres'),read);
+  const parent = await json('infrastructure/runtime-security/c71-postgres-parent.json');
+  const accepted = await validateC69Acceptance(parent,read);
   // Without an explicit issuer the shared validator keeps requiring the earlier C48 pairing.
   const earlier = {generation:'c69',source:C69_PARENT,sourceConfig:C69_PARENT_CONFIG,sourceVersion:'17.12',targetVersion:'17.12',
     checks:[...C51_REQUIRED_CHECKS,'server_version_unchanged','postgres_indexes_valid']};
