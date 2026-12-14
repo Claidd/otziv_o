@@ -16,6 +16,7 @@ import com.hunt.otziv.manager_control.model.ManagerDailyControlActionType;
 import com.hunt.otziv.u_users.model.Manager;
 import com.hunt.otziv.u_users.model.Role;
 import com.hunt.otziv.u_users.model.User;
+import com.hunt.otziv.whatsapp.dto.WhatsAppMessageControl;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +87,83 @@ class ClientChatMessageTrackerServiceTest {
         lenient().when(companyResolutionService.resolve(ClientChatPlatform.WHATSAPP, "12001@g.us"))
                 .thenReturn(new ClientChatCompanyResolutionService.Resolution(company, manager, List.of(company), false));
         lenient().when(messageRepository.save(any(ClientChatMessage.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void revokedQuestionAndEmptyAlbumCloseWithoutAReplyOrAiOverride() {
+        var at = LocalDateTime.now().minusHours(1);
+        var question = incoming("question", "Можно добавить фото?", at);
+        var notice = incoming("notice", "[Вложение: revoked]", at);
+        var album = incoming("album", "[Вложение: album]", at.plusSeconds(21));
+        var item = pendingWhatsApp(at, album, List.of(question, notice, album));
+
+        service.trackWhatsAppControl(item.getChatId(), new WhatsAppMessageControl(
+                WhatsAppMessageControl.Kind.REVOKED, notice.getExternalMessageId(), question.getExternalMessageId()), at);
+        assertEquals(ClientChatUnansweredStatus.OPEN, item.getStatus());
+        var header = new WhatsAppMessageControl(WhatsAppMessageControl.Kind.ALBUM_HEADER, album.getExternalMessageId(), null);
+        service.trackWhatsAppControl(item.getChatId(), header, album.getMessageAt());
+        assertEquals(ClientChatUnansweredStatus.MISCLASSIFIED, item.getStatus());
+        assertEquals("WHATSAPP_ALBUM_HEADER", item.getResolutionReasonCode());
+        assertEquals("Можно добавить фото?", question.getMessageText());
+        assertEquals(ClientChatSenderRole.BOT, notice.getSenderRole());
+        verify(unansweredRepository).save(item);
+    }
+
+    @Test
+    void revokingLatestQuestionKeepsOtherPhotoAndDoesNotTrustForeignReference() {
+        var at = LocalDateTime.now().minusHours(1);
+        var photo = incoming("photo", "[Вложение: image]", at);
+        var question = incoming("question", "Тест", at.plusSeconds(15));
+        var item = pendingWhatsApp(at, question, List.of(photo, question));
+        service.trackWhatsAppControl(item.getChatId(), new WhatsAppMessageControl(
+                WhatsAppMessageControl.Kind.REVOKED, question.getExternalMessageId(), "false_other@g.us_photo"), at);
+        assertEquals(ClientChatUnansweredStatus.OPEN, item.getStatus());
+        assertSame(photo, item.getLastClientMessage());
+        assertEquals(photo.getMessageText(), item.getLastMessageText());
+        assertEquals(at, item.getLastClientMessageAt());
+        assertEquals(ClientChatSenderRole.CLIENT, photo.getSenderRole());
+    }
+
+    @Test
+    void deletionBeforeDeliveryReservesTheOriginalId() {
+        var at = LocalDateTime.now();
+        service.trackWhatsAppControl("12001@g.us", new WhatsAppMessageControl(
+                WhatsAppMessageControl.Kind.REVOKED, "false_12001@g.us_notice", "false_12001@g.us_original"), at);
+        var marker = ArgumentCaptor.forClass(ClientChatMessage.class);
+        verify(messageRepository).save(marker.capture());
+        assertEquals("false_12001@g.us_original", marker.getValue().getExternalMessageId());
+        assertEquals(ClientChatSenderRole.BOT, marker.getValue().getSenderRole());
+        verify(unansweredRepository, never()).save(any());
+    }
+
+    private ClientChatMessage incoming(String id, String text, LocalDateTime at) {
+        var message = new ClientChatMessage();
+        message.setChatId("12001@g.us");
+        message.setPlatform(ClientChatPlatform.WHATSAPP);
+        message.setDirection(ClientChatDirection.INCOMING);
+        message.setSenderRole(ClientChatSenderRole.CLIENT);
+        message.setExternalMessageId("false_12001@g.us_" + id);
+        message.setMessageText(text);
+        message.setMessageAt(at);
+        lenient().when(messageRepository.findByPlatformAndChatIdAndExternalMessageId(
+                message.getPlatform(), message.getChatId(), message.getExternalMessageId())).thenReturn(Optional.of(message));
+        return message;
+    }
+
+    private ClientChatUnansweredItem pendingWhatsApp(LocalDateTime first, ClientChatMessage last, List<ClientChatMessage> messages) {
+        var item = new ClientChatUnansweredItem();
+        item.setPlatform(last.getPlatform());
+        item.setChatId(last.getChatId());
+        item.setStatus(ClientChatUnansweredStatus.OPEN);
+        item.setFirstOpenedAt(first);
+        item.setLastClientMessageAt(last.getMessageAt());
+        item.setLastClientMessage(last);
+        when(unansweredRepository.findFirstByPlatformAndChatIdAndStatusOrderByLastClientMessageAtDesc(
+                item.getPlatform(), item.getChatId(), item.getStatus())).thenReturn(Optional.of(item));
+        when(messageRepository.findByPlatformAndChatIdAndDirectionAndMessageAtBetweenOrderByMessageAtAscIdAsc(
+                item.getPlatform(), item.getChatId(), ClientChatDirection.INCOMING, first, last.getMessageAt()))
+                .thenReturn(messages);
+        return item;
     }
 
     @Test

@@ -46,6 +46,12 @@ function installBrowserMessageIdentity() {
     if (model?.id && typeof id === "string" && id) {
       model.id = { ...model.id, _serialized: id };
     }
+    // A deletion can have a different MsgKey from the question it retracts.
+    // Preserve the original key before Puppeteer strips the MsgKey prototype.
+    const originalKey = message?.protocolMessageKey?._serialized;
+    if (model && message?.type === "revoked" && originalKey) {
+      model.protocolMessageKey = { ...model.protocolMessageKey, _serialized: originalKey };
+    }
     return model;
   };
   wrapped.otzivMessageIdentity = true;

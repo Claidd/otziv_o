@@ -28,9 +28,10 @@ public class WhatsAppGroupReplyDTO {
      */
     private String editOf;
     private Long editedAt;
+    private WhatsAppMessageControl control;
 
     public WhatsAppGroupReplyDTO(String clientId, String groupId, String groupName, String from, String fromName,
                                  String messageId, Long timestamp, boolean fromMe, Boolean systemGenerated, String message) {
-        this(clientId, groupId, groupName, from, fromName, messageId, timestamp, fromMe, systemGenerated, message, null, null);
+        this(clientId, groupId, groupName, from, fromName, messageId, timestamp, fromMe, systemGenerated, message, null, null, null);
     }
 }

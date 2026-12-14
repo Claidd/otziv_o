@@ -20,6 +20,7 @@ import com.hunt.otziv.manager_control.model.ManagerDailyControlActionType;
 import com.hunt.otziv.u_users.model.Manager;
 import com.hunt.otziv.u_users.model.User;
 import com.hunt.otziv.u_users.model.Worker;
+import com.hunt.otziv.whatsapp.dto.WhatsAppMessageControl;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -250,12 +251,16 @@ public class ClientChatMessageTrackerService {
                 || item.getLastClientMessageAt() == null) {
             return null;
         }
+        return countedStaffReplyAfter(item.getPlatform(), item.getChatId(), item.getLastClientMessageAt());
+    }
+
+    private ClientChatMessage countedStaffReplyAfter(ClientChatPlatform platform, String chatId, LocalDateTime at) {
         return messageRepository
                 .findByPlatformAndChatIdAndSenderRoleAndMessageAtAfterOrderByMessageAtAscIdAsc(
-                        item.getPlatform(),
-                        item.getChatId(),
+                        platform,
+                        chatId,
                         ClientChatSenderRole.STAFF,
-                        item.getLastClientMessageAt().minusNanos(1)
+                        at.minusNanos(1)
                 )
                 .stream()
                 .filter(message -> !ClientChatContentClassifier.reactionOnly(message.getMessageText()))
@@ -314,6 +319,81 @@ public class ClientChatMessageTrackerService {
                     // A prepared "no answer needed" review covered the old text; prepare it again.
                     events.publishEvent(new ClientChatReviewPrefetch.Requested(item.getId()));
                 });
+    }
+
+    /** A provider event is not a client question, a staff answer or an AI decision. */
+    @Transactional
+    public void trackWhatsAppControl(String chatId, WhatsAppMessageControl control, LocalDateTime messageAt) {
+        if (!enabled() || control == null || control.kind() == null || !hasText(chatId)
+                || chatId.length() > 160 || !chatId.endsWith("@g.us")
+                || !incomingKey(chatId, control.sourceId())) {
+            return;
+        }
+        boolean revoked = control.kind() == WhatsAppMessageControl.Kind.REVOKED;
+        String originalId = revoked && incomingKey(chatId, control.originalId()) ? control.originalId() : null;
+        var open = unansweredRepository.findFirstByPlatformAndChatIdAndStatusOrderByLastClientMessageAtDesc(
+                ClientChatPlatform.WHATSAPP, chatId, ClientChatUnansweredStatus.OPEN);
+        // Old gateways recorded the deletion notice and empty album envelope as attachments.
+        excludeWhatsAppMessage(chatId, control.sourceId(), messageAt, revoked && originalId == null);
+        if (originalId != null) {
+            excludeWhatsAppMessage(chatId, originalId, messageAt, true);
+        }
+        if (open.isEmpty()) return;
+        ClientChatUnansweredItem item = open.get();
+        ClientChatMessage last = item.getLastClientMessage();
+        if (last == null || last.getSenderRole() != ClientChatSenderRole.BOT
+                || !(control.sourceId().equals(last.getExternalMessageId())
+                    || last.getExternalMessageId() != null && last.getExternalMessageId().equals(originalId))
+                || item.getFirstOpenedAt() == null || item.getLastClientMessageAt() == null) {
+            return;
+        }
+        var pending = messageRepository.findByPlatformAndChatIdAndDirectionAndMessageAtBetweenOrderByMessageAtAscIdAsc(
+                ClientChatPlatform.WHATSAPP, chatId, ClientChatDirection.INCOMING,
+                item.getFirstOpenedAt(), item.getLastClientMessageAt()).stream()
+                .filter(m -> m.getSenderRole() == ClientChatSenderRole.CLIENT
+                        || m.getSenderRole() == ClientChatSenderRole.UNKNOWN)
+                .filter(m -> !autoIgnoreService.shouldIgnore(m.getMessageText()))
+                .toList();
+        if (!pending.isEmpty()) {
+            // Never discard another question or an individual photo along with its album header.
+            ClientChatMessage previous = pending.getLast();
+            item.setFirstOpenedAt(pending.getFirst().getMessageAt());
+            displayClientMessage(item, previous);
+            closeIfAlreadyAnswered(item);
+            return;
+        }
+        close(item, ClientChatUnansweredStatus.MISCLASSIFIED,
+                revoked ? "Сообщение удалено в WhatsApp" : "Служебный заголовок альбома WhatsApp",
+                ClientChatResolutionType.MISCLASSIFIED, null, "WHATSAPP_" + control.kind().name(),
+                null, null, false, ClientChatReplyQuality.NOT_APPLICABLE, null);
+    }
+
+    private static boolean incomingKey(String chatId, String id) {
+        return hasText(id) && id.length() <= 255 && id.startsWith("false_" + chatId + "_")
+                && id.length() > chatId.length() + 7;
+    }
+
+    private void excludeWhatsAppMessage(String chatId, String id, LocalDateTime at, boolean rememberDeletion) {
+        var existing = messageRepository.findByPlatformAndChatIdAndExternalMessageId(
+                ClientChatPlatform.WHATSAPP, chatId, id);
+        if (existing.isEmpty() && !rememberDeletion) return;
+        ClientChatMessage message = existing.orElseGet(() -> {
+            // Reserve the original unique key if the deletion arrived before the message.
+            ClientChatMessage marker = new ClientChatMessage();
+            marker.setPlatform(ClientChatPlatform.WHATSAPP);
+            marker.setDirection(ClientChatDirection.INCOMING);
+            marker.setChatId(chatId);
+            marker.setExternalMessageId(id);
+            marker.setMessageAt(at == null ? LocalDateTime.now() : at);
+            marker.setMessageText("Сообщение удалено в WhatsApp");
+            return marker;
+        });
+        if (message.getDirection() != ClientChatDirection.INCOMING
+                || message.getSenderRole() == ClientChatSenderRole.STAFF
+                || message.getSenderRole() == ClientChatSenderRole.BOT) return;
+        // Use the same non-actionable role as other gateway system events. Preserve the audit text.
+        message.setSenderRole(ClientChatSenderRole.BOT);
+        messageRepository.save(message);
     }
 
     private void reconcileExistingMessage(
@@ -716,6 +796,12 @@ public class ClientChatMessageTrackerService {
                 && message.getMessageAt() != null
                 && message.getMessageAt().isBefore(existing.get().getLastClientMessageAt())) {
             // A late copy of an older client message must not replace the newer question on the card.
+            var item = existing.get();
+            if (message.getPlatform() == ClientChatPlatform.WHATSAPP && item.getFirstOpenedAt() != null
+                    && message.getMessageAt().isBefore(item.getFirstOpenedAt())
+                    && countedStaffReplyAfter(message.getPlatform(), message.getChatId(), message.getMessageAt()) == null) {
+                item.setFirstOpenedAt(message.getMessageAt());
+            }
             return existing.get();
         }
         ClientChatUnansweredItem item = existing
@@ -730,10 +816,15 @@ public class ClientChatMessageTrackerService {
         item.setChatTitle(message.getChatTitle());
         item.setCompany(company);
         item.setManager(manager);
+        displayClientMessage(item, message);
+        return item;
+    }
+
+    private void displayClientMessage(ClientChatUnansweredItem item, ClientChatMessage message) {
         item.setLastClientMessage(message);
         item.setSenderExternalId(message.getSenderExternalId());
         item.setSenderName(message.getSenderName());
-        item.setLastMessageText(limit(message.getMessageText(), 4000));
+        item.setLastMessageText(limit(hasText(message.getEditedText()) ? message.getEditedText() : message.getMessageText(), 4000));
         item.setLastClientMessageAt(message.getMessageAt());
         item.setClosedAt(null);
         item.setCloseReason(null);
@@ -749,7 +840,6 @@ public class ClientChatMessageTrackerService {
         item.setAuditRequired(false);
         unansweredRepository.save(item);
         events.publishEvent(new ClientChatReviewPrefetch.Requested(item.getId()));
-        return item;
     }
 
     private void closeOpenItems(

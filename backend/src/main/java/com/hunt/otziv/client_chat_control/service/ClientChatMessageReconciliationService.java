@@ -135,7 +135,8 @@ public class ClientChatMessageReconciliationService implements com.hunt.otziv.cl
             }
             earliestOpenMessageByChat.merge(
                     item.getChatId().trim(),
-                    item.getLastClientMessageAt(),
+                    item.getFirstOpenedAt() != null && item.getFirstOpenedAt().isBefore(item.getLastClientMessageAt())
+                            ? item.getFirstOpenedAt() : item.getLastClientMessageAt(),
                     (left, right) -> left.isBefore(right) ? left : right
             );
         }
@@ -206,6 +207,12 @@ public class ClientChatMessageReconciliationService implements com.hunt.otziv.cl
                 .toList();
         for (WhatsAppReconciledMessage message : messages) {
             boolean fromMe = Boolean.TRUE.equals(message.fromMe());
+            if (message.control() != null) {
+                if (!fromMe && earliestMessageByChat.containsKey(message.groupId())) {
+                    trackerService.trackWhatsAppControl(message.groupId(), message.control(), messageAt(message.timestamp()));
+                }
+                continue;
+            }
             ClientChatSenderRole senderRoleOverride = Boolean.TRUE.equals(message.systemGenerated())
                     ? ClientChatSenderRole.BOT
                     : fromMe ? ClientChatSenderRole.STAFF : null;

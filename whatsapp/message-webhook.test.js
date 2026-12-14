@@ -19,6 +19,31 @@ const {
   trackedBody,
 } = require("./message-webhook");
 
+test("revocations and empty album headers use distinct durable control IDs in live and history", async () => {
+  const groupId = "12001@g.us";
+  const incoming = (key, type, body = "") => ({
+    id: `false_${groupId}_${key}`, from: groupId, author: "7@c.us", timestamp: 100, type, body,
+  });
+  const question = incoming("q", "chat", "Можно добавить фото?");
+  const deleted = { ...incoming("notice", "revoked"), protocolMessageKey: { _serialized: question.id } };
+  const messages = [question, deleted, incoming("a", "album"), incoming("p", "image"),
+    incoming("f", "chat", "[Вложение: revoked]"), incoming("c", "album", "С подписью")];
+  const calls = [];
+  const handle = createMessageHandler({ clientId: "test", postWebhook: async (_, data) => calls.push(data) });
+  for (const m of messages) await handle(m);
+  const history = await reconciliationPayloads({ groupId, messages, clientId: "test", afterTimestamp: 0 });
+  assert.deepEqual(calls.map(m => m.control), history.map(m => m.control));
+  assert.deepEqual(history[1].control, { kind: "REVOKED", sourceId: deleted.id, originalId: question.id });
+  assert.equal(history[2].control.kind, "ALBUM_HEADER");
+  assert.notEqual(history[2].messageId, messages[2].id);
+  assert.equal(history[3].message, "[Вложение: image]");
+  assert.equal(history.slice(3).some(m => m.control), false);
+  assert.equal(trackedBody(deleted), "");
+  const reuse = await reconciliationPayloads({ groupId, messages: [question, { ...question, type: "revoked" }] });
+  assert.equal(reuse.length, 2);
+  assert.notEqual(reuse[0].messageId, reuse[1].messageId);
+});
+
 test("reports a group message edit as its own event pointing at the original message", async () => {
   const calls = [];
   const handler = createEditHandler({

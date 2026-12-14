@@ -497,7 +497,9 @@ import {
                   <header>
                     <div>
                       <h3>{{ item.label }}</h3>
-                      <small>{{ item.reasonLabel }}</small>
+                      @if (item.reasonLabel && item.reasonLabel !== item.label) {
+                        <small>{{ item.reasonLabel }}</small>
+                      }
                     </div>
                     <span class="count-pill">{{ detailItemVisibleCount(item) }}</span>
                   </header>
@@ -519,7 +521,7 @@ import {
                           @if (canRequestWorkerTask(card)) {
                             <em class="reply-badge {{ workerReplyState(card) }}">{{ workerReplyLabel(card) }}</em>
                           }
-                          @if (slaTimer(card)) {
+                          @if ((card.type !== 'CLIENT_CHAT_UNANSWERED' || !card.status) && slaTimer(card)) {
                             <em class="sla-timer {{ slaTimerClass(card) }}">{{ slaTimer(card) }}</em>
                           }
                         </div>
@@ -571,7 +573,7 @@ import {
                         @if (card.contactText) {
                           <button type="button" class="muted" [class.done]="isContactTextCopied(card)" (click)="copyContactText(card)" [disabled]="!card.controlEntityId">
                             <span class="material-icons-sharp">{{ isContactTextCopied(card) ? 'done' : 'content_copy' }}</span>
-                            Текст
+                            {{ isContactTextCopied(card) ? 'Скопировано' : 'Скопировать' }}
                           </button>
                         }
                         @if (showRepair(card)) {
@@ -614,14 +616,19 @@ import {
                       @if (isUnanswered(card)) {
                         <div class="reply-box">
                           <textarea
-                            rows="3"
-                            placeholder="Ответ клиенту"
+                            rows="2"
+                            aria-label="Ответ клиенту"
+                            placeholder="Напишите ответ клиенту"
                             [ngModel]="replyText(card)"
                             (ngModelChange)="setReplyText(card, $event)"
                           ></textarea>
                           <button type="button" class="send-button" (click)="replyClient(card)" [disabled]="!canReply(card)">
                             <span class="material-icons-sharp">send</span>
-                            Отправить
+                            Отправить в чат
+                          </button>
+                          <button type="button" class="muted wide" (click)="verifyReply(card)" [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId">
+                            <span class="material-icons-sharp">sync</span>
+                            Проверить чат
                           </button>
                           <button
                             type="button"
@@ -631,39 +638,38 @@ import {
                             title="DeepSeek проверит сообщение; без подтверждения карточка останется открытой"
                           >
                             <span class="material-icons-sharp">visibility_off</span>
-                            Проверить: ответ не нужен
-                          </button>
-                          <button type="button" class="muted wide" (click)="verifyReply(card)" [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId">
-                            <span class="material-icons-sharp">sync</span>
-                            Проверить ответ
+                            Проверить, нужен ли ответ
                           </button>
                           @if (card.type === 'CLIENT_CHAT_UNANSWERED') {
-                            <button
-                              type="button"
-                              class="muted wide"
-                              (click)="markAnsweredOutsideChat(card)"
-                              [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId"
-                              title="Вы ответили клиенту лично или в другом чате: опишите это в комментарии, владелец проверит"
-                            >
-                              <span class="material-icons-sharp">mark_chat_read</span>
-                              Ответил в другом мессенджере
-                            </button>
-                            <button
-                              type="button"
-                              class="muted wide"
-                              (click)="reportStaleChatInvite(card)"
-                              [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId"
-                              title="Ссылка на чат не открывает группу: получить актуальную ссылку, ничего не меняя и не отправляя"
-                            >
-                              <span class="material-icons-sharp">link_off</span>
-                              Ссылка-приглашение устарела
-                            </button>
-                            @if (staleInviteUrl(card); as inviteUrl) {
-                              <button type="button" class="muted wide" (click)="openLink(inviteUrl)">
-                                <span class="material-icons-sharp">link</span>
-                                Открыть актуальную ссылку
+                            <details class="wide more-chat-actions">
+                              <summary>Другие действия</summary>
+                              <button
+                                type="button"
+                                class="muted wide"
+                                (click)="markAnsweredOutsideChat(card)"
+                                [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId"
+                                title="Вы ответили клиенту лично или в другом чате: опишите это в комментарии, владелец проверит"
+                              >
+                                <span class="material-icons-sharp">mark_chat_read</span>
+                                Ответил в другом чате
                               </button>
-                            }
+                              <button
+                                type="button"
+                                class="muted wide"
+                                (click)="reportStaleChatInvite(card)"
+                                [disabled]="!card.controlEntityId || mutatingId() === card.controlEntityId"
+                                title="Ссылка на чат не открывает группу: получить актуальную ссылку, ничего не меняя и не отправляя"
+                              >
+                                <span class="material-icons-sharp">link_off</span>
+                                Ссылка на чат устарела
+                              </button>
+                              @if (staleInviteUrl(card); as inviteUrl) {
+                                <button type="button" class="muted wide" (click)="openLink(inviteUrl)">
+                                  <span class="material-icons-sharp">link</span>
+                                  Открыть актуальную ссылку
+                                </button>
+                              }
+                            </details>
                           }
                         </div>
                       } @else if (card.contactText) {
@@ -912,7 +918,7 @@ import {
     .worker-stats span { color:var(--otziv-info); font-size:.62rem; font-weight:800; }
     .control-list { display:grid; gap:.65rem; }
     .control-section { display:grid; gap:.52rem; padding:.65rem; }
-    .control-section>header,.control-card>header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.48rem; }
+    .control-section>header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.48rem; }
     .count-pill,.control-card>header span { display:inline-flex; min-height:1.55rem; align-items:center; border:1px solid rgba(47,159,149,.22); border-radius:999px; padding:0 .58rem; color:var(--control-success-color); background:var(--control-success-surface); font-size:.58rem; font-weight:1000; }
     .control-card { display:grid; gap:.5rem; padding:.62rem; }
     .control-card.danger { border-color:rgba(237,45,91,.38); }
@@ -923,8 +929,11 @@ import {
     .control-card[data-sla="sla-late"]:not(.reply-answered):not(.reply-pending):not(.reply-overdue) { border-color:rgba(231,180,52,.5); }
     .control-card[data-sla="sla-overdue"]:not(.reply-answered):not(.reply-pending):not(.reply-overdue) { border-color:rgba(237,45,91,.52); }
     .control-card.resolved { opacity:.72; }
-    .card-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.25rem; }
+    .control-card>header { display:grid; grid-template-columns:minmax(0,1fr); gap:.32rem; }
+    .control-card>header>strong { color:var(--otziv-dark); font-size:1rem; line-height:1.25; overflow-wrap:anywhere; }
+    .card-badges { display:flex; min-width:0; flex-wrap:wrap; gap:.3rem; overflow-wrap:anywhere; }
     .card-badges>span,.card-badges>em { display:inline-flex; min-height:1.55rem; align-items:center; border:1px solid rgba(47,159,149,.22); border-radius:999px; padding:0 .58rem; font-size:.56rem; font-style:normal; font-weight:1000; }
+    .control-card .card-badges>* { max-width:100%; padding:.2rem .56rem; font-size:max(.65rem,12px); line-height:1.3; font-weight:700; }
     .reply-badge.answered,.sla-timer.sla-target { border-color:rgba(47,159,149,.3); color:var(--control-success-color); background:var(--control-success-surface); }
     .reply-badge.pending,.sla-timer.sla-late { border-color:rgba(231,180,52,.36); color:var(--control-warning-color); background:var(--control-warning-surface); }
     .reply-badge.overdue,.reply-badge.failed,.sla-timer.sla-overdue { border-color:rgba(237,45,91,.34); color:var(--control-danger-color); background:var(--control-danger-surface); }
@@ -932,7 +941,8 @@ import {
     .card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.38rem; }
     .card-grid button,.card-grid div { display:grid; min-width:0; align-content:center; justify-items:center; border-radius:.72rem; padding:.34rem; color:var(--otziv-dark); background:var(--control-surface); }
     .card-grid span { color:var(--otziv-info); font-size:.55rem; font-weight:800; }
-    .card-grid strong { max-width:100%; overflow:hidden; font-size:.66rem; text-overflow:ellipsis; white-space:nowrap; }
+    .card-grid strong { min-width:0; max-width:100%; overflow-wrap:anywhere; font-size:max(.7rem,13px); }
+    .card-grid button { min-height:46px; color:var(--otziv-dark); background:var(--control-chip-surface); }
     .reason-text,.comment-text,.worker-answer,.delivery-error { margin:0; min-width:0; border:1px solid rgba(103,116,131,.13); border-radius:.72rem; padding:.55rem; color:var(--otziv-dark); background:var(--control-surface); font-size:.66rem; font-weight:800; line-height:1.36; overflow-wrap:anywhere; }
     .delivery-error { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:.35rem; border-color:rgba(237,45,91,.32); color:var(--control-danger-color); background:var(--control-danger-surface); }
     .worker-answer { border-color:rgba(47,159,149,.22); background:var(--control-success-surface); }
@@ -946,15 +956,41 @@ import {
     .risk-actions button,.item-actions button { display:inline-flex; align-items:center; justify-content:center; gap:.28rem; min-height:2.15rem; border:1px solid rgba(108,155,207,.22); border-radius:999px; padding:0 .58rem; background:var(--control-surface); font-size:.62rem; font-weight:1000; }
     .risk-actions .danger { border-color:rgba(237,45,91,.3); color:var(--control-danger-color); background:var(--control-danger-surface); }
     .item-actions textarea { grid-column:1 / -1; }
-    .reply-box { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.42rem; align-items:stretch; }
+    .reply-box { display:grid; grid-template-columns:minmax(0,1fr); gap:.42rem; }
+    .control-card .reason-text { font-size:max(.75rem,14px); font-weight:600; line-height:1.45; white-space:pre-wrap; }
+    .control-card .action-grid button,.reply-box button,.more-chat-actions summary {
+      display:flex; align-items:center; justify-content:center; gap:.4rem; width:100%;
+      min-height:44px; padding:.45rem .38rem; border-radius:.7rem; font-size:max(.69rem,13px);
+      line-height:1.28; font-weight:700; text-align:center; white-space:normal;
+    }
+    .reply-box button.muted,.more-chat-actions summary {
+      border:1px solid rgba(108,155,207,.32); color:var(--otziv-dark); background:var(--control-surface);
+    }
+    .control-card .action-grid .muted:not(.done) { color:var(--otziv-dark); }
+    .reply-box .material-icons-sharp { flex:none; font-size:1rem; color:var(--otziv-primary); }
+    .reply-box .send-button:not(:disabled) { color:white; background:#087668; }
+    .reply-box .send-button .material-icons-sharp { color:inherit; }
+    .reply-box textarea,.control-card .card-comment { font-size:max(.75rem,16px); font-weight:500; }
+    .more-chat-actions summary { cursor:pointer; }
+    .more-chat-actions summary::after { content:''; width:.45rem; height:.45rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+    .more-chat-actions[open] summary::after { transform:rotate(225deg); }
+    .more-chat-actions button { margin-top:.38rem; }
     textarea { width:100%; min-width:0; border:1px solid rgba(103,116,131,.18); border-radius:.78rem; padding:.58rem; color:var(--otziv-dark); background:var(--control-surface); font:800 .68rem/1.35 var(--otziv-font-family); resize:vertical; }
     .reply-box .wide { grid-column:1 / -1; }
     .send-message { width:100%; border-radius:.82rem; }
     .card-comment { min-height:2.5rem; }
     .mobile-empty-state { display:grid; place-items:center; gap:.35rem; border:1px dashed rgba(108,155,207,.28); border-radius:.9rem; padding:1.2rem; color:var(--otziv-info); background:var(--control-soft-surface); font-size:.72rem; font-weight:900; text-align:center; }
+    @media (max-width:480px) {
+      .control-section { padding:.42rem; }
+      .control-card { padding:.55rem; }
+      .card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .card-grid div { grid-column:1/-1; display:flex; justify-content:space-between; gap:.4rem; align-items:center; border:0; background:none; }
+      .card-grid div strong { text-align:right; }
+      .card-grid span { font-size:max(.64rem,12px); }
+    }
     @media (max-width:380px) {
       .control-top,.detail-head,.manager-overview>header,.audit-panel>header { grid-template-columns:1fr; }
-      .manager-card>header,.overview-chips,.detail-actions,.card-grid,.action-grid,.risk-actions,.item-actions,.reply-box { grid-template-columns:1fr; }
+      .manager-card>header,.overview-chips,.detail-actions,.risk-actions,.item-actions { grid-template-columns:1fr; }
       .audit-panel-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .audit-resolution { grid-template-columns:1fr; }
       .audit-resolution label,.audit-resolution textarea { grid-column:auto; }
@@ -1814,10 +1850,10 @@ export class ManagerControlPage implements OnInit, OnDestroy {
     this.error.set(null);
     try {
       const result = await this.managerControlApi.reconcileManagerControlClientMessages(managerId).toPromise();
+      await this.loadDetails(managerId, true);
       this.notice.set(result && result.closedItems > 0
-        ? 'Ответ найден. Отвеченные карточки закрыты.'
-        : 'Ответ не найден. Карточка остаётся в замечаниях.');
-      await this.loadDetails(managerId);
+        ? `Чаты проверены. Закрыто карточек: ${result.closedItems}.`
+        : 'Чаты проверены. Новых оснований для закрытия нет.');
       await this.loadSummaryOnly();
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Не удалось проверить чат.'));

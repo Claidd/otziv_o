@@ -42,6 +42,8 @@ test("live prototype and transported message both support library lookups after 
   const transported = JSON.parse(JSON.stringify(WWebJS.getChatModel({ lastReceivedKey: key })));
   assert.equal(transported.lastMessage.id._serialized, key.toString());
   assert.equal(transported.lastMessage.id.remote, "120000@g.us");
+  const deleted = WWebJS.getMessageModel({ id: key, type: "revoked", protocolMessageKey: new MsgKey() });
+  assert.equal(JSON.parse(JSON.stringify(deleted)).protocolMessageKey._serialized, key.toString());
   key._serialized = "legacy-own-field";
   assert.equal(key._serialized, "legacy-own-field");
 });

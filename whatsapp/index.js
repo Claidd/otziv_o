@@ -619,6 +619,13 @@ function wireClientEvents(instance, current, trackEvent) {
       });
     });
   });
+  instance.on("message_revoke_everyone", (message) => {
+    if (!current()) return;
+    trackEvent(() => handleIncomingMessage(message)).catch((error) => {
+      log("warn", "Message revocation webhook failed", { stage: error.stage || "delivery", status: error.status });
+    });
+  });
+
   instance.on("message_edit", (message, newBody) => {
     if (!current()) return;
     trackEvent(() => handleEditedMessage(message, newBody)).catch((error) => {

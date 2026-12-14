@@ -1042,6 +1042,7 @@
                         class="detail-example {{ slaCardClass(example) }}"
                         [class.handled]="example.itemStatus && example.itemStatus !== 'OPEN'"
                         [class.waiting-client]="isWaitingForClientExample(example)"
+                        [class.chat-question]="isUnansweredClientMessage(example)"
                       >
                         <span class="material-icons-sharp">{{ exampleIcon(example) }}</span>
                         <div class="detail-example-body">
@@ -1079,7 +1080,7 @@
                                     {{ workerNotificationBadgeLabel(example) }}
                                   </span>
                                 }
-                                @if (slaTimer(example)) {
+                                @if ((!isUnansweredClientMessage(example) || !example.status) && slaTimer(example)) {
                                   <span class="detail-sla-timer {{ slaTimerClass(example) }}">
                                     <span class="material-icons-sharp">timer</span>
                                     {{ slaTimer(example) }}
@@ -1581,7 +1582,7 @@
                           }
 
                           @if (isUnansweredClientMessage(example)) {
-                            <div class="review-followup order-open-action">
+                            <div class="review-followup order-open-action chat-checks">
                               @if (chatUrl(example)) {
                                 <a class="review-action client-action" [href]="chatUrl(example)" target="_blank" rel="noopener">
                                   <span class="material-icons-sharp">forum</span>
@@ -1591,64 +1592,66 @@
                               <button
                                 type="button"
                                 class="review-action secondary-action"
+                                (click)="verifyUnansweredReply(example)"
+                                [disabled]="isConcreteUpdating(example.controlEntityId)"
+                                title="Сверить с историей чата ответы сотрудников и удалённые сообщения WhatsApp"
+                              >
+                                <span class="material-icons-sharp">sync</span>
+                                Проверить чат
+                              </button>
+                              <button
+                                type="button"
+                                class="review-action secondary-action chat-check-needed"
                                 (click)="markUnansweredNoResponseNeeded(example)"
                                 [disabled]="isConcreteUpdating(example.controlEntityId)"
                                 title="DeepSeek проверит сообщение; без его подтверждения карточка останется открытой"
                               >
                                 <span class="material-icons-sharp">visibility_off</span>
-                                Проверить: ответ не нужен
+                                Проверить, нужен ли ответ
                               </button>
-                              <button
-                                type="button"
-                                class="review-action secondary-action"
-                                (click)="deferUnansweredMessage(example)"
-                                [disabled]="isConcreteUpdating(example.controlEntityId)"
-                                title="Зафиксировать комментарий; карточка останется открытой до подтвержденного ответа"
-                              >
-                                <span class="material-icons-sharp">schedule</span>
-                                Оставить открытой
-                              </button>
-                              <button
-                                type="button"
-                                class="review-action secondary-action"
-                                (click)="verifyUnansweredReply(example)"
-                                [disabled]="isConcreteUpdating(example.controlEntityId)"
-                                title="Повторно проверить чат и закрыть карточку только при найденном ответе сотрудника"
-                              >
-                                <span class="material-icons-sharp">sync</span>
-                                Проверить ответ
-                              </button>
-                              <button
-                                type="button"
-                                class="review-action secondary-action"
-                                (click)="markUnansweredAsStaffMessage(example)"
-                                [disabled]="isConcreteUpdating(example.controlEntityId)"
-                                title="Это сообщение написал сотрудник, а не клиент"
-                              >
-                                <span class="material-icons-sharp">badge</span>
-                                Это сотрудник
-                              </button>
-                              <button
-                                type="button"
-                                class="review-action secondary-action"
-                                (click)="markUnansweredAnsweredOutsideChat(example)"
-                                [disabled]="isConcreteUpdating(example.controlEntityId)"
-                                title="Вы ответили клиенту лично или в другом чате: опишите это в комментарии по карточке, владелец проверит"
-                              >
-                                <span class="material-icons-sharp">mark_chat_read</span>
-                                Ответил в другом мессенджере
-                              </button>
-                              <button
-                                type="button"
-                                class="review-action secondary-action"
-                                (click)="reportStaleChatInvite(example)"
-                                [disabled]="isConcreteUpdating(example.controlEntityId)"
-                                title="Ссылка на чат компании не открывает группу: получить актуальную ссылку, ничего не меняя и не отправляя"
-                              >
-                                <span class="material-icons-sharp">link_off</span>
-                                Ссылка-приглашение устарела
-                              </button>
-                              <small>{{ example.contactText || 'Последнее сообщение клиента сохранено в карточке' }}</small>
+                              <details class="chat-other">
+                                <summary>Другие действия</summary>
+                                <button
+                                  type="button"
+                                  class="review-action secondary-action"
+                                  (click)="deferUnansweredMessage(example)"
+                                  [disabled]="isConcreteUpdating(example.controlEntityId)"
+                                  title="Зафиксировать комментарий; карточка останется открытой до подтвержденного ответа"
+                                >
+                                  <span class="material-icons-sharp">schedule</span>
+                                  Оставить открытой
+                                </button>
+                                <button
+                                  type="button"
+                                  class="review-action secondary-action"
+                                  (click)="markUnansweredAsStaffMessage(example)"
+                                  [disabled]="isConcreteUpdating(example.controlEntityId)"
+                                  title="Это сообщение написал сотрудник, а не клиент"
+                                >
+                                  <span class="material-icons-sharp">badge</span>
+                                  Это сотрудник
+                                </button>
+                                <button
+                                  type="button"
+                                  class="review-action secondary-action"
+                                  (click)="markUnansweredAnsweredOutsideChat(example)"
+                                  [disabled]="isConcreteUpdating(example.controlEntityId)"
+                                  title="Вы ответили клиенту лично или в другом чате: опишите это в комментарии по карточке, владелец проверит"
+                                >
+                                  <span class="material-icons-sharp">mark_chat_read</span>
+                                  Ответил в другом чате
+                                </button>
+                                <button
+                                  type="button"
+                                  class="review-action secondary-action"
+                                  (click)="reportStaleChatInvite(example)"
+                                  [disabled]="isConcreteUpdating(example.controlEntityId)"
+                                  title="Ссылка на чат компании не открывает группу: получить актуальную ссылку, ничего не меняя и не отправляя"
+                                >
+                                  <span class="material-icons-sharp">link_off</span>
+                                  Ссылка на чат устарела
+                                </button>
+                              </details>
                             </div>
                             @if (staleChatInviteResult(example); as invite) {
                               <div class="detail-example-text" role="status">
@@ -1671,8 +1674,7 @@
                                 <div>
                                   <strong>Ответить клиенту сейчас</strong>
                                   <small>
-                                    Сообщение уйдёт в этот чат, а карточка
-                                    {{ isClientChatAudit(example) ? 'проверки' : 'без ответа' }} закроется.
+                                    Ответ получит клиент в этом чате. После подтверждения отправки карточка закроется.
                                   </small>
                                 </div>
                               </div>
