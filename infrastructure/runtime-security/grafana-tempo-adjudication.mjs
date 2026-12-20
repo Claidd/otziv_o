@@ -115,6 +115,21 @@ export function matchingFindings(report, review) {
   return decisions;
 }
 
+// The same Grafana product version was built with different Go patch releases.
+// Select only a pinned reader. Inspection still verifies the complete executable
+// and build info against the chosen review before accepting any finding.
+export function selectGrafanaCompilerProofs(report, candidates) {
+  if (new Set(candidates.map(({review}) => review.binary.buildInfoReader)).size <= 1) return candidates;
+  const target = candidates[0].review.binary.path;
+  const libraries = report.Results.filter(row => row.Type === 'gobinary' && row.Target === target)
+    .flatMap(row => row.Packages || []).filter(pkg => pkg.Name === 'stdlib');
+  if (libraries.length !== 1) throw new Error('adjudication_compiler_ambiguous');
+  const selected = candidates.filter(({review}) =>
+    review.binary.path === target && libraries[0].Version === review.binary.goVersion.replace(/^go/, 'v'));
+  if (!selected.length) throw new Error('adjudication_compiler_unknown');
+  return selected;
+}
+
 export async function adjudicateGrafanaImage(report, reportBytes, immutableImageId, scratch) {
   const base = { schema: 'otziv-image-adjudication-v1', rawReportSha256: sha256(reportBytes),
     imageConfigId: report.Metadata?.ImageID, immutableImageId, rawReportModified: false, decisions: [] };
@@ -125,7 +140,8 @@ export async function adjudicateGrafanaImage(report, reportBytes, immutableImage
       version === C36_PRODUCT_VERSION ? ['c36'] :
       version === C30_PRODUCT_VERSION ? ['c30'] : ['original', 'c15', 'c29'];
     const candidates = await Promise.all(generations.map(loadReviewedProof));
-    const matching = candidates.filter(candidate => matchingFindings(report, candidate.review).length);
+    const matching = selectGrafanaCompilerProofs(report,
+      candidates.filter(candidate => matchingFindings(report, candidate.review).length));
     if (!matching.length) return { ...base, status: 'NOT_APPLICABLE' };
     const observed = await inspectReviewedGoBinary(report, immutableImageId, scratch, matching.map(candidate => candidate.review));
     const { review, reviewSha256 } = matching.find(candidate => candidate.review.binary.sha256 === observed.binarySha256);
