@@ -173,7 +173,7 @@ function Assert-LocalRestoreContract {
     if ($VolumeName -cnotmatch '^otziv-prod-local_mysql_973_[a-z0-9][a-z0-9_-]*$') {
         throw 'Restore requires a dedicated otziv-prod-local_mysql_973_ volume; legacy MySQL volumes are never reused or removed.'
     }
-    $image = 'ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7'
+    $image = 'ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87'
     $configuration = Get-LocalRestoreDockerJson -Arguments ($ComposeArguments + @('config', '--format', 'json'))
     $mysql = $configuration.services.mysql
     $volume = $configuration.volumes.mysql_data
@@ -202,7 +202,7 @@ function Assert-LocalRestoreContract {
         }
     }
     $imageMetadata = @(Get-LocalRestoreDockerJson -Arguments @('image', 'inspect', $image))[0]
-    if ($imageMetadata.Id -notin @('sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7', 'sha256:fd0915c7d62ea374bcc854d5a830dedd2f526b511401ef2d3d794d9aa26fb95a') -or
+    if ($imageMetadata.Id -notin @('sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87', 'sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f') -or
         $imageMetadata.Os -cne 'linux' -or $imageMetadata.Architecture -cne 'amd64' -or
         ($imageMetadata.Config.Entrypoint -join "`n") -cne '/entrypoint.sh' -or $image -notin $imageMetadata.RepoDigests) {
         throw 'The reviewed local MySQL image is not present with the expected immutable identity.'
@@ -282,7 +282,7 @@ function Initialize-EmptyLocalMySqlVolume {
     param([Parameter(Mandatory)][string]$VolumeName, [Parameter(Mandatory)][string]$Image)
 
     if ($VolumeName -cnotmatch '^otziv-prod-local_mysql_973_[a-z0-9][a-z0-9_-]*$' -or
-        $Image -cne 'ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7') {
+        $Image -cne 'ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87') {
         throw 'Empty-volume initialization requires the reviewed local 9.7.3 image and versioned volume.'
     }
     $existing = @(& docker volume ls -q --filter "name=^${VolumeName}$" 2>$null)

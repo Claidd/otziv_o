@@ -1,0 +1,19 @@
+{
+  "component": "dozzle",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:a857c0545c2b15571036f43a6bc4ae60beca86b4ab107aaa8c40097a5590481e",
+  "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+  "run": "50677121046",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c72-dozzle.json",
+    "sha256": "caf7024893dc1a7424c07fed1633b74d03b24f11a04c32f2e072f7753bd58ced"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c72-dozzle/publication/publication.json",
+    "sha256": "4c238ffa8e0ef90fc21e7d213c98c4cb6cb114db25670d589889cad105ecfdad"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c72-dozzle/anonymous/anonymous-download.json",
+    "sha256": "0aec72a128d683b9a9e1480e3e21c252fa6b8c95c01a622dff854539099c3ae1"
+  }
+}

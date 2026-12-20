@@ -1,0 +1,18 @@
+{
+  "schema": "otziv-image-adjudication-v1",
+  "rawReportSha256": "641dfa5c790f53f8be45e89f27f96d66ac1871922f834ba45ec08c29c237bc81",
+  "imageConfigId": "sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f",
+  "immutableImageId": "sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f",
+  "rawReportModified": false,
+  "decisions": [],
+  "status": "NOT_APPLICABLE",
+  "alloy": {
+    "schema": "otziv-alloy-adjudication-v1",
+    "rawReportSha256": "641dfa5c790f53f8be45e89f27f96d66ac1871922f834ba45ec08c29c237bc81",
+    "imageConfigId": "sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f",
+    "immutableImageId": "sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f",
+    "rawReportModified": false,
+    "decisions": [],
+    "status": "NOT_APPLICABLE"
+  }
+}

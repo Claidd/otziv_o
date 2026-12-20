@@ -71,7 +71,16 @@ for (const component of C68_COMPONENTS) {
     assert.equal(reviewedImageSetForComponent(component, path).name, `c68-${component}`);
     const parentFolder = PREFIX + 'proofs/' + C68_PARENTS[component] + '/publication/';
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
-    const current = activations.images.find(entry => entry.component === component);
+    let current = activations.images.find(entry => entry.component === component);
+    // Verify the new link, then check the original C68 -> C71 lineage below.
+    if (current.manifest.path === PREFIX + `reviewed-images-c72-${component}.json`) {
+      const successor = JSON.parse(await read(current.manifest.path)).images[0];
+      assert.deepEqual(current, JSON.parse(await read(PREFIX + `proofs/c72-${component}/activation-candidate.json`)));
+      const generation = component === 'node' ? 'c70'
+        : ['phpmyadmin', 'minio', 'mc', 'grafana'].includes(component) ? 'c71' : 'c68';
+      current = JSON.parse(await read(PREFIX + `proofs/${generation}-${component}/activation-candidate.json`));
+      assert.equal(successor.candidateBaseRef, current.reference);
+    }
     const active = JSON.parse(await read(PREFIX + `proofs/c68-${component}/activation-candidate.json`));
     if (['phpmyadmin', 'minio', 'mc', 'grafana'].includes(component) &&
         current.manifest.path === PREFIX + `reviewed-images-c71-${component}.json`) {

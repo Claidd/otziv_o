@@ -30,7 +30,7 @@ services:
 
   mysql:
     # A fresh development volume retains older engine data separately.
-    image: ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7
+    image: ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87
     container_name: my-mysql
     command:
       - mysqld
@@ -57,7 +57,7 @@ services:
       internal_net:
 
   nginx:
-    image: ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c
+    image: ghcr.io/claidd/otziv-security@sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0
     ports:
       - '127.0.0.1:80:80'
       - '127.0.0.1:443:443'
@@ -229,7 +229,7 @@ services:
       - frontend_node_modules:/deps
 
   frontend:
-    image: ghcr.io/claidd/otziv-security@sha256:4e5af8e3ef900e45410347be5d69a976977190e9ca8b78f7ecace49175b4b494
+    image: ghcr.io/claidd/otziv-security@sha256:9960bbfc6f57a03ced4808c0cd265654e4fd43bc47485864a6c4bc1de6bd4862
     working_dir: /app
     command: ["node", "node_modules/@angular/cli/bin/ng.js", "serve", "--host", "0.0.0.0", "--port", "4200", "--poll", "1000", "--proxy-config", "proxy.docker.conf.json"]
     ports:
@@ -251,7 +251,7 @@ services:
       internal_net:
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:c26d5a816830ed7652851953e5a0746122456dd57a07f8a003e1e60158eb31c3
+    image: ghcr.io/claidd/otziv-security@sha256:fe1c26559d5aca56c09540b032264428898db15e90c33fcd75dea7af14fcba4c
     profiles: ["db-admin"]
     ports:
       - "127.0.0.1:6571:80"
@@ -271,7 +271,7 @@ services:
       internal_net:
 
   log-viewer:
-    image: ghcr.io/claidd/otziv-security@sha256:1fb7570b8599b45320a1699033d6120e2308247c4ca663a704598d76a79b4d22
+    image: ghcr.io/claidd/otziv-security@sha256:a857c0545c2b15571036f43a6bc4ae60beca86b4ab107aaa8c40097a5590481e
     profiles: ["observability"]
     container_name: log-viewer
     ports:
@@ -285,7 +285,7 @@ services:
       - internal_net
 
   keycloak-postgres:
-    image: ghcr.io/claidd/otziv-security@sha256:c1529c5114b4cee03950f92b764b1be7d938eac4cc3db23b6ac9cee08eda42fb
+    image: ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7
     container_name: otziv-keycloak-postgres
     environment:
       POSTGRES_USER: keycloak
@@ -333,7 +333,7 @@ services:
       - internal_net
 
   prometheus:
-    image: ghcr.io/claidd/otziv-security@sha256:f3a417796d3c7b32de73e8d2cfaac3eddb39fa237a4cc6a5d05afd2c866606b7
+    image: ghcr.io/claidd/otziv-security@sha256:180ed836e007086b4a368571b1312ed1ac503dc638a9c230d09b6d8f51f85681
     profiles: ["observability"]
     container_name: otziv-prometheus
     ports:
@@ -345,7 +345,7 @@ services:
       - internal_net
 
   loki:
-    image: ghcr.io/claidd/otziv-security@sha256:373fd831951673807732b3393d9f5da293475fe2842cb6bc9f5e7ae03fe73b46
+    image: ghcr.io/claidd/otziv-security@sha256:84a800603bb06f66834f0a340ec396a5e646703f8894a9604a787f5b1a0031bc
     profiles: ["observability"]
     container_name: otziv-loki
     command: -config.file=/etc/loki/loki-config.yaml
@@ -365,7 +365,7 @@ services:
       start_period: 40s
 
   tempo:
-    image: ghcr.io/claidd/otziv-security@sha256:48f1a464574beab646b3d63c67324d9eafa072b6630c1b4bd3d0afeb3da2ed00
+    image: ghcr.io/claidd/otziv-security@sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c
     stop_grace_period: 30s
     profiles: ["observability"]
     container_name: otziv-tempo

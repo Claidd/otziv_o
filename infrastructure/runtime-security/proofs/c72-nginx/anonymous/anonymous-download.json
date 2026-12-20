@@ -1,0 +1,82 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "nginx",
+  "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+  "run": "50677128224",
+  "attempt": "1",
+  "manifestSet": "c72-nginx",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c72-nginx.json",
+  "runner": "GitHub Actions 1000046201",
+  "startedAt": "2026-12-20T20:41:22.225Z",
+  "sourcePublicationSha256": "f5ef1a3786f30ac68696e559afaacf05c5ee1d192057887ddcc992da0703826f",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:c04f1f96230d786b27dca7795f6393d39cbc2ff060e0a4b0511097b4236274c7",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:c04f1f96230d786b27dca7795f6393d39cbc2ff060e0a4b0511097b4236274c7",
+        "size": 6179
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:6dbd4f5063f10d2b2b480edcfb594b97a996fa5d7d1bd070ddfc81adc0f69665",
+        "size": 43435
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:1122c25b9b2ceaeafc97714b0e606a9843702837b2108c1edc0e3f6d8f9c26e3",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:af90bcb26ff2cc93c62215f53915ed853ee65b8a4c5af220baa209cdf366f404",
+        "size": 694503
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:3238d526e65f009751d1b0d2b1702f0df7b504002a3db5b20bf426fd431fc16e",
+        "size": 31423
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:6dbd4f5063f10d2b2b480edcfb594b97a996fa5d7d1bd070ddfc81adc0f69665",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "nginx",
+    "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; C38 nginx/config/modules and unrelated packages unchanged",
+    "com.otziv.security.c50": "C50: official musl security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c52": "C52: official libxslt security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c59": "Official Nginx 1.30.7 and ABI-matched modules; configuration and unrelated packages unchanged",
+    "com.otziv.security.c61": "Official libxml2/PHP fixes; configuration and unrelated packages unchanged",
+    "com.otziv.security.c65": "Official libxml2 fix; application and unrelated packages unchanged",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 nginx/config/modules and all other packages unchanged",
+    "com.otziv.security.expat-refresh": "C47: official Alpine3.24 libexpat2.10.0-r0; C41 server/application/config and unrelated packages unchanged",
+    "com.otziv.security.patch": "Official nginx 1.30.6 stable and matching modules; preserve unrelated C31 packages",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; C47 server/application/config and unrelated packages unchanged",
+    "maintainer": "NGINX Docker Maintainers <docker-maint@nginx.com>"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-20T20:41:29.155Z"
+}

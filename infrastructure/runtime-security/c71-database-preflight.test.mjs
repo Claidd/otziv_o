@@ -26,7 +26,8 @@ test('C71 preflight verifies both database upgrades and the exact issuer togethe
     const row=inventory.find(item=>item.image===entry.reference);
     assert.ok(row);
     row.image=proposed.reference;
-    Object.assign(entry,proposed);
+    // Test the historical pair without inheriting the active generation's acceptance.
+    activations.images[activations.images.indexOf(entry)]=proposed;
   }
   const verified=await validateReviewedDefaults(inventory,baseline,activations,read,true);
   assert.ok(verified.length>0);

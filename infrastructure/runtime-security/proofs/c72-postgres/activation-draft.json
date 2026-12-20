@@ -1,0 +1,24 @@
+{
+  "schema": "otziv-reviewed-image-activation-draft-v1",
+  "activationReady": false,
+  "remaining": "same-volume C36 -> C51 PostgreSQL acceptance and active Keycloak coupling",
+  "entry": {
+    "component": "postgres",
+    "reference": "ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7",
+    "commit": "4a17185515c1bf2449ac0489bee012ba277cebdf",
+    "run": "50677579937",
+    "attempt": "1",
+    "manifest": {
+      "path": "infrastructure/runtime-security/reviewed-images-c72-postgres.json",
+      "sha256": "0e9f2889e1588aed9a7f8f362d51c5c843253e71ab543bb1e3f3dd375e8a9384"
+    },
+    "publication": {
+      "path": "infrastructure/runtime-security/proofs/c72-postgres/publication/publication.json",
+      "sha256": "cc40f9dcb265bfe1379db1cc4e600d9255f5369980d6c115ae0f7ff4dcfd8bf4"
+    },
+    "anonymous": {
+      "path": "infrastructure/runtime-security/proofs/c72-postgres/anonymous/anonymous-download.json",
+      "sha256": "49a5ed4604eb36cb985bdad4cd803aa83b0467e51641ef70374b7668543f4e9b"
+    }
+  }
+}
