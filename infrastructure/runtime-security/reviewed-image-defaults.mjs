@@ -69,6 +69,14 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/anonymous/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/vulnerabilities.sbom.cdx.json', 'bf2e61c1826fc5ef5abfa075261e9e6e16b9555a07291075e8df6dbd399fb54d'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/vulnerabilities.json', '09772d93d50d23fdc5cc2a4fc2ef8ca886ea0effc0a8baf7ef9c22deef84cec1'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/registry-attestation-0-payload-0.json', 'd7aef7c471a00b756f9bbe77688f1c2dd58cdb99d3ede9b07a7512797f6f87de'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/anonymous/registry-attestation-0-payload-0.json', 'd7aef7c471a00b756f9bbe77688f1c2dd58cdb99d3ede9b07a7512797f6f87de'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/vulnerabilities.sbom.cdx.json', 'b924ede449b79f1e96811fb29cd4c3ca204ba321b90378619825c66da3de1793'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/vulnerabilities.json', '4424b49e6c65c5e72ef355fc083a60c4fc281e8fd522a26cd8b6512b326d663f'],
   ['infrastructure/runtime-security/proofs/c71-alloy/publication/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
   ['infrastructure/runtime-security/proofs/c71-alloy/anonymous/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
   ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.sbom.cdx.json', '420226d61bda355e24a2934c916e2a99fc399885e01340f3e9225816b607a1bc'],
