@@ -9,6 +9,7 @@ import { inspectAlloyC29Closure, inspectAlloyC29Functions } from './alloy-c29-ad
 export const C43_ALLOY_PROOF_LABEL = 'alloy-daemon-c43';
 export const C43_ALLOY_BUILD_INFO_READER = 'golang:1.27.3-bookworm@sha256:21ade014faf952365b9ecbd8dbdb87176fbacb82fac9fb132d9f2a7b8cc3f132';
 export const C55_ALLOY_BUILD_INFO_READER = 'golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea';
+export const C72_ALLOY_BUILD_INFO_READER = 'golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e';
 const SOURCE = 'https://github.com/grafana/alloy';
 const REVISION = 'becfd489a7bb459c0496893b555fb87a003296b1';
 const VERSION = '1.19.2-otziv.4';
@@ -23,8 +24,9 @@ export async function adjudicateAlloyC43Image(report, reportBytes, immutableImag
   const base = { schema: 'otziv-alloy-c43-adjudication-v1', rawReportSha256: sha256(reportBytes),
     imageConfigId: report.Metadata?.ImageID, immutableImageId, rawReportModified: false, decisions: [] };
   const go1274 = ['alloy-daemon-c55', 'alloy-daemon-c71'].includes(labelsOf(report)['com.otziv.security.proof']);
-  const reader = go1274 ? C55_ALLOY_BUILD_INFO_READER : C43_ALLOY_BUILD_INFO_READER;
-  if (!go1274 && labelsOf(report)['com.otziv.security.proof'] !== C43_ALLOY_PROOF_LABEL)
+  const go1275 = labelsOf(report)['com.otziv.security.proof'] === 'alloy-daemon-c72';
+  const reader = go1275 ? C72_ALLOY_BUILD_INFO_READER : go1274 ? C55_ALLOY_BUILD_INFO_READER : C43_ALLOY_BUILD_INFO_READER;
+  if (!go1275 && !go1274 && labelsOf(report)['com.otziv.security.proof'] !== C43_ALLOY_PROOF_LABEL)
     return { ...base, status: 'NOT_APPLICABLE' };
   try {
     const labels = labelsOf(report);
@@ -70,7 +72,7 @@ export async function adjudicateAlloyC43Image(report, reportBytes, immutableImag
         '--cap-drop=ALL', '--security-opt=no-new-privileges:true', '--memory', '512m', '--pids-limit', '64',
         '-e', 'GOTOOLCHAIN=local', '--mount', `type=bind,source=${directory},target=/input,readonly`,
         reader, 'go', 'version', '-m', '/input/alloy'], { timeoutMs: 120_000 });
-      assert.ok(buildInfo.split(/\r?\n/)[0].endsWith(go1274 ? ': go1.27.4' : ': go1.27.3') &&
+      assert.ok(buildInfo.split(/\r?\n/)[0].endsWith(go1275 ? ': go1.27.5' : go1274 ? ': go1.27.4' : ': go1.27.3') &&
         buildInfo.includes(`\tdep\t${MODULE}\t${MODULE_VERSION}\t`) &&
         buildInfo.includes('\tdep\tgithub.com/go-jose/go-jose/v4\tv4.1.6\t'), 'alloy_c43_build_info');
       return { ...base, status: 'EXACT_BINARY_AFFECTED_CODE_ABSENT', binarySha256: sha256(binaryBytes),

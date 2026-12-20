@@ -113,7 +113,7 @@ export async function scan(kind, source, output, { timeoutMinutes = 20 } = {}) {
     // image and the OpenTelemetry receivers of Tempo and Alloy, with their exposure rechecked.
     const owner = kind === 'image' ? await adjudicateOwnerAcceptances(report, reportBytes) : null;
     const alloyProofLabel = report.Metadata?.ImageConfig?.config?.Labels?.['com.otziv.security.proof'];
-    const alloy = kind === 'image' ? await ([C43_ALLOY_PROOF_LABEL, 'alloy-daemon-c55', 'alloy-daemon-c71'].includes(alloyProofLabel)
+    const alloy = kind === 'image' ? await ([C43_ALLOY_PROOF_LABEL, 'alloy-daemon-c55', 'alloy-daemon-c71', 'alloy-daemon-c72'].includes(alloyProofLabel)
       ? adjudicateAlloyC43Image(report, reportBytes, immutableImageId, scratch)
       : adjudicateAlloyImage(report, reportBytes, immutableImageId, scratch)) : null;
     const postgresC36 = alloyProofLabel === 'postgres-c36-gosu-go1273';

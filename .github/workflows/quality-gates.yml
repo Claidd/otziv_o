@@ -158,6 +158,20 @@ on:
           - c71-mysql
           - c71-postgres
           - c71-phpmyadmin
+          - c72-alloy
+          - c72-certbot
+          - c72-dozzle
+          - c72-grafana
+          - c72-loki
+          - c72-mc
+          - c72-minio
+          - c72-mysql
+          - c72-nginx
+          - c72-node
+          - c72-phpmyadmin
+          - c72-postgres
+          - c72-prometheus
+          - c72-tempo
           - c48-alloy
   pull_request:
   push:

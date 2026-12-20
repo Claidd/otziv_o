@@ -1,0 +1,36 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c72-tempo",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "tempo",
+      "platform": "linux/amd64",
+      "sourceBeforeRef": "grafana/tempo@sha256:ef4384fce6e8ad22b95b243d8fc165628cda655376fd50e7850536ad89d71d50",
+      "defaultReferencesBefore": [
+        {
+          "path": "compose.yaml",
+          "line": 331,
+          "service": "tempo"
+        },
+        {
+          "path": "compose.prod-local.yaml",
+          "line": 774,
+          "service": "tempo"
+        },
+        {
+          "path": "docker-compose.yaml",
+          "line": 933,
+          "service": "tempo"
+        }
+      ],
+      "buildArgs": {},
+      "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:48f1a464574beab646b3d63c67324d9eafa072b6630c1b4bd3d0afeb3da2ed00",
+      "context": "infrastructure/runtime-security",
+      "dockerfile": "infrastructure/runtime-security/builds/c72-tempo/Dockerfile",
+      "dockerfileSha256": "30000e33a8fc7ad3249dd22a06c48c3a6da1d38592fb648a032e10bc0d69fdfb",
+      "version": "2.10.8-otziv.5"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c72-node",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "node",
+      "sourceBeforeRef": "node@sha256:f70403e87646dc51b45295f4b8b70cdad0b63d2297c4c9899119b03f7af7a6b3",
+      "defaultReferencesBefore": [
+        {
+          "path": "compose.yaml",
+          "line": 207,
+          "service": "frontend"
+        }
+      ],
+      "context": "infrastructure/runtime-security/builds/c72-node",
+      "dockerfile": "infrastructure/runtime-security/builds/c72-node/Dockerfile",
+      "platform": "linux/amd64",
+      "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:4e5af8e3ef900e45410347be5d69a976977190e9ca8b78f7ecace49175b4b494",
+      "buildArgs": {},
+      "dockerfileSha256": "9008b03ab62eb41dd9106a86199a2d4f93810ca69679afcc792a49df339847c2"
+    }
+  ]
+}
