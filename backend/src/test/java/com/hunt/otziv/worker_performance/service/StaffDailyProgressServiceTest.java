@@ -318,6 +318,39 @@ class StaffDailyProgressServiceTest {
     }
 
     @Test
+    void legacyDayCloseExcludesOnlyTheCardWaitingForAnAccount() {
+        LocalDate date = LocalDate.of(2026, 12, 20);
+        NamedParameterJdbcTemplate localJdbc = mock(NamedParameterJdbcTemplate.class);
+        AppSettingService settings = mock(AppSettingService.class);
+        when(settings.getBoolean(AppSettingService.WORKER_PROGRESS_ENABLED, true)).thenReturn(true);
+        when(localJdbc.queryForList(anyString(), any(MapSqlParameterSource.class))).thenAnswer(invocation -> {
+            String sql = invocation.getArgument(0);
+            if (!sql.contains(") active_items")) return List.of();
+            assertTrue(sql.contains("LEFT JOIN bots bot ON bot.bot_id = active_items.bot_id"));
+            return List.of(
+                    Map.of("worker_id", 16L, "item_type", "bad_task", "item_id", 1891L,
+                            "opened_at", date.atTime(10, 0), "account_blocked", 1,
+                            "first_seen_at", date.atTime(10, 0), "lifecycle_worker_id", 16L),
+                    Map.of("worker_id", 16L, "item_type", "review_publish", "item_id", 123L,
+                            "opened_at", date.atTime(10, 0), "account_blocked", 0,
+                            "first_seen_at", date.atTime(10, 0), "lifecycle_worker_id", 16L));
+        });
+        var service = new StaffDailyProgressService(localJdbc, settings, mock(WorkloadShadowProgressReadService.class));
+        var result = service.workerEndOfDayProgressByWorkers(
+                List.of(Worker.builder().id(16L).build()), date, date.atTime(22, 0)).get(16L);
+        assertEquals(1, result.active());
+        assertEquals(1, result.externalBlockedCount());
+        assertEquals(0, result.lateExcludedCount());
+        assertFalse(result.reached100());
+        var live = service.workerProgressByWorkers(List.of(Worker.builder().id(16L).build()), date).get(16L);
+        assertEquals(result.total(), live.total());
+        assertEquals(1, live.externalBlockedCount());
+        ArgumentCaptor<SqlParameterSource[]> items = ArgumentCaptor.forClass(SqlParameterSource[].class);
+        verify(localJdbc).batchUpdate(anyString(), items.capture());
+        assertEquals(2, items.getValue().length);
+    }
+
+    @Test
     void backdatedOrderFirstSeenAfterCutoffDoesNotBreakFinishedDay() {
         LocalDate date = LocalDate.of(2026, 10, 17);
         LocalDateTime sourceOpenedAt = LocalDate.of(2026, 2, 25).atTime(10, 0);

@@ -18,6 +18,8 @@ final class AccountBlockerNoticeText {
     static final int MAX_LISTED_TASKS = 10;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final String BLOCKED_TASK_RULE =
+            "Пока у задачи нет активного аккаунта, она не снижает итог дня и не прерывает серию.";
 
     private AccountBlockerNoticeText() {
     }
@@ -26,7 +28,7 @@ final class AccountBlockerNoticeText {
         StringBuilder text = new StringBuilder()
                 .append("⚠️ <b>В плане дня есть задачи без рабочего аккаунта</b>\n\n")
                 .append("📅 Рабочий день: <b>").append(DATE.format(date)).append("</b>.\n")
-                .append("Эти задачи входят в итог дня: если их не выполнить, день не будет засчитан на 100%.\n\n");
+                .append(BLOCKED_TASK_RULE).append("\n\n");
         int listed = 0;
         for (BlockedTask task : tasks) {
             if (listed == MAX_LISTED_TASKS) {
@@ -49,7 +51,7 @@ final class AccountBlockerNoticeText {
         StringBuilder text = new StringBuilder()
                 .append("⚠️ <b>У специалистов остались задачи без аккаунта</b>\n\n")
                 .append("📅 Рабочий день: <b>").append(DATE.format(date)).append("</b>.\n")
-                .append("Эти задачи войдут в итог дня и не дадут закрыть его на 100%:\n");
+                .append(BLOCKED_TASK_RULE).append("\n\n");
         tasksByWorkerName.forEach((name, tasks) -> text.append("• ").append(escape(name)).append(": <b>")
                 .append(tasks.size()).append("</b> (").append(kinds(tasks)).append(")\n"));
         return text.append("\nВ карточке задачи специалист может нажать «").append(GET_ACCOUNT_BUTTON)

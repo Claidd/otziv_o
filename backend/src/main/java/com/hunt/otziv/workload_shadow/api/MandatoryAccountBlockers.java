@@ -8,20 +8,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Read-only: today's work items that the day close counts against a specialist although they have
- * no usable account (no account, or an inactive one). Computed with the workload projection's own
- * source batches and blocker rule, so a notice built from it matches the final day result.
+ * Today's work items waiting for an active account. Notices use the same classification
+ * as the separate blocked count on the specialist's progress bar.
  * Callers pass only worker ids they already resolved; nothing here sends messages or mutates data.
  */
 public interface MandatoryAccountBlockers {
 
-    /** The workload day as configured now: business zone, shift window and whether blockers count. */
+    /** The current business zone, shift window and workload observation switch. */
     WorkloadDay currentDay();
 
     /** Blocked items per worker id at {@code observedAt} (business-zone local time). */
     Map<Long, List<BlockedTask>> blockedTasks(Collection<Long> workerIds, LocalDateTime observedAt);
 
-    record WorkloadDay(ZoneId zone, LocalTime shiftStart, LocalTime shiftEnd, boolean blockersCountAgainstDay) {
+    record WorkloadDay(ZoneId zone, LocalTime shiftStart, LocalTime shiftEnd, boolean observationEnabled) {
     }
 
     enum Kind { NAGUL, PUBLISH, BAD, RECOVERY }

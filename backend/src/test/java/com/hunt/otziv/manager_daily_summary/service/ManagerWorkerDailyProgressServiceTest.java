@@ -129,7 +129,7 @@ class ManagerWorkerDailyProgressServiceTest {
         when(achievementService.workerDayResults(List.of(6L), DATE.minusDays(1)))
                 .thenReturn(Map.of(6L, new FinalWorkerDayResults.WorkerDayResult(6L, 29, 28, false)));
         when(dayPlanReader.plans(List.of(6L), DATE.minusDays(1))).thenReturn(Map.of(6L,
-                new ManagerWorkerDayPlanReader.DayPlan(29, 28, 1, 0, null, List.of(), true)));
+                new ManagerWorkerDayPlanReader.DayPlan(29, 28, 0, 1, 0, null, List.of(), true)));
 
         assertEquals(List.of(), service.missedPreviousDayGoals(1L, DATE));
     }
@@ -142,7 +142,7 @@ class ManagerWorkerDailyProgressServiceTest {
         when(achievementService.workerDayResults(List.of(13L), DATE.minusDays(1)))
                 .thenReturn(Map.of(13L, new FinalWorkerDayResults.WorkerDayResult(13L, 63, 57, false)));
         when(dayPlanReader.plans(List.of(13L), DATE.minusDays(1))).thenReturn(Map.of(13L,
-                new ManagerWorkerDayPlanReader.DayPlan(63, 57, 1, 0, DATE.minusDays(1).atTime(20, 28),
+                new ManagerWorkerDayPlanReader.DayPlan(63, 57, 5, 1, 0, DATE.minusDays(1).atTime(20, 28),
                         List.of(order), true)));
 
         var goal = service.missedPreviousDayGoals(1L, DATE).getFirst();
@@ -156,12 +156,26 @@ class ManagerWorkerDailyProgressServiceTest {
     }
 
     @Test
+    void separatelyReportedBlockerDoesNotHideUnfinishedAvailableWork() {
+        stubManagerWithWorker(16L, "Специалист");
+        when(achievementService.workerDayResults(List.of(16L), DATE.minusDays(1)))
+                .thenReturn(Map.of(16L, new FinalWorkerDayResults.WorkerDayResult(16L, 34, 33, false)));
+        when(dayPlanReader.plans(List.of(16L), DATE.minusDays(1))).thenReturn(Map.of(16L,
+                new ManagerWorkerDayPlanReader.DayPlan(34, 33, 3, 1, 2, null, List.of(), true)));
+
+        var goal = service.missedPreviousDayGoals(1L, DATE).getFirst();
+        assertEquals(34, goal.total());
+        assertEquals(1, goal.remaining());
+        assertEquals(1, goal.blockedUnits());
+    }
+
+    @Test
     void blockedUnitsOfADifferentSnapshotAreNotSubtracted() {
         stubManagerWithWorker(13L, "Виктория Ц.");
         when(achievementService.workerDayResults(List.of(13L), DATE.minusDays(1)))
                 .thenReturn(Map.of(13L, new FinalWorkerDayResults.WorkerDayResult(13L, 8, 7, false)));
         when(dayPlanReader.plans(List.of(13L), DATE.minusDays(1))).thenReturn(Map.of(13L,
-                new ManagerWorkerDayPlanReader.DayPlan(9, 7, 1, 0, null, List.of(), true)));
+                new ManagerWorkerDayPlanReader.DayPlan(9, 7, 1, 1, 0, null, List.of(), true)));
 
         var goal = service.missedPreviousDayGoals(1L, DATE).getFirst();
 

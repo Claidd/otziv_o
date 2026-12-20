@@ -321,7 +321,7 @@ class ThematicStaffNotificationJobTest {
     }
 
     @Test
-    void accountBlockerNoticeStaysInsideTheShiftAndOnlyWhenBlockersCount() {
+    void accountBlockerNoticeStaysInsideTheShiftAndRequiresObservation() {
         LocalDate date = LocalDate.of(2026, 11, 6);
 
         job.dispatchAccountBlockersAt(date.atTime(10, 14), SHIFT);

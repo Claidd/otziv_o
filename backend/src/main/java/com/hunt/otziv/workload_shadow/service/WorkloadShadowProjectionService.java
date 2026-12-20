@@ -96,7 +96,7 @@ public class WorkloadShadowProjectionService {
                 walkEstimate.effectiveMinutes()
         );
         // Late blocked cards use the same persisted AFTER_CUTOFF decisions as active
-        // cards. Only blockers available before the cutoff belong to today's denominator.
+        // cards. Earlier blockers are tracked separately until an account is active.
         List<WorkBatch> batches = sourceBatches.stream()
                 .filter(batch -> !batch.mandatoryExternalBlocker(intakeCutoff))
                 .toList();
@@ -260,8 +260,8 @@ public class WorkloadShadowProjectionService {
     }
 
     /**
-     * Today's account-bound work that the day close adds to the denominator although it has no
-     * usable account: the same source batches and the same {@link WorkBatch#mandatoryExternalBlocker}
+     * Today's cards waiting for an active account, excluded from the goal. Uses the same
+     * source batches and the same {@link WorkBatch#mandatoryExternalBlocker}
      * rule as {@link #recalculate}. Order batches never carry an account blocker. Read-only.
      */
     @Transactional(readOnly = true)
@@ -291,7 +291,7 @@ public class WorkloadShadowProjectionService {
                 .toList();
     }
 
-    /** One account-blocked work item counted against the specialist's day. */
+    /** One open work item held outside the goal until an account is available. */
     public record BlockedBatch(long workerId, String section, String batchKey, Long companyId, Long orderId) {
     }
 
@@ -899,13 +899,9 @@ public class WorkloadShadowProjectionService {
         }
 
         long feasible = Math.max(0, active - lateExcluded);
-        boolean currentDayFinalized = !observedAt.isBefore(resultSealAt);
-        long eligible = eligibleUnitsForSnapshot(
-                completed,
-                feasible,
-                deferredAndBlocked.externalBlockedUnits(),
-                currentDayFinalized
-        );
+        // The live plan and the final goal both count only work the specialist could do.
+        // Blocked cards remain open and re-enter normal classification once usable.
+        long eligible = safeAdd(completed, feasible);
         BigDecimal progressPercent = progressPercent(completed, eligible);
         HistoryStats finalizedHistory = includeCurrentFinalizedDay(
                 history,
@@ -1427,21 +1423,6 @@ public class WorkloadShadowProjectionService {
                 .multiply(BigDecimal.valueOf(100))
                 .divide(BigDecimal.valueOf(safeEligible), 2, RoundingMode.HALF_UP)
                 .min(BigDecimal.valueOf(100));
-    }
-
-    static long eligibleUnitsForSnapshot(
-            long completedUnits,
-            long feasibleUnits,
-            long externalBlockedUnits,
-            boolean currentDayFinalized
-    ) {
-        long eligible = safeAdd(
-                Math.max(0, completedUnits),
-                Math.max(0, feasibleUnits)
-        );
-        return currentDayFinalized
-                ? safeAdd(eligible, Math.max(0, externalBlockedUnits))
-                : eligible;
     }
 
     static boolean reached100ForFinalization(

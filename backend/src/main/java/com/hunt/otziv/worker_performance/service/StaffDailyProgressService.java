@@ -317,6 +317,9 @@ public class StaffDailyProgressService {
             WorkerAuxStats auxStats = aux.getOrDefault(worker.workerId(), WorkerAuxStats.empty());
             Reached100State reached100State = reached100States.getOrDefault(worker.workerId(), Reached100State.empty());
             DailyWorkProgressResponse response = responseForWorker(safeDate, activeStats, stats, activityStats, auxStats, reached100State);
+            if (activeStats.accountBlocked() > 0) {
+                response = response.withWorkloadBlockers(activeStats.accountBlocked(), 0);
+            }
             result.put(worker.workerId(), response);
             if (persist) {
                 saveDaily(worker, response);
@@ -833,6 +836,7 @@ public class StaffDailyProgressService {
                        active_items.item_type,
                        active_items.item_id,
                        active_items.opened_at,
+                       active_items.item_type <> 'order' AND NOT COALESCE(bot.bot_active, FALSE) AS account_blocked,
                        COALESCE(lifecycle.available_at, lifecycle.opened_at, active_items.opened_at) AS added_at,
                        lifecycle.created_at AS first_seen_at,
                        lifecycle.worker_id AS lifecycle_worker_id,
@@ -842,6 +846,7 @@ public class StaffDailyProgressService {
                     SELECT o.order_worker AS worker_id,
                            'order' AS item_type,
                            o.order_id AS item_id,
+                           NULL AS bot_id,
                            COALESCE(o.order_status_changed_at, TIMESTAMP(o.order_created) + INTERVAL 10 HOUR) AS opened_at
                     FROM orders o
                     JOIN order_statuses s ON s.order_status_id = o.order_status
@@ -874,6 +879,7 @@ public class StaffDailyProgressService {
                     SELECT r.review_worker AS worker_id,
                            'review_nagul' AS item_type,
                            r.review_id AS item_id,
+                           r.review_bot AS bot_id,
                            TIMESTAMP(r.review_publish_date) + INTERVAL 10 HOUR AS opened_at
                     FROM reviews r
                     WHERE r.review_worker IN (:workerIds)
@@ -904,6 +910,7 @@ public class StaffDailyProgressService {
                     SELECT r.review_worker AS worker_id,
                            'review_publish' AS item_type,
                            r.review_id AS item_id,
+                           r.review_bot AS bot_id,
                            TIMESTAMP(r.review_publish_date) + INTERVAL 10 HOUR AS opened_at
                     FROM reviews r
                     WHERE r.review_worker IN (:workerIds)
@@ -934,6 +941,7 @@ public class StaffDailyProgressService {
                     SELECT t.bad_review_task_worker AS worker_id,
                            'bad_task' AS item_type,
                            t.bad_review_task_id AS item_id,
+                           t.bad_review_task_bot AS bot_id,
                            TIMESTAMP(t.bad_review_task_scheduled_date) + INTERVAL 10 HOUR AS opened_at
                     FROM bad_review_tasks t
                     WHERE t.bad_review_task_worker IN (:workerIds)
@@ -945,6 +953,7 @@ public class StaffDailyProgressService {
                     SELECT t.review_recovery_task_worker AS worker_id,
                            'recovery_task' AS item_type,
                            t.review_recovery_task_id AS item_id,
+                           t.review_recovery_task_bot AS bot_id,
                            GREATEST(
                                COALESCE(
                                    t.review_recovery_task_created_at,
@@ -959,6 +968,7 @@ public class StaffDailyProgressService {
                       AND b.review_recovery_batch_status = 'OPEN'
                       AND t.review_recovery_task_scheduled_date <= :today
                 ) active_items
+                LEFT JOIN bots bot ON bot.bot_id = active_items.bot_id
                 LEFT JOIN worker_work_item_lifecycle lifecycle
                   ON lifecycle.work_item_key = CONCAT(active_items.item_type, ':', active_items.item_id)
                 WHERE active_items.worker_id IS NOT NULL
@@ -967,7 +977,8 @@ public class StaffDailyProgressService {
                 stringValue(row.get("item_type")),
                 longValue(row.get("item_id")),
                 toLocalDateTime(row.get("opened_at")),
-                effectiveAddedAt(row, observedAt)
+                effectiveAddedAt(row, observedAt),
+                booleanValue(row.get("account_blocked"))
         )));
         return result;
     }
@@ -981,6 +992,11 @@ public class StaffDailyProgressService {
                     continue;
                 }
                 WorkerActiveStats.Mutable stats = mutable.computeIfAbsent(item.workerId(), ignored -> new WorkerActiveStats.Mutable());
+                // Keep the open item in lifecycle tracking even when the projection is disabled.
+                if (item.accountBlocked()) {
+                    stats.accountBlocked++;
+                    continue;
+                }
                 stats.active++;
                 LocalDateTime dueAt = dueAt(item.itemType(), laterOf(item.openedAt(), item.addedAt()));
                 if (dueAt != null && evaluationAt.isAfter(dueAt)) {
@@ -2123,7 +2139,8 @@ public class StaffDailyProgressService {
             String itemType,
             Long itemId,
             LocalDateTime openedAt,
-            LocalDateTime addedAt
+            LocalDateTime addedAt,
+            boolean accountBlocked
     ) {
     }
 
@@ -2148,18 +2165,19 @@ public class StaffDailyProgressService {
         }
     }
 
-    private record WorkerActiveStats(long active, long orderOverdue, long totalOverdue) {
+    private record WorkerActiveStats(long active, long orderOverdue, long totalOverdue, long accountBlocked) {
         static WorkerActiveStats empty() {
-            return new WorkerActiveStats(0, 0, 0);
+            return new WorkerActiveStats(0, 0, 0, 0);
         }
 
         private static final class Mutable {
             private long active;
             private long orderOverdue;
             private long totalOverdue;
+            private long accountBlocked;
 
             private WorkerActiveStats toStats() {
-                return new WorkerActiveStats(active, orderOverdue, totalOverdue);
+                return new WorkerActiveStats(active, orderOverdue, totalOverdue, accountBlocked);
             }
         }
     }

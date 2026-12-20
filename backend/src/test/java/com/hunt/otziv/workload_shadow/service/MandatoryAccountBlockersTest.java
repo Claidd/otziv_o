@@ -28,7 +28,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 
-/** The notice list must be exactly what the day close adds to the denominator as blocked. */
+/** The notice list must match the separately reported blocked cards. */
 class MandatoryAccountBlockersTest {
     private static final LocalDate DAY = LocalDate.of(2026, 11, 6);
     private final WorkloadShadowProjectionRepository repository = mock(WorkloadShadowProjectionRepository.class);
@@ -40,7 +40,7 @@ class MandatoryAccountBlockersTest {
             "PUBLISH,21:59:59,true,1", "PUBLISH,22:00:00,true,0",
             "BAD,10:00:00,true,1", "BAD,22:00:00,true,0",
             "RECOVERY,10:00:00,true,1", "RECOVERY,22:00:00,true,0", "RECOVERY,10:00:00,false,0"})
-    void listsOnlyBlockedCardsThatTheDayCloseCounts(String stage, String availableAt, boolean blocked, int expected) {
+    void listsOnlyBlockedCardsBeforeCutoff(String stage, String availableAt, boolean blocked, int expected) {
         Map<String, Object> row = Map.of("worker_id", 6L, "company_id", 99L, "order_id", 100L,
                 "batch_key", stage + ":1160", "available_at", DAY.atTime(LocalTime.parse(availableAt)),
                 "units", 1L, "external_blocked", blocked);
