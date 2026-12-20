@@ -1,0 +1,81 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "alloy",
+  "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+  "run": "50677095759",
+  "attempt": "1",
+  "manifestSet": "c72-alloy",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c72-alloy.json",
+  "runner": "GitHub Actions 1000046221",
+  "startedAt": "2026-12-20T21:01:26.855Z",
+  "sourcePublicationSha256": "84bb53176439ac68c2487164fa9b611952acbfbbc7fbbd8ee5fcbde743300dc1",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:c50237d38a06213bd46fc932aafcc24922bd2f5bbb44c90e19216c1e03fd3e43",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:c50237d38a06213bd46fc932aafcc24922bd2f5bbb44c90e19216c1e03fd3e43",
+        "size": 5458
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:1244969fbeb997b5ed6b9e17def65e5c127a2055685a6ebd7d98de12a5129bd9",
+        "size": 17138
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:6b40988ecf24cefcb09d483d71af7d6ce7b62fa4c4909dd9f6173609c35dbf7e",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:d7aef7c471a00b756f9bbe77688f1c2dd58cdb99d3ede9b07a7512797f6f87de",
+        "size": 3845625
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:dc391a85b5897f5d5109fb7d8aee9db26ad106cd19a9d3299996232beea4353f",
+        "size": 76823
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:1244969fbeb997b5ed6b9e17def65e5c127a2055685a6ebd7d98de12a5129bd9",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "alloy",
+    "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
+    "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+    "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0",
+    "com.otziv.security.c71-compat": "confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf",
+    "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.5; google.golang.org/grpc1.83.2; original UI lock and vendor build tags",
+    "com.otziv.security.proof": "alloy-daemon-c72",
+    "org.opencontainers.image.revision": "becfd489a7bb459c0496893b555fb87a003296b1",
+    "org.opencontainers.image.source": "https://github.com/grafana/alloy",
+    "org.opencontainers.image.version": "1.19.2-otziv.4",
+    "otziv.apt": "2.8.4ubuntu0.1",
+    "otziv.apt-advisory": "CVE-2026-109518"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-20T21:02:09.287Z"
+}

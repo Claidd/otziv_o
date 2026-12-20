@@ -12,6 +12,9 @@ const C30_PRODUCT_VERSION = '12.4.10+otziv.3';
 const C30_IDENTITY_SHA256 = '66d2387e49ef930bfa2002ba1a10c38368d23cbdda5d2030175b67cc4d27d0e3';
 const C30_BINARY_SHA256 = 'da43653c2fdd936dac451ffda63ddebd2899758672376daf73087740dc35528c';
 const C30_BUILD_INFO_SHA256 = '03d0697eff5ee1f06df6bc721dcb17c7398544287a9cf8f8cad79ea1c1d6de3f';
+const C72_IDENTITY_SHA256 = '76e76f16d06ce9da9684ebdebd7839816f48d29b1402c1742052355ac68ea988';
+const C72_BINARY_SHA256 = '46d9d164c82b77a2d688c1ee6da05ac9ce93d5ddddbdb9780cb96f6a5f4b1eb8';
+const C72_BUILD_INFO_SHA256 = '653139a887c751a46b15edcbdf17a3f9d2af78635fdaeac346f22e5238f5dcca';
 const C71_IDENTITY_SHA256 = '811eaa505016f67d5132264459c3de8c5899edb0b632e2543b1a5a6471747b07';
 const C71_BINARY_SHA256 = '64248077cbdd126232e0a50c0f57f8e021a456fe5f88c7ceea7c8d97ee5d7df5';
 const C71_BUILD_INFO_SHA256 = '2e3fa5cb841a8cc059ab957bb4bd34591ff723ff7a3984a2dbcb251b4e1e6fbb';
@@ -36,8 +39,8 @@ const C36_BUILD_INFO_SHA256 = '03d0697eff5ee1f06df6bc721dcb17c7398544287a9cf8f8c
 
 
 export async function loadReviewedProof(generation = 'original') {
-  if (!['original', 'c15', 'c29', 'c30', 'c36', 'c43', 'c50', 'c55', 'c71'].includes(generation)) throw new Error('adjudication_review_unknown');
-  if (['c29', 'c30', 'c36', 'c43', 'c50', 'c55', 'c71'].includes(generation)) {
+  if (!['original', 'c15', 'c29', 'c30', 'c36', 'c43', 'c50', 'c55', 'c71', 'c72'].includes(generation)) throw new Error('adjudication_review_unknown');
+  if (['c29', 'c30', 'c36', 'c43', 'c50', 'c55', 'c71', 'c72'].includes(generation)) {
     // Reuse the byte-checked fixed Tempo source and ancestry review from C15.
     // Only the exact Grafana executable and its Go toolchain changed.
     if (generation === 'c30' && (!C30_IDENTITY_SHA256 || !C30_BINARY_SHA256 || !C30_BUILD_INFO_SHA256))
@@ -48,17 +51,17 @@ export async function loadReviewedProof(generation = 'original') {
     const identityBytes = await readFile(new URL(`./adjudications/grafana-tempo-${generation}/identity.json`, import.meta.url));
     const identity = JSON.parse(identityBytes);
     const identitySha256 = sha256(identityBytes);
-    assert.equal(identitySha256, generation === 'c71' ? C71_IDENTITY_SHA256 : generation === 'c55' ? C55_IDENTITY_SHA256 : generation === 'c50' ? C50_IDENTITY_SHA256 : generation === 'c43' ? C43_IDENTITY_SHA256 : generation === 'c36' ? C36_IDENTITY_SHA256 : generation === 'c30' ? C30_IDENTITY_SHA256 : '96040cec15743c05e1550331821a358a390dc0c87051654ff5fe688bff273167', `adjudication_${generation}_identity_changed`);
+    assert.equal(identitySha256, generation === 'c72' ? C72_IDENTITY_SHA256 : generation === 'c71' ? C71_IDENTITY_SHA256 : generation === 'c55' ? C55_IDENTITY_SHA256 : generation === 'c50' ? C50_IDENTITY_SHA256 : generation === 'c43' ? C43_IDENTITY_SHA256 : generation === 'c36' ? C36_IDENTITY_SHA256 : generation === 'c30' ? C30_IDENTITY_SHA256 : '96040cec15743c05e1550331821a358a390dc0c87051654ff5fe688bff273167', `adjudication_${generation}_identity_changed`);
     assert.equal(identity.schema, `otziv-grafana-tempo-${generation}-identity-v1`, `adjudication_${generation}_schema`);
     assert.equal(identity.sourceReviewSha256, base.reviewSha256, `adjudication_${generation}_source_changed`);
-    assert.equal(identity.productVersion, ['c55', 'c71'].includes(generation) ? C55_PRODUCT_VERSION : generation === 'c50' ? C50_PRODUCT_VERSION : generation === 'c43' ? C43_PRODUCT_VERSION : generation === 'c36' ? C36_PRODUCT_VERSION : generation === 'c30' ? C30_PRODUCT_VERSION : '12.4.10+otziv.2', `adjudication_${generation}_version`);
-    assert.equal(identity.binarySha256, generation === 'c71' ? C71_BINARY_SHA256 : generation === 'c55' ? C55_BINARY_SHA256 : generation === 'c50' ? C50_BINARY_SHA256 : generation === 'c43' ? C43_BINARY_SHA256 : generation === 'c36' ? C36_BINARY_SHA256 : generation === 'c30' ? C30_BINARY_SHA256 : '5d7687c55e709e8ac3ccde640ac3f814cac65ce974623ef0cb612f24c13bf7d9', `adjudication_${generation}_binary`);
-    assert.equal(identity.canonicalBuildInfoSha256, generation === 'c71' ? C71_BUILD_INFO_SHA256 : generation === 'c55' ? C55_BUILD_INFO_SHA256 : generation === 'c50' ? C50_BUILD_INFO_SHA256 : generation === 'c43' ? C43_BUILD_INFO_SHA256 : generation === 'c36' ? C36_BUILD_INFO_SHA256 : generation === 'c30' ? C30_BUILD_INFO_SHA256 : '6794e488a8cc58c21fbea13b138e6b3102f0419c09c0c237ac4abc1337793688', `adjudication_${generation}_build_info`);
-    assert.equal(identity.goVersion, ['c55', 'c71'].includes(generation) ? 'go1.27.4' : ['c36', 'c43', 'c50'].includes(generation) ? 'go1.27.3' : 'go1.27.2', `adjudication_${generation}_compiler`);
-    assert.equal(identity.buildInfoReader, ['c55', 'c71'].includes(generation) ? 'golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea' : ['c36', 'c43', 'c50'].includes(generation)
+    assert.equal(identity.productVersion, ['c55', 'c71', 'c72'].includes(generation) ? C55_PRODUCT_VERSION : generation === 'c50' ? C50_PRODUCT_VERSION : generation === 'c43' ? C43_PRODUCT_VERSION : generation === 'c36' ? C36_PRODUCT_VERSION : generation === 'c30' ? C30_PRODUCT_VERSION : '12.4.10+otziv.2', `adjudication_${generation}_version`);
+    assert.equal(identity.binarySha256, generation === 'c72' ? C72_BINARY_SHA256 : generation === 'c71' ? C71_BINARY_SHA256 : generation === 'c55' ? C55_BINARY_SHA256 : generation === 'c50' ? C50_BINARY_SHA256 : generation === 'c43' ? C43_BINARY_SHA256 : generation === 'c36' ? C36_BINARY_SHA256 : generation === 'c30' ? C30_BINARY_SHA256 : '5d7687c55e709e8ac3ccde640ac3f814cac65ce974623ef0cb612f24c13bf7d9', `adjudication_${generation}_binary`);
+    assert.equal(identity.canonicalBuildInfoSha256, generation === 'c72' ? C72_BUILD_INFO_SHA256 : generation === 'c71' ? C71_BUILD_INFO_SHA256 : generation === 'c55' ? C55_BUILD_INFO_SHA256 : generation === 'c50' ? C50_BUILD_INFO_SHA256 : generation === 'c43' ? C43_BUILD_INFO_SHA256 : generation === 'c36' ? C36_BUILD_INFO_SHA256 : generation === 'c30' ? C30_BUILD_INFO_SHA256 : '6794e488a8cc58c21fbea13b138e6b3102f0419c09c0c237ac4abc1337793688', `adjudication_${generation}_build_info`);
+    assert.equal(identity.goVersion, generation === 'c72' ? 'go1.27.5' : ['c55', 'c71'].includes(generation) ? 'go1.27.4' : ['c36', 'c43', 'c50'].includes(generation) ? 'go1.27.3' : 'go1.27.2', `adjudication_${generation}_compiler`);
+    assert.equal(identity.buildInfoReader, generation === 'c72' ? 'golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e' : ['c55', 'c71'].includes(generation) ? 'golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea' : ['c36', 'c43', 'c50'].includes(generation)
       ? 'golang:1.27.3-bookworm@sha256:21ade014faf952365b9ecbd8dbdb87176fbacb82fac9fb132d9f2a7b8cc3f132'
       : 'golang:1.27.2-bookworm@sha256:5cf287a799e6b94384bad13d16b14904c531f51ba65792237e122ce42b392f61', `adjudication_${generation}_reader`);
-    if (['c43', 'c50', 'c55', 'c71'].includes(generation)) assert.equal(identity.goJoseVersion, 'v4.1.6', 'adjudication_c43_go_jose');
+    if (['c43', 'c50', 'c55', 'c71', 'c72'].includes(generation)) assert.equal(identity.goJoseVersion, 'v4.1.6', 'adjudication_c43_go_jose');
     assert.equal(identity.moduleSum, base.review.module.sum, `adjudication_${generation}_module_changed`);
     const review = structuredClone(base.review);
     review.product.version = identity.productVersion;
@@ -112,17 +115,33 @@ export function matchingFindings(report, review) {
   return decisions;
 }
 
+// The same Grafana product version was built with different Go patch releases.
+// Select only a pinned reader. Inspection still verifies the complete executable
+// and build info against the chosen review before accepting any finding.
+export function selectGrafanaCompilerProofs(report, candidates) {
+  if (new Set(candidates.map(({review}) => review.binary.buildInfoReader)).size <= 1) return candidates;
+  const target = candidates[0].review.binary.path;
+  const libraries = report.Results.filter(row => row.Type === 'gobinary' && row.Target === target)
+    .flatMap(row => row.Packages || []).filter(pkg => pkg.Name === 'stdlib');
+  if (libraries.length !== 1) throw new Error('adjudication_compiler_ambiguous');
+  const selected = candidates.filter(({review}) =>
+    review.binary.path === target && libraries[0].Version === review.binary.goVersion.replace(/^go/, 'v'));
+  if (!selected.length) throw new Error('adjudication_compiler_unknown');
+  return selected;
+}
+
 export async function adjudicateGrafanaImage(report, reportBytes, immutableImageId, scratch) {
   const base = { schema: 'otziv-image-adjudication-v1', rawReportSha256: sha256(reportBytes),
     imageConfigId: report.Metadata?.ImageID, immutableImageId, rawReportModified: false, decisions: [] };
   try {
     const version = labelsOf(report)['org.opencontainers.image.version'];
-    const generations = version === C55_PRODUCT_VERSION ? ['c55', 'c71'] : version === C50_PRODUCT_VERSION ? ['c50'] :
+    const generations = version === C55_PRODUCT_VERSION ? ['c55', 'c71', 'c72'] : version === C50_PRODUCT_VERSION ? ['c50'] :
       version === C43_PRODUCT_VERSION ? ['c43'] :
       version === C36_PRODUCT_VERSION ? ['c36'] :
       version === C30_PRODUCT_VERSION ? ['c30'] : ['original', 'c15', 'c29'];
     const candidates = await Promise.all(generations.map(loadReviewedProof));
-    const matching = candidates.filter(candidate => matchingFindings(report, candidate.review).length);
+    const matching = selectGrafanaCompilerProofs(report,
+      candidates.filter(candidate => matchingFindings(report, candidate.review).length));
     if (!matching.length) return { ...base, status: 'NOT_APPLICABLE' };
     const observed = await inspectReviewedGoBinary(report, immutableImageId, scratch, matching.map(candidate => candidate.review));
     const { review, reviewSha256 } = matching.find(candidate => candidate.review.binary.sha256 === observed.binarySha256);

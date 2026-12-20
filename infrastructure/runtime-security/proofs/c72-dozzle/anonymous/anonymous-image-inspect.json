@@ -1,0 +1,73 @@
+[
+    {
+        "Id": "sha256:a50dfad8f3ff4b29f053b54c4a327bf5dcabb96b1cd607f3b3a18c45ee7f8fa2",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:a857c0545c2b15571036f43a6bc4ae60beca86b4ab107aaa8c40097a5590481e"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-20T20:43:35.216965254Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "8080/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/dozzle"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "dozzle",
+                "com.otziv.security.patch": "Go1.27.5; golang.org/x/net0.64.0",
+                "org.opencontainers.image.source": "https://github.com/amir20/dozzle",
+                "org.opencontainers.image.version": "v11.3.1-otziv.2"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 72394584,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/47c4aa77e6e33fc7163a6851a8474e0740cf28c7a746124799098e0dd260ca9c/diff:/var/lib/docker/overlay2/6d54ab45bc6776d033db0c4e6449df8207842eecd1841c37e2bd954c60f4541f/diff:/var/lib/docker/overlay2/23c8c151e195c125f087e11f4f3b9691b00867e94b074ced00f7cb1b8c50c285/diff:/var/lib/docker/overlay2/f87ad20d36ff93076c017d94d4fc9e976b82677ba31cd6d01b6f66696b6d4c14/diff:/var/lib/docker/overlay2/40c70b1368c885f27b1eb5377c46ff0fb7d0858e4b013905cd38c76769ac1607/diff",
+                "MergedDir": "/var/lib/docker/overlay2/f416a450c1f78c23e3018f34bed65c2e661c617e359525e02d4dddaad60206ec/merged",
+                "UpperDir": "/var/lib/docker/overlay2/f416a450c1f78c23e3018f34bed65c2e661c617e359525e02d4dddaad60206ec/diff",
+                "WorkDir": "/var/lib/docker/overlay2/f416a450c1f78c23e3018f34bed65c2e661c617e359525e02d4dddaad60206ec/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:82c9e5c16dfe645e42095573110c5f855f6b4111e56d0463b8cb3da2f428652e",
+                "sha256:4cbf6b710f8e1c62bcfdecab2076e5a9d2059c027eb5a96c8355acdcc03f6f0d",
+                "sha256:5c258c9249ef974873b6af6c73e359be3bbad1320dbe8c3ec17002853d506dcb",
+                "sha256:532c6bbd2335754bc11d05c3512e17ca6d9284c1d74f165ecaca6b6f142d14b2",
+                "sha256:35afcb0f47f4cf365431a3fd512161bbfabaac0e899a3186dfa0b79c708f78e8",
+                "sha256:0cd3795107bd6fc07898206b277f3d7372b6ca737294f06ed3d5a28f710fe489"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

@@ -1,0 +1,83 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "grafana",
+  "commit": "09416003c1a488cece4581477fd3d96c5833350c",
+  "run": "50680950961",
+  "attempt": "1",
+  "manifestSet": "c72-grafana",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c72-grafana.json",
+  "runner": "GitHub Actions 1000046228",
+  "startedAt": "2026-12-20T21:29:40.632Z",
+  "sourcePublicationSha256": "a5b47e7ae9e3e517072deef3b17936741010fbc2fbc0398c143fc8ac1e33d3be",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:5c55a80457160df93513b0e082458e7d65ac57ab13055ee02cfc424fc2cda4c8",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:5c55a80457160df93513b0e082458e7d65ac57ab13055ee02cfc424fc2cda4c8",
+        "size": 7155
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:7a63740305f8fa4546b56d965e57afe47e375799f717ca4d51e17353ca040618",
+        "size": 30095
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:f9ef0ab6a306891b2b999672bfb6ebff5ad0b292663f4794f77e991432c7d052",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27",
+        "size": 1605509
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:f85e970f1dba077748642c1282e3dbcab9383b1fc18bb785bf676965291b8340",
+        "size": 74368
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:7a63740305f8fa4546b56d965e57afe47e375799f717ca4d51e17353ca040618",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "09416003c1a488cece4581477fd3d96c5833350c",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "grafana",
+    "com.otziv.security.brotli-refresh": "C40: official Alpine3.24 brotli-libs1.2.1-r0; exact C36 Grafana executable/config/assets and unrelated packages unchanged",
+    "com.otziv.security.c50": "C50: official musl security package; golang.org/x/net v0.62.0; required x/* dependency closure",
+    "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.29.2 github.com/openfga/openfga@v1.23.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0",
+    "com.otziv.security.curl-refresh": "C41: official Alpine3.24 curl/libcurl8.23.0-r0; C40 application/config/assets, exact C36 Grafana executable and unrelated packages unchanged",
+    "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.5; grpc1.83.2; thrift0.24.0; x/net0.64.0; kin-openapi0.149.0; jsonschema/v6 6.0.3; exact required MVS; OpenSSL3.5.9; official CGO0 modernc SQLite",
+    "com.otziv.security.review": "C44: exact C43 Grafana executable retained; go-jose/v4 4.1.6; independent binary identity and fixed Tempo source ancestry",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; exact C44 Grafana executable, configuration and unrelated packages unchanged",
+    "maintainer": "Grafana Labs <hello@grafana.com>",
+    "org.opencontainers.image.revision": "81407c71e96e8351b4600164c1b4d30c8baf41d6",
+    "org.opencontainers.image.source": "https://github.com/grafana/grafana",
+    "org.opencontainers.image.version": "12.4.10+otziv.7"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-20T21:30:35.104Z"
+}

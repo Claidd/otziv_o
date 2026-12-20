@@ -1,0 +1,78 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "tempo",
+  "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+  "run": "50677103586",
+  "attempt": "1",
+  "manifestSet": "c72-tempo",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c72-tempo.json",
+  "runner": "GitHub Actions 1000046214",
+  "startedAt": "2026-12-20T20:48:58.619Z",
+  "sourcePublicationSha256": "f677e677a17926b2fbf88c4559fb2715eb4fc5a6b21e1713a01dacaa2de22fa7",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:287a9fc7d1f4f46f5a4b5c13bda7b637e2c309632b648af1e64b8c5d128bb10a",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:287a9fc7d1f4f46f5a4b5c13bda7b637e2c309632b648af1e64b8c5d128bb10a",
+        "size": 5808
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:3e490a8195499f1f4f3b653e97200cd08d2bcb68b70677ad6db88dec41e7631e",
+        "size": 12859
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:0bfc81e8151f3004163a72a72800914f708ef635c99bc39fad13a9bf9b45cdb7",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:a9a20bd7648009e4071dd55f2fc4026315ae0c3aa30a42ab5cece4e982eccb8f",
+        "size": 1220188
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:ea35d747123e37c69b49009684d7bd9eef874b2efa2ffe49d30836676e3b8689",
+        "size": 63905
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:3e490a8195499f1f4f3b653e97200cd08d2bcb68b70677ad6db88dec41e7631e",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "tempo",
+    "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
+    "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+    "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.3 github.com/go-openapi/swag/yamlutils@v0.28.0 go.opentelemetry.io/collector/config/configgrpc@v1.71.0 go.opentelemetry.io/collector/config/confighttp@v1.71.0 go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 go.opentelemetry.io/otel/sdk/log@v1.47.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0 go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0 go.opentelemetry.io/contrib/bridges/otelzap@v0.21.0",
+    "com.otziv.security.c71-compat": "confighttp v1.71.0 plus Go keepalive aliases, patch sha256:2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf",
+    "com.otziv.security.patch": "go-jose/v4 4.1.6; Go1.27.5; grpc1.83.2; thrift0.24.0; xcrypto0.60.0; x/net0.64.0; exact required transitive versions; request queue drain patch; loopback HTTP200 readiness",
+    "org.opencontainers.image.revision": "f0f3ed59197bfe9f54f3b0f8015ccca112f9e544",
+    "org.opencontainers.image.source": "https://github.com/grafana/tempo",
+    "org.opencontainers.image.version": "2.10.8-otziv.5"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-20T20:49:12.112Z"
+}

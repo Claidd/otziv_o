@@ -1,0 +1,25 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c72-certbot",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "certbot",
+      "sourceBeforeRef": "certbot/certbot@sha256:34ee91d2f43008eb78a007d22f23ed4b2eaa9a454cb27ca2c042b49527a695b4",
+      "defaultReferencesBefore": [
+        {
+          "path": "docker-compose.yaml",
+          "line": 844,
+          "service": "certbot"
+        }
+      ],
+      "context": "infrastructure/runtime-security/builds/c72-certbot",
+      "dockerfile": "infrastructure/runtime-security/builds/c72-certbot/Dockerfile",
+      "platform": "linux/amd64",
+      "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:a1dcf2979da4fa220fec16a187515e297655a45c4443666c5af9d163bba90052",
+      "buildArgs": {},
+      "dockerfileSha256": "e7dadb7add2e9a2173a5e3b1e97977e7ea982aeba574a891067555fd493a2228"
+    }
+  ]
+}

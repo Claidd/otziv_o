@@ -1,0 +1,107 @@
+[
+    {
+        "Id": "sha256:2094bfe54aaaad26ce265973b882b65c6cf410e60caf0f3619bbe49dcdb9f307",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:180ed836e007086b4a368571b1312ed1ac503dc638a9c230d09b6d8f51f85681"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-20T20:43:34.71624189Z",
+        "DockerVersion": "",
+        "Author": "The Prometheus Authors <prometheus-developers@googlegroups.com>",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "nobody",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "9090/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": [
+                "--config.file=/etc/prometheus/prometheus.yml",
+                "--storage.tsdb.path=/prometheus"
+            ],
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": {
+                "/prometheus": {}
+            },
+            "WorkingDir": "/prometheus",
+            "Entrypoint": [
+                "/bin/prometheus"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.publication.revision": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "prometheus",
+                "com.otziv.security.c50": "C50: golang.org/x/net v0.62.0; required x/* dependency closure",
+                "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+                "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.2 github.com/go-openapi/swag/yamlutils@v0.27.1",
+                "com.otziv.security.patch": "Go1.27.5; grpc1.83.2; x/net0.64.0; unmodified official web assets",
+                "io.prometheus.image.variant": "busybox",
+                "maintainer": "The Prometheus Authors <prometheus-developers@googlegroups.com>",
+                "org.opencontainers.image.authors": "The Prometheus Authors",
+                "org.opencontainers.image.description": "The Prometheus monitoring system and time series database",
+                "org.opencontainers.image.documentation": "https://prometheus.io/docs",
+                "org.opencontainers.image.licenses": "Apache License 2.0",
+                "org.opencontainers.image.revision": "b273ae3adeb64ad630d65ef7f16440df95658410",
+                "org.opencontainers.image.source": "https://github.com/prometheus/prometheus",
+                "org.opencontainers.image.title": "Prometheus",
+                "org.opencontainers.image.url": "https://github.com/prometheus/prometheus",
+                "org.opencontainers.image.vendor": "Prometheus",
+                "org.opencontainers.image.version": "3.13.3-otziv.3"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 965825853,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/deeb8f10bbd0db1d78dc9f83715e7a898c5255086e8baf84ad40b70973940fc1/diff:/var/lib/docker/overlay2/24c05053c992a1a37b92ad347ab3cffc67fee6f1031bb87a2655ad36d19c5dff/diff:/var/lib/docker/overlay2/997bfca3c3fd866d097b9b73bfdbcc2bfeff0b34cd16093f5c5389212f071add/diff:/var/lib/docker/overlay2/543346c134f9b5e62805ff156b67e77484eb61aebbded9b82a6c215b055c0852/diff:/var/lib/docker/overlay2/e76eda35477a2778c851fe83967f882ddffc3f9b82dfd253ef48135df5956f0d/diff:/var/lib/docker/overlay2/4a825ce5b8b7ad71b2a93f1512d4260db3b83b026c6af146dca819e2f67c25dd/diff:/var/lib/docker/overlay2/3a11c937ea4a2e2cc6cfc9682624fd1c1f3e6ed51222b2a0bd3d3fe33103c6c1/diff:/var/lib/docker/overlay2/2f6b438b02bb1c30dc64705fbbf2816e39c396a08b1eeac053132f4992faeaf4/diff:/var/lib/docker/overlay2/586a3f4e88077b8e51fb0078b9ad5af6af462ae3de14037a1f3aed9baa2e6e1e/diff:/var/lib/docker/overlay2/9dc6fc8f4f0be9c3e6168e2c0fc352d35a9b35f86d0d6290f657d976a44a2252/diff:/var/lib/docker/overlay2/a4e72b2a03cb9d44483972cab603ca8e264176015d52df44812523564822caf9/diff:/var/lib/docker/overlay2/12edc4aedc26a6f124ab50cde236a7b55f65b5714cfb62c8e5888f6d6a1a519e/diff:/var/lib/docker/overlay2/2e11bb5046de6e37a41dbefb86437b6bb0b5dfa99400051361174ba62422a540/diff:/var/lib/docker/overlay2/1af289654fbd73a60f2ab32accabe401c396b11c773d75ac006153ba8e020592/diff:/var/lib/docker/overlay2/8c329392644c1837d6c2180ab7cf1526e8d7c5e30a1f028b1646e4913426e294/diff:/var/lib/docker/overlay2/2185eb9eb414b0b7e50f43b31ac70216d8536b486ca096df17bf0795f4164c33/diff:/var/lib/docker/overlay2/47d92ec61337e0a2dd331768c4bf2492a8c62b6e4a869c4bd91e9f0962966e93/diff:/var/lib/docker/overlay2/5821ae3c59a0b793d901805fe46a10c3539c6a90f13737f018d8c4b72dbd7bd3/diff:/var/lib/docker/overlay2/ecba3b9fc98c6b5732033d2da5d05eba4d49ca6a5eee7f06b99b414c81abc14c/diff:/var/lib/docker/overlay2/7dca74f4ae04d93d1834ec9b2cb9e7544f77deb26bb79db648d1ed4048805c73/diff",
+                "MergedDir": "/var/lib/docker/overlay2/5e69f4194beadad7d348cf747f658cf7b565fe5e2b960a5b4e7c535a481a6519/merged",
+                "UpperDir": "/var/lib/docker/overlay2/5e69f4194beadad7d348cf747f658cf7b565fe5e2b960a5b4e7c535a481a6519/diff",
+                "WorkDir": "/var/lib/docker/overlay2/5e69f4194beadad7d348cf747f658cf7b565fe5e2b960a5b4e7c535a481a6519/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:53cd0c2915c2f208cd5e51dc3e268522034b42e563c6b8367be4d367a52497ce",
+                "sha256:44ac8141419e79d213b1066d4c10e03366816f698b2e83c4a421ddc93ed67b63",
+                "sha256:3d11f428e470e8911b31c4d319bafd0ed6901dff8e86a8e4b518c76de9e12ffd",
+                "sha256:6482a4d51d24f37416ba51332ca11538defd2070c0db2acfbbb068d57f28ee73",
+                "sha256:df8e747c44e0d9bf71c71ad29ae172bf52cc8492ecbe90887cb5f2619b8b1f84",
+                "sha256:e8a654e55b8a7cca85a0d4e243951a61eed30f58ee668e39d1b019f7821ec157",
+                "sha256:716142784202d2ce94889bf56f638b6cabe68cf9ff310074e4172a5b8cdd7f46",
+                "sha256:c33857a3dd0916bf4246d975f627eb6b287edc5ff11a94279922c7c1dc08370c",
+                "sha256:a7028e0aa95589ffb0f1f789043f6473d2968a61dc703dade90528cf9fe6cf67",
+                "sha256:c534533c302805a974d2c969f4edf0039221638bc63d7457fb5d4b6a003536b6",
+                "sha256:816144528dbf15e8a00189b2c274ba46aea9efd5ed41195d093599975942b257",
+                "sha256:f45f6894f83f0c32371439e2366d2f7455f7ef4ca8fb2839938a1ac9f7b7c404",
+                "sha256:b68b24ef11c5bea769aa95139f0cd0c5ce51f9c26dfb9886cffe2277e0cf724c",
+                "sha256:74818ab8c466a44f65a0dda6a6a4526a77509c07182ccae2b3959740c6d6238e",
+                "sha256:1de962fce0e14c6dc04e542a632e527d6125e5e18ce1a8d539b12d6bf93915fb",
+                "sha256:7b67fce9986c44edb8fa203492f7a29e69ba14c928f20312643640f5a47f47d3",
+                "sha256:7252ee51c0743ef687e9e7895c0e25d68a3cdf8228f468db5f91b7b730ddf9aa",
+                "sha256:4bea51ddb7161f7109b127842261da24f8ce53b4ae84a917826d22fb7bf050cd",
+                "sha256:1063fd7ad447244d8b74a1b9c5bc958ae9092d6038c682ab603ab7919628f066",
+                "sha256:73a8be4ec6c613a50d54b10ade822deda89b8f63f263d566449f93c1dd0b8bd5",
+                "sha256:a8144d382eda236cb03a4af12b428bd0b59583cb1e4637cf2c5c7d7c1ba1a92e"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

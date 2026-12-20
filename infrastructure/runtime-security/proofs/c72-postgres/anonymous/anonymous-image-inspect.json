@@ -1,0 +1,108 @@
+[
+    {
+        "Id": "sha256:9cdc84e241becaba523f500acc7d7f84d14c5107978db5e59597f00ac87723b8",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-20T20:45:28.776818792Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "5432/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/pgsql/bin:/usr/local/bin:/usr/bin:/bin",
+                "LANG=en_US.utf8",
+                "PG_MAJOR=17",
+                "PG_VERSION=17.12",
+                "PGDATA=/var/lib/postgresql/data"
+            ],
+            "Cmd": [
+                "postgres"
+            ],
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": {
+                "/var/lib/postgresql/data": {}
+            },
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.gosu.go": "1.27.5",
+                "com.otziv.gosu.source": "https://github.com/tianon/gosu/tree/6456aaa0f3c854d199d0f037f068eb97515b7513",
+                "com.otziv.gosu.source-sha256": "33d7537d588ea49458b9509bcf4554bdf5ceacc66da71e5caa1058ea3b689c3b",
+                "com.otziv.postgres.optional-interfaces": "LLVM JIT and systemd-notify omitted; SQL/XML ICU SSL GSS LDAP PAM SELinux UUID lz4 zstd retained",
+                "com.otziv.publication.revision": "4a17185515c1bf2449ac0489bee012ba277cebdf",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "postgres",
+                "com.otziv.security.generation": "c54-postgres",
+                "com.otziv.security.proof": "postgres-c72-gosu-go1275",
+                "com.otziv.security.scope": "PostgreSQL 17.12 with Debian security patches and MIT Kerberos 1.22.3 client libraries",
+                "com.otziv.zlib.deb-sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+                "com.otziv.zlib.package": "zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1",
+                "otziv.glibc": "2.41-12+deb13u6",
+                "otziv.openssl": "3.5.10-1~deb13u1",
+                "otziv.zstd": "1.5.7+dfsg-1+deb13u1"
+            },
+            "StopSignal": "SIGINT"
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 387838878,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/b0d669a57ded7acfe48404c548622a8a20703d9ba3b5de34cab6466e48e4275d/diff:/var/lib/docker/overlay2/e96e0be5454e1122e4b0f036a3ecefd35ae2580f4e2cfdd58b3f85679a66ef38/diff:/var/lib/docker/overlay2/2e8e9ce657181a121be59d6a7a901b64a2eb53cc6fa88a5787e75321ac3789ca/diff:/var/lib/docker/overlay2/abc6caf1fb6f6ea275d962cf6a3bd48f74fa88cc29ac1fb82b441f84245d6743/diff:/var/lib/docker/overlay2/e6c0cb799e2f18df3968f5ffe920f178d616617a90bcff110d12b4489ea7c25f/diff:/var/lib/docker/overlay2/94325a4147af23532fbfc42172d6e844ab1d3ac9059a71baf56c7c62392a1340/diff:/var/lib/docker/overlay2/a703eb0c8c5da859faafe9d1776f4bc17ec24df5110f2cce2e819a9be4751916/diff:/var/lib/docker/overlay2/673eefa6bcdfd336efcff4b678a07d66cce77ac1b0ac71a9ff1a0fc2271854a0/diff:/var/lib/docker/overlay2/d1325ea93da6bd502238279f5e3223d5bf545a1c26abea3a6a7e9f82b7897687/diff:/var/lib/docker/overlay2/2ed6e6b0862d4e0a8f94351c3c2ddf48a07fe2e36ad8bbb65c0eb5232a979ff6/diff:/var/lib/docker/overlay2/485fb7097457aba38da31ecfbe96bd266424eca8013f2354c3aa88e73adb66ff/diff:/var/lib/docker/overlay2/406d7765a2cc66216c048114c4c95abaef0057492dbe1c87ac52dca021dfb154/diff:/var/lib/docker/overlay2/91f1a07791d176b6976074fd2673cea415d2703fd3c4082a5534a2368257e239/diff:/var/lib/docker/overlay2/e30bd1cdfbe341c425963770ff13b8675f96271ec9d477152b7ed956e0ab5b05/diff:/var/lib/docker/overlay2/1ae5f767ba10f5b7117135cdae472f8ab5d8f7d7a8f1c2c710ffce42274254ff/diff:/var/lib/docker/overlay2/a6bbf8da4737ae5618e05d9314c98403a02fed5eb4d7a0fc05ae59bbd68f5869/diff:/var/lib/docker/overlay2/78620070d037c0944b5353ec85491d32c57020e4982c0e0b015a72b2f5fbe4f0/diff:/var/lib/docker/overlay2/3d8b66fb8b9b60bebb228eb0e5737035fd3fe2dd973921f003794ba19b093281/diff:/var/lib/docker/overlay2/c1c29d64d81652f9da2d6b2efde6754979ed608a7ad031e0fd3aa97371584c10/diff:/var/lib/docker/overlay2/54b64536f5c33e4cd803c20158815f6f2a4890b7c32e870df258bfc2b836b763/diff:/var/lib/docker/overlay2/f671939329d2b0c8c3e9a9413f109deee88392ef7b9aaa824ad6e69f789b55d8/diff",
+                "MergedDir": "/var/lib/docker/overlay2/d41fb483f1e03cf559e53c66d33e685b0580287d3d5ae9f47ad7991fdad2bea4/merged",
+                "UpperDir": "/var/lib/docker/overlay2/d41fb483f1e03cf559e53c66d33e685b0580287d3d5ae9f47ad7991fdad2bea4/diff",
+                "WorkDir": "/var/lib/docker/overlay2/d41fb483f1e03cf559e53c66d33e685b0580287d3d5ae9f47ad7991fdad2bea4/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:3412f6e84bf5df2d548131d5a86650e84d37ed1758ea532826a7a25477fc8945",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:e9ea9f91c84d0aef4aa8e972f69267500c22cd0348233f2d30882d9c143ca91e",
+                "sha256:c9ea5dac1ab11f4724c4b28c81d6f25b7b1c638f24002a18c9ce06f787775b02",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:4f3a108d0c0bc707102efc76c83726d5b63b53c1c695ac55c37b1b312ddf3ef4",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:2e9aa58bf0809e088dacf57847e88b2189fb59e92709b8f8ef5315cd1f31354c",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:83fdcc279cc99a3b956fd8c1e00d347ddd7b1f4fef3f7e92f78a63dbca139cca",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:eba7e5c5f96922ecaaca87cf8328f4558a521da9795c8f012476f5cd748bbc1c",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:7c60454a36af4d8dd2cd559cb2f6bcf950490bfd64511db52fb19524f501e728",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:a77ff4f9c1e290773211f538d22fb7bef014f3809d5de7929389c5ad9910e06b",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:98529aa51510689bbd4535c33fb69f5eaf81c3696eadfae44973451deb1ffeb8",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

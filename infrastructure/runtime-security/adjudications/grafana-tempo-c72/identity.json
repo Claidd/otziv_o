@@ -1,0 +1,11 @@
+{
+  "schema": "otziv-grafana-tempo-c72-identity-v1",
+  "sourceReviewSha256": "275f1e745af89e77f8be0a3f473c8ddc1b403ee4c26d0fe398342a7b8d3db709",
+  "productVersion": "12.4.10+otziv.7",
+  "binarySha256": "46d9d164c82b77a2d688c1ee6da05ac9ce93d5ddddbdb9780cb96f6a5f4b1eb8",
+  "canonicalBuildInfoSha256": "653139a887c751a46b15edcbdf17a3f9d2af78635fdaeac346f22e5238f5dcca",
+  "goVersion": "go1.27.5",
+  "buildInfoReader": "golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e",
+  "moduleSum": "h1:kE5kdMnyPJmlNUdWhahfzqPYB3vM8DtAxgWymbB8nOA=",
+  "goJoseVersion": "v4.1.6"
+}

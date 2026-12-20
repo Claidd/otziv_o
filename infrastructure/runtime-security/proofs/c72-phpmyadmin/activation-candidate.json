@@ -1,0 +1,19 @@
+{
+  "component": "phpmyadmin",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:fe1c26559d5aca56c09540b032264428898db15e90c33fcd75dea7af14fcba4c",
+  "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
+  "run": "50677138993",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c72-phpmyadmin.json",
+    "sha256": "f95b99c298295bd217d56efa02cfe527d84200b631614fe14af96c8d02b3d576"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c72-phpmyadmin/publication/publication.json",
+    "sha256": "81f76716b2ae48fbfcb7f72ada675bec118997e342b992703478a0d1fafb710c"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c72-phpmyadmin/anonymous/anonymous-download.json",
+    "sha256": "7134040eb39a7333ce2e669850906e7d2e3d5f7507e4c894ffc2d95642b4099e"
+  }
+}

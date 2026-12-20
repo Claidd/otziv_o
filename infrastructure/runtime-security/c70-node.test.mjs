@@ -26,14 +26,21 @@ test('the reviewed C70 build uses the C68 publication, and activation needs its 
   assert.equal(sha(recipe), image.dockerfileSha256);
   assert.deepEqual(recipe.toString().match(/^FROM .+$/gm), ['FROM ' + parent.reference]);
   assert.match((await read('.github/workflows/quality-gates.yml')).toString(), /^ {10}- c70-node\r?$/m);
-  const active = (await json(prefix + 'reviewed-image-activations.json')).images.find(row => row.component === 'node');
+  let active = (await json(prefix + 'reviewed-image-activations.json')).images.find(row => row.component === 'node');
   const candidateFile = current + 'activation-candidate.json';
   if (!existsSync(new URL(candidateFile, root))) {
     assert.deepEqual(active, parent);
     return;
   }
   const candidate = await json(candidateFile);
-  assert.deepEqual(active, candidate);
+  if (active.manifest.path === prefix + 'reviewed-images-c72-node.json') {
+    assert.deepEqual(active, await json(prefix + 'proofs/c72-node/activation-candidate.json'));
+    assert.equal((await json(active.manifest.path)).images[0].candidateBaseRef, candidate.reference);
+    await validateUnadjudicatedActivationScan(await json(active.publication.path), active.publication.path, read);
+    active = candidate;
+  } else {
+    assert.deepEqual(active, candidate);
+  }
   assert.equal(active.manifest.path, prefix + 'reviewed-images-c70-node.json');
   await validateUnadjudicatedActivationScan(await json(active.publication.path), active.publication.path, read);
 });

@@ -1,0 +1,33 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c72-dozzle",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "dozzle",
+      "platform": "linux/amd64",
+      "sourceBeforeRef": "amir20/dozzle@sha256:27128281cc1f93b0f849f2a5fb4ef9c12a0cce1135ab3b6fede27f9867c8a1c2",
+      "defaultReferencesBefore": [
+        {
+          "path": "compose.yaml",
+          "service": "log-viewer"
+        },
+        {
+          "path": "compose.prod-local.yaml",
+          "service": "dozzle"
+        },
+        {
+          "path": "docker-compose.yaml",
+          "service": "dozzle"
+        }
+      ],
+      "buildArgs": {},
+      "candidateBaseRef": "ghcr.io/claidd/otziv-security@sha256:1fb7570b8599b45320a1699033d6120e2308247c4ca663a704598d76a79b4d22",
+      "context": "infrastructure/runtime-security/builds/c72-dozzle",
+      "dockerfile": "infrastructure/runtime-security/builds/c72-dozzle/Dockerfile",
+      "dockerfileSha256": "4ea06b9f4c8eb936515e2d98a02aac005729072bdc481c1c033b79fd1399b817",
+      "version": "v11.3.1-otziv.2"
+    }
+  ]
+}

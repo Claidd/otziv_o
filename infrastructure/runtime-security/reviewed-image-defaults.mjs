@@ -1,3 +1,5 @@
+import {validateC72Acceptance,validateC72Transition,coupleC72} from './postgres-c72-activation.mjs';
+import {selectPostgresC72Fixture} from './ci-postgres-c72-fixture.mjs';
 import {buildTriage} from './triage-report.mjs';
 import {validateC71Acceptance,validateC71Transition,validateC71Issuer,coupleC71} from './postgres-c71-activation.mjs';
 import {selectPostgresC71Fixture} from './ci-postgres-c71-fixture.mjs';
@@ -15,7 +17,7 @@ import { checkKeycloakRuntimeDependencies, requiresKeycloakDependencyProof } fro
 import { loadReviewedProof, matchingFindings } from './grafana-tempo-adjudication.mjs';
 import { summarizeReport, TRIVY_IMAGE } from './scan.mjs';
 import { combinedScanSummary } from './scan-verdict.mjs';
-import { C43_ALLOY_PROOF_LABEL, C43_ALLOY_BUILD_INFO_READER, C55_ALLOY_BUILD_INFO_READER } from './alloy-c43-adjudication.mjs';
+import { C43_ALLOY_PROOF_LABEL, C43_ALLOY_BUILD_INFO_READER, C55_ALLOY_BUILD_INFO_READER, C72_ALLOY_BUILD_INFO_READER } from './alloy-c43-adjudication.mjs';
 import {validateGuavaC43Activation,couplePostgresC36WithKeycloakC43} from './guava-c43-activation.mjs';
 import {validateBrotliC45Activation,couplePostgresC36WithKeycloakC45} from './brotli-c45-activation.mjs';
 import {validateAptC48Activation,couplePostgresC36WithKeycloakC48} from './apt-c48-activation.mjs';
@@ -34,7 +36,7 @@ import {validateC59ActivationScan} from './c59-refresh.mjs';
 import {validateC55ActivationScan} from './c55-refresh.mjs';
 import {validateC50ActivationScan} from './c50-refresh.mjs';
 import { assertPublicationSet, reviewedImageSetForComponent, supplementalReviewedSources, validateReviewedImageSet } from './reviewed-image-sets.mjs';
-import { validateDatabaseTransitionReadiness } from './mysql-c71-readiness.mjs';
+import { validateDatabaseTransitionReadiness } from './mysql-c72-readiness.mjs';
 import { validatePostgresActivationScan, validatePostgresTransitionReadiness } from './postgres-c16-activation.mjs';
 import { validatePublishedKeycloakMigrationAcceptance,
   assertPostgresKeycloakCoupling } from './postgres-transition-readiness.mjs';
@@ -67,6 +69,14 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/anonymous/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/vulnerabilities.sbom.cdx.json', 'bf2e61c1826fc5ef5abfa075261e9e6e16b9555a07291075e8df6dbd399fb54d'],
+  ['infrastructure/runtime-security/proofs/c72-grafana/publication/vulnerabilities.json', '09772d93d50d23fdc5cc2a4fc2ef8ca886ea0effc0a8baf7ef9c22deef84cec1'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/registry-attestation-0-payload-0.json', 'd7aef7c471a00b756f9bbe77688f1c2dd58cdb99d3ede9b07a7512797f6f87de'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/anonymous/registry-attestation-0-payload-0.json', 'd7aef7c471a00b756f9bbe77688f1c2dd58cdb99d3ede9b07a7512797f6f87de'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/vulnerabilities.sbom.cdx.json', 'b924ede449b79f1e96811fb29cd4c3ca204ba321b90378619825c66da3de1793'],
+  ['infrastructure/runtime-security/proofs/c72-alloy/publication/vulnerabilities.json', '4424b49e6c65c5e72ef355fc083a60c4fc281e8fd522a26cd8b6512b326d663f'],
   ['infrastructure/runtime-security/proofs/c71-alloy/publication/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
   ['infrastructure/runtime-security/proofs/c71-alloy/anonymous/registry-attestation-0-payload-0.json', 'a236825f0043db6b627effb1e049d6ed26452694c093fa78b372d0154d29843b'],
   ['infrastructure/runtime-security/proofs/c71-alloy/publication/vulnerabilities.sbom.cdx.json', '420226d61bda355e24a2934c916e2a99fc399885e01340f3e9225816b607a1bc'],
@@ -131,11 +141,13 @@ export async function resolveActivationManifest(image, entry, manifestBytes, pro
   return { image: publicationImage, manifestBytes: loaded.bytes, manifestSet: selected.name };
 }
 
+const rawC72 = new Set(['nginx','certbot','phpmyadmin','node','mc','minio','loki','prometheus','tempo','dozzle']);
 export async function validateUnadjudicatedActivationScan(publication, publicationPath, read) {
   const nodeRuntime = publication.component === 'node' && publication.manifestSet === 'c70-node';
   const c71=publication.manifestSet === 'c71-'+publication.component
     && ['keycloak','loki','prometheus','phpmyadmin','tempo'].includes(publication.component);
-  assert.ok(c71 || nodeRuntime || ['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
+  const c72=publication.manifestSet === 'c72-'+publication.component && rawC72.has(publication.component);
+  assert.ok(c72 || c71 || nodeRuntime || ['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
     && publication.manifestSet === 'c66-keycloak', 'activation_raw_scan_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes, triageBytes] = await Promise.all([
@@ -158,15 +170,27 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
   assert.equal(triage.scanCreatedAt, raw.CreatedAt, 'activation_raw_scan_created_at');
   const actual = summarizeReport(raw);
   const applicationPackageType = { keycloak: 'jar', node: 'node-pkg', mc: 'gobinary', minio: 'gobinary',
-    phpmyadmin:'composer-vendor', loki:'gobinary', prometheus:'gobinary', tempo:'gobinary' }[publication.component];
+    certbot:'python-pkg', phpmyadmin:'composer-vendor', loki:'gobinary', prometheus:'gobinary', tempo:'gobinary' }[publication.component];
   const hasOs=raw.Results.some(result => result.Class === 'os-pkgs' && result.Packages?.length > 0);
-  if (publication.manifestSet === 'c71-prometheus') {
+  if (c72 && publication.component === 'nginx') {
+    assert.ok(hasOs && raw.Results.some(row=>row.Type==='alpine' && row.Packages?.some(pkg=>pkg.Name==='nginx')));
+  } else if (c72 && publication.component === 'dozzle') {
+    assert.ok(raw.Results.some(row=>row.Type==='gobinary' && row.Target==='dozzle' && row.Packages?.length>50));
+  } else if (['c71-prometheus','c72-prometheus'].includes(publication.manifestSet)) {
     // The minimal Prometheus base reports the server and promtool, no distribution package manager.
     assert.deepEqual(raw.Results.map(row=>row.Target).sort(),['bin/prometheus','bin/promtool']);
     assert.ok(raw.Results.every(row=>row.Type==='gobinary' && row.Packages?.length>100));
   } else {
     assert.ok(hasOs && raw.Results.some(result => result.Type === applicationPackageType && result.Packages?.length > 0),
       'activation_raw_scan_coverage');
+  }
+  if (c72) {
+    assert.ok(!receipt.owner && !publication.security.ownerAcceptedFixedHighOrCritical,'c72_owner_exception');
+    for (const result of raw.Results.filter(row=>row.Type==='gobinary')) {
+      assert.ok(result.Packages.some(pkg=>pkg.Name==='stdlib' && pkg.Version==='v1.27.5'), 'c72_go_version');
+      for (const pkg of result.Packages.filter(pkg=>pkg.Name==='golang.org/x/net'))
+        assert.equal(pkg.Version,'v0.64.0','c72_network_module');
+    }
   }
   if (c71) {
     assert.ok(!receipt.owner && !publication.security.ownerAcceptedFixedHighOrCritical,'c71_owner_exception');
@@ -176,6 +200,7 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
   for (const [key, value] of Object.entries(actual)) assert.equal(summary[key], value, 'activation_raw_scan_summary_' + key);
   // These candidates have no reviewed exception for HIGH or CRITICAL findings.
   assert.equal(actual.high + actual.critical, 0, 'activation_raw_scan_findings');
+  if (c72) assert.deepEqual(triage,buildTriage(raw,rawBytes),'c72_raw_scan_triage');
   assert.deepEqual(triage.findings, [], 'activation_raw_scan_triage_findings');
   for (const key of ['adjudicatedFixedHighOrCritical', 'effectiveBlockingFixedHighOrCritical',
     'adjudicatedAbsentFixedHighOrCritical', 'adjudicatedAbsentUnfixedHighOrCritical', 'effectiveUnfixedHighOrCritical']) {
@@ -191,7 +216,7 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
 }
 
 export async function validateAlloyC43ActivationScan(publication, publicationPath, read, generation = 'c43') {
-  assert.ok(['c43', 'c55', 'c71'].includes(generation), 'activation_alloy_generation');
+  assert.ok(['c43', 'c55', 'c71', 'c72'].includes(generation), 'activation_alloy_generation');
   assert.equal(publication.component, 'alloy', 'activation_alloy_c43_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes] = await Promise.all([
@@ -211,7 +236,7 @@ export async function validateAlloyC43ActivationScan(publication, publicationPat
     'activation_alloy_c43_inspected_image');
   assert.equal(receipt.rawReportModified, false, 'activation_alloy_c43_raw_modified');
   assert.equal(receipt.inspectedBinaryExecuted, false, 'activation_alloy_c43_binary_executed');
-  assert.equal(receipt.buildInfoReader, generation === 'c43' ? C43_ALLOY_BUILD_INFO_READER : C55_ALLOY_BUILD_INFO_READER, 'activation_alloy_c43_reader');
+  assert.equal(receipt.buildInfoReader, generation === 'c72' ? C72_ALLOY_BUILD_INFO_READER : generation === 'c43' ? C43_ALLOY_BUILD_INFO_READER : C55_ALLOY_BUILD_INFO_READER, 'activation_alloy_c43_reader');
   assert.equal(receipt.goJoseVersion, 'v4.1.6', 'activation_alloy_c43_go_jose');
   for (const key of ['binarySha256', 'functionNamesSha256', 'closureSha256', 'buildInfoSha256'])
     assert.match(receipt[key] || '', /^[a-f0-9]{64}$/, 'activation_alloy_c43_' + key);
@@ -257,7 +282,7 @@ export function assertGrafanaC30KinOpenApi(raw) {
 }
 
 export async function validateGrafanaC43ActivationScan(publication, publicationPath, read, generation = 'c43') {
-  assert.ok(['c43', 'c50', 'c55', 'c68', 'c71'].includes(generation), 'activation_grafana_review_generation');
+  assert.ok(['c43', 'c50', 'c55', 'c68', 'c71', 'c72'].includes(generation), 'activation_grafana_review_generation');
   assert.equal(publication.component, 'grafana', 'activation_grafana_c43_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes] = await Promise.all([
@@ -318,7 +343,9 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   const anonymous = await proof(entry.anonymous);
   const identity = { commit: entry.commit, run: entry.run, attempt: entry.attempt };
   const digest = validatePublication(publication.value, identity, publicationImage, sha256(selected.manifestBytes), selected.manifestSet);
-  if (selected.manifestSet === 'c71-postgres') {
+  if (selected.manifestSet === 'c72-postgres') {
+    await validateC72Acceptance(entry,read);
+  } else if (selected.manifestSet === 'c71-postgres') {
     await validateC71Acceptance(entry,read);
   } else if (selected.manifestSet === 'c69-postgres') {
     await validateC69Acceptance(entry,read);
@@ -335,7 +362,8 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   } else if (publicationImage.component === 'postgres' && selected.manifestSet !== 'c23-postgres') {
     await validatePostgresActivationScan(publication.value, entry.publication.path, read);
   }
-  if (['mc', 'minio'].includes(publicationImage.component) || ['c66-keycloak', 'c71-keycloak', 'c70-node', 'c71-phpmyadmin', 'c71-prometheus', 'c71-loki', 'c71-tempo'].includes(selected.manifestSet)) {
+  if ((selected.manifestSet === 'c72-'+publicationImage.component && rawC72.has(publicationImage.component))
+      || ['mc', 'minio'].includes(publicationImage.component) || ['c66-keycloak', 'c71-keycloak', 'c70-node', 'c71-phpmyadmin', 'c71-prometheus', 'c71-loki', 'c71-tempo'].includes(selected.manifestSet)) {
     await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
   }
   if (selected.manifestSet === 'c71-keycloak') await validateC71Issuer(entry,publication.value,read);
@@ -357,11 +385,17 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   if (selected.manifestSet.startsWith('c50-')) {
     await validateC50ActivationScan(publication.value, entry.publication.path, read);
   }
+  if (selected.manifestSet === 'c72-grafana') {
+    await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c72');
+  }
   if (selected.manifestSet === 'c71-grafana') {
     await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c71');
   }
   if (selected.manifestSet === 'c55-grafana') {
     await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c55');
+  }
+  if (selected.manifestSet === 'c72-alloy') {
+    await validateAlloyC43ActivationScan(publication.value, entry.publication.path, read, 'c72');
   }
   if (selected.manifestSet === 'c71-alloy') {
     await validateAlloyC43ActivationScan(publication.value, entry.publication.path, read, 'c71');
@@ -473,6 +507,7 @@ const SSL_REFRESH_KEYCLOAK_MANIFESTS = new Set([
 ]);
 
 export async function coupleRegisteredKeycloak(readiness, issuer, read) {
+  if (readiness?.postgresC72Acceptance) return coupleC72(readiness,issuer,read,validateActivation);
   if (readiness?.postgresC71Acceptance || issuer?.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c71-keycloak.json')
     return coupleC71(readiness,issuer,read,validateActivation);
   // The C66 issuer was accepted with C64 and rehearsed again with the C69 OpenSSL refresh.
@@ -512,7 +547,9 @@ async function validateReviewedDefaultsReplayed(rows, manifestBytes, activations
   if (activations) assert.equal(activations.schema, 'otziv-reviewed-image-activations-v1', 'activation_index_schema');
   const entries = activations?.images || [];
   assert.ok(Array.isArray(entries), 'activation_index_images');
-  if (entries.some(entry => entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c71-keycloak.json'))
+  if (entries.some(entry => entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c72-postgres.json'))
+    selectPostgresC72Fixture(activations, rows);
+  else if (entries.some(entry => entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c71-keycloak.json'))
     selectPostgresC71Fixture(activations, rows);
   if (entries.some(entry => entry.component === 'keycloak' && entry.manifest?.path === passkeyManifest)) {
     const postgres = entries.find(entry => entry.component === 'postgres');
@@ -530,6 +567,8 @@ async function validateReviewedDefaultsReplayed(rows, manifestBytes, activations
         ? validateDatabaseTransitionReadiness(entry, image, read)
         : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c23-postgres.json'
           ? validateSslRefreshTransition(entry, image, read)
+          : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c72-postgres.json'
+            ? validateC72Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c71-postgres.json'
             ? validateC71Transition(entry,image,read)
           : entry.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c69-postgres.json'

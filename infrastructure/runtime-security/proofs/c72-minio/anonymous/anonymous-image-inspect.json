@@ -1,0 +1,98 @@
+[
+    {
+        "Id": "sha256:7356f3966d52dce73dbf54628de1c116ade93ee69fc3efbb3221e1a17cef4e72",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:4867f1a0465b867c57d56759358c47cf8ce9f430e3441a8e40bbfe8056009d1f"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-20T20:51:37.830608287Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/usr/local/bin/docker-entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.derivative": "Alpine vendor libssl3/libcrypto3 package update only; Versity v1.8.0 binary unchanged",
+                "com.otziv.publication.revision": "4a17185515c1bf2449ac0489bee012ba277cebdf",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "minio",
+                "com.otziv.security.c50": "C50: official musl security package; golang.org/x/net v0.62.0; required x/* dependency closure",
+                "com.otziv.security.c55": "C55: Go 1.27.4; CVE-2026-97054; unchanged upstream source and dependency closure",
+                "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+                "com.otziv.security.c71": "github.com/klauspost/compress@v1.20.2",
+                "com.otziv.security.patch": "Go1.27.5; x/net0.64.0; updated Alpine busybox",
+                "com.otziv.security.zlib-refresh": "C49: official Alpine3.24 zlib1.3.2-r1; C36 versitygw executable and unrelated packages unchanged",
+                "com.otziv.upstream.image": "ghcr.io/versity/versitygw@sha256:30292fc2eeacc67a36993b01f7a7a5e3361a19cced0e80c1d71cfa2a4b0a2499",
+                "org.opencontainers.image.created": "2026-09-04T23:12:05.588Z",
+                "org.opencontainers.image.description": "A simple to deploy but feature rich S3 object storage server for your filesystem",
+                "org.opencontainers.image.licenses": "Apache-2.0",
+                "org.opencontainers.image.revision": "fd04bc1df2656298577b82667a4195c77f8c7563",
+                "org.opencontainers.image.source": "https://github.com/versity/versitygw",
+                "org.opencontainers.image.title": "versitygw",
+                "org.opencontainers.image.url": "https://github.com/versity/versitygw",
+                "org.opencontainers.image.version": "v1.8.0-otziv.c36"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 257802014,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/ed6322495f9b939918422cdf53a8f31c5172f9f98a108ebc8ca9f887bcf8aeae/diff:/var/lib/docker/overlay2/894434889f1cd0cd5f7ec6450eb4182c6fee8eff53520ea9d3b449bea8535943/diff:/var/lib/docker/overlay2/8a1031e26eba2a6157e0cda69791ad5d563d81c8bf31c2446938d62568888264/diff:/var/lib/docker/overlay2/4e75c6d073c8099739e79618c74962ed65b1687907c12ac6d0e7796b431c24e8/diff:/var/lib/docker/overlay2/1f24584d0e76065f25a6a5b29ec1c085cf099a235ad110b3fb54b270426c4a45/diff:/var/lib/docker/overlay2/0ca0881a5b58da7337d46aa209eb06d626dbc4c0b77d4d0a921eae89e3cc625b/diff:/var/lib/docker/overlay2/267d328d1a5c954e7e7d79c461c37f99887393239dd2d562a6cb00da82c504a9/diff:/var/lib/docker/overlay2/cfe4a6fa43275e6010029522ad2c5629b563aa71ee5988f901751c19005d6355/diff:/var/lib/docker/overlay2/a5468dcb13344a21ec5f352b91d766d1865d25d9e1793e12372e9bbbc8b8d385/diff:/var/lib/docker/overlay2/ea55fd5d4e070367ef06dffe333ab475c3ce29a775926260c6054b41ab948df0/diff:/var/lib/docker/overlay2/5beeca9bc7e5ba86592789315b089879e648d65f727be239e6e34e435a448bfb/diff:/var/lib/docker/overlay2/a1078e0db5fea0c17eb692db7c620987137e35df31959dcd26a352d02e168602/diff:/var/lib/docker/overlay2/3b85b54a05dd793f9ee733a8f539b9cda931f64f10532dbab6f36a157da0cc13/diff:/var/lib/docker/overlay2/784f68dab38f51a52fd55874fb44765f06c1891e9255572e7ecb825e3e6f1ac1/diff:/var/lib/docker/overlay2/65e391c98d0889767763c8f0d6a2a79ec54e3cb0708a5a59899c4e6063b5fcc9/diff:/var/lib/docker/overlay2/01885cba55fd9c983bf61a431cfd694cc93acf6ade459a9e07eadfbfc01665f5/diff:/var/lib/docker/overlay2/2f132b39a2c905f0916e214d6ded3afe22da76351ebdf75684bab1a9f74371a4/diff:/var/lib/docker/overlay2/d1be9f25e2da82d42cb9149b2784ec07e25e43528ba4e462a2a70b92b292fcb7/diff:/var/lib/docker/overlay2/fdaf49a57408a45f73a07378238f9ff0bee4f3108d0ddc023f675cdd24ff19f0/diff:/var/lib/docker/overlay2/438baefc875ab96a6189db90802c36b5214efd4cf4f62aee9777ba6e7e764b08/diff",
+                "MergedDir": "/var/lib/docker/overlay2/d0162270e3537d2e60cdcf40d64beebd94d497e434c78da91e0773600ee2e436/merged",
+                "UpperDir": "/var/lib/docker/overlay2/d0162270e3537d2e60cdcf40d64beebd94d497e434c78da91e0773600ee2e436/diff",
+                "WorkDir": "/var/lib/docker/overlay2/d0162270e3537d2e60cdcf40d64beebd94d497e434c78da91e0773600ee2e436/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:34884abbe92863fce933ed7c39c0e045631af0ed86d5cc0dfbdf9fdca426ce3c",
+                "sha256:cc015d1a2a543af8a6d773a6e9262d8ad65af4374900c83691bf60c13c85c588",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:b6a352de45b1318fde6932192304a4d9919bd9c4d9a6ce728aeb582f5cb6e384",
+                "sha256:9c46e264a8e898ced678db4b4c9f881c98ae974f02b7f69578aba3ad8b7c530f",
+                "sha256:d1f3a415814c1f0b22a146c25b2be676c19aa364ae16df3a3ba338fb75a84b3d",
+                "sha256:7c26790ef261d25af40cb01517ad675f7d59028303d79548f2d4edac03a0679b",
+                "sha256:c8570ba2591e17b97ab54e82175eb283a834c7b6ef2990809e483acc0a09ec44",
+                "sha256:607c7415e72c29f92629483eb971e3f8999ac9d9623f93ae5a7b9fd6428258e3",
+                "sha256:52b93e6addcc4972831a85a1207a258cc3f70b043a06fedfe19ee50d30a39239",
+                "sha256:04249ab947c65706169cff9fddf75a8fc50afccffe5304a2f65bc5d6b097c25a",
+                "sha256:6b17e58817cfe7791c4fda0213c3f207c6aebe0ee98b4ded3b80a0e474c9f271",
+                "sha256:c96e2f15a66b94bbb571f60007e71ea3c932faaeb40c7240349397be26c46063",
+                "sha256:322f57f327138843698be0d8ef2f4bab55a7cdcad790289e7166c288ef1c1918",
+                "sha256:c7e75a0bf74ab8652627e29c6d7fc87e7e3af17701bf7bb87052a52cf4f156de",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:08249521dcdb76b8540f5b4d4ccc5061f0e99dc54a473ffee135a2d8071c1034",
+                "sha256:d64336aee18814297cf30f9b32253e3c80ccc7424d2cdbbe3e588f89e71b12a9",
+                "sha256:da374cb296cab4c8ab780d6e1023809fec530a2b4162b0c77913b8f5171d4338",
+                "sha256:5a9ef815e05efb790553a4f085cfa2a18e0ae5fff7bd4ad7fbe5a5ce7f06a950",
+                "sha256:e935c4684a986f7cefac58a441231b3af66fb062b2e912dca1650f7d3b31b114"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

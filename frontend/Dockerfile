@@ -13,7 +13,7 @@ COPY --from=dependencies /shared/client-common /shared/client-common
 COPY frontend/ ./
 RUN npm run build -- --configuration production
 
-FROM ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c AS dev-dependencies
+FROM ghcr.io/claidd/otziv-security@sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0 AS dev-dependencies
 COPY --from=dependencies /app/node_modules /opt/frontend/node_modules
 # A changed package or native binary must refresh even a pre-existing dev volume.
 RUN set -eu; set -o pipefail; cd /opt/frontend; tar cf - node_modules | sha256sum > dependencies.sha256
@@ -21,7 +21,7 @@ COPY frontend/seed-dev-dependencies.sh /usr/local/bin/seed-dev-dependencies.sh
 ENTRYPOINT ["/bin/sh","/usr/local/bin/seed-dev-dependencies.sh"]
 
 # Use the same reviewed NGINX runtime as the production ingress.
-FROM ghcr.io/claidd/otziv-security@sha256:01d29a3f9ed8eb37a09de7738ee82b776d792b1c9c65288b4e4d98d042dd627c
+FROM ghcr.io/claidd/otziv-security@sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0
 RUN nginx -t && nginx -v
 COPY infrastructure/nginx/prod.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
