@@ -15,6 +15,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -46,20 +47,52 @@ class WorkloadShadowBlockedCutoffTest {
             "PUBLISH,21:59:59,1,0", "PUBLISH,22:00:00,0,1",
             "BAD,21:59:59,1,0", "BAD,22:00:00,0,1",
             "RECOVERY,21:59:59,1,0", "RECOVERY,22:00:00,0,1"})
-    void everyAccountDependentStageRespectsExactCutoff(String stage, String time, long mandatory, long late) throws Exception {
+    void everyAccountDependentStageRespectsExactCutoff(String stage, String time, long blocked, long late) throws Exception {
         JsonNode snapshot = recalculate(stage, DAY, DAY.atTime(LocalTime.parse(time)), 10, 1, true);
-        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(10 + mandatory);
-        assertThat(snapshot.path("externalBlockedUnits").asLong()).isEqualTo(mandatory);
+        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(10);
+        assertThat(snapshot.path("reached100").asBoolean()).isTrue();
+        assertThat(snapshot.path("externalBlockedUnits").asLong()).isEqualTo(blocked);
         assertThat(snapshot.path("lateExcludedUnits").asLong()).isEqualTo(late);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"NAGUL", "PUBLISH", "BAD", "RECOVERY"})
-    void lateCardsBecomeMandatoryNextDayEvenWithoutAnAccount(String stage) throws Exception {
+    void lateCardsStillWaitingForAnAccountStayOutOfNextDaysGoal(String stage) throws Exception {
         JsonNode snapshot = recalculate(stage, DAY.plusDays(1), DAY.atTime(23, 58), 10, 7, true);
-        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(17);
+        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(10);
+        assertThat(snapshot.path("reached100").asBoolean()).isTrue();
         assertThat(snapshot.path("externalBlockedUnits").asLong()).isEqualTo(7);
         assertThat(snapshot.path("lateExcludedUnits").asLong()).isZero();
+    }
+
+    @Test
+    void dayCloseKeepsAllThirtyThreeCompletedUnitsAndReportsBlockedRatingTaskSeparately() throws Exception {
+        JsonNode snapshot = recalculate("BAD", DAY, DAY.atTime(10, 0), 33, 1, true);
+        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(33);
+        assertThat(snapshot.path("completedUnits").asLong()).isEqualTo(33);
+        assertThat(snapshot.path("externalBlockedUnits").asLong()).isOne();
+        assertThat(snapshot.path("progressPercent").asDouble()).isEqualTo(100);
+        assertThat(snapshot.path("reached100").asBoolean()).isTrue();
+        assertThat(snapshot.path("failureDays").asLong()).isZero();
+    }
+
+    @Test
+    void blockedOnlyDayNeitherEarnsNorBreaksStreak() throws Exception {
+        JsonNode snapshot = recalculate("BAD", DAY, DAY.atTime(10, 0), 0, 1, true);
+        assertThat(snapshot.path("eligibleUnits").asLong()).isZero();
+        assertThat(snapshot.path("reached100").asBoolean()).isFalse();
+        assertThat(snapshot.path("externalBlockedUnits").asLong()).isOne();
+        assertThat(snapshot.path("hundredPercentDays").asLong()).isZero();
+        assertThat(snapshot.path("failureDays").asLong()).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NAGUL", "PUBLISH", "BAD", "RECOVERY"})
+    void availableUnfinishedWorkStillPreventsCompletion(String stage) throws Exception {
+        JsonNode snapshot = recalculate(stage, DAY, DAY.atTime(9, 0), 33, 1, false);
+        assertThat(snapshot.path("eligibleUnits").asLong()).isEqualTo(34);
+        assertThat(snapshot.path("externalBlockedUnits").asLong()).isZero();
+        assertThat(snapshot.path("reached100").asBoolean()).isFalse();
     }
 
     @ParameterizedTest

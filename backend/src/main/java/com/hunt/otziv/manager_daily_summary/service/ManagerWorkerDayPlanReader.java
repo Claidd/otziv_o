@@ -26,8 +26,7 @@ import org.springframework.stereotype.Component;
  * <ul>
  *     <li>work that arrived after the intake cut-off or did not fit the remaining day is
  *     a LATE decision and never part of the goal;</li>
- *     <li>work blocked by an unavailable account is counted by the final snapshot, but the
- *     specialist could not do it, so it is reported separately;</li>
+ *     <li>work waiting for an active account is reported separately from the available plan;</li>
  *     <li>a MANDATORY unit that is still active in the next day's plan was not finished
  *     by the end of the goal day. Units of one order and section form one task.</li>
  * </ul>
@@ -74,7 +73,7 @@ public class ManagerWorkerDayPlanReader {
                         localDateTime(row.getTimestamp("source_available_at"))));
             });
             jdbc.query("""
-                    SELECT worker_id, eligible_units, completed_units, external_blocked_units,
+                    SELECT worker_id, eligible_units, completed_units, active_units, external_blocked_units,
                            late_excluded_units, last_reached_100_at
                     FROM workload_shadow_worker_daily
                     WHERE progress_date = :date
@@ -86,6 +85,7 @@ public class ManagerWorkerDayPlanReader {
                 result.put(workerId, new DayPlan(
                         Math.max(0, row.getLong("eligible_units")),
                         Math.max(0, row.getLong("completed_units")),
+                        Math.max(0, row.getLong("active_units")),
                         Math.max(0, row.getLong("external_blocked_units")),
                         Math.max(0, row.getLong("late_excluded_units")),
                         localDateTime(row.getTimestamp("last_reached_100_at")),
@@ -93,7 +93,7 @@ public class ManagerWorkerDayPlanReader {
                         true));
             });
             units.forEach((workerId, rows) -> result.putIfAbsent(workerId,
-                    new DayPlan(0, 0, 0, 0, null, tasks(rows), false)));
+                    new DayPlan(0, 0, 0, 0, 0, null, tasks(rows), false)));
             return Map.copyOf(result);
         } catch (DataAccessException unavailable) {
             // The audit then keeps the stored end-of-day counters; it never invents a plan.
@@ -150,6 +150,7 @@ public class ManagerWorkerDayPlanReader {
     public record DayPlan(
             long eligibleUnits,
             long completedUnits,
+            long activeUnits,
             long externalBlockedUnits,
             long lateExcludedUnits,
             LocalDateTime lastReached100At,
@@ -158,6 +159,12 @@ public class ManagerWorkerDayPlanReader {
     ) {
         public DayPlan {
             unfinished = unfinished == null ? List.of() : List.copyOf(unfinished);
+        }
+
+        /** Older snapshots added blocked units to the goal. Never subtract them twice. */
+        long blockedIncludedInGoal() {
+            long remaining = Math.max(0, activeUnits - lateExcludedUnits);
+            return Math.min(externalBlockedUnits, Math.max(0, eligibleUnits - completedUnits - remaining));
         }
     }
 

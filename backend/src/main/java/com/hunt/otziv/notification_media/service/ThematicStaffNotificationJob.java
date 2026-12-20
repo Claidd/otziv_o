@@ -50,9 +50,8 @@ public class ThematicStaffNotificationJob {
     private static final String ACCOUNT_BLOCKER_DELAY_MINUTES = "worker.account-blocker-notice.delay-minutes";
     private static final String MANAGER_ACCOUNT_BLOCKER_HOUR = "manager.account-blocker-notice.hour";
     /**
-     * An account blocker decides whether the day can reach 100%, so this operational notice is
-     * outside the motivational per-day cap (see ThematicNotificationDispatchStore); it is still
-     * sent at most once per recipient per day.
+     * Help staff resolve account issues even after the motivational cap is reached.
+     * This operational notice is still sent at most once per recipient per day.
      */
     private static final int OPERATIONAL_NOTICE_CAP = Integer.MAX_VALUE;
 
@@ -189,8 +188,7 @@ public class ThematicStaffNotificationJob {
     }
 
     /**
-     * Staff-only notice about today's cards that have no usable account. The day close adds them
-     * to the denominator, so an unnoticed blocker costs the specialist the 100% day. The specialist
+     * Staff-only notice about open cards waiting for an active account. The specialist
      * gets the list once per day, after the shift has started; the manager gets a short version
      * once per day from the configured midday hour if cards are still blocked.
      */
@@ -212,7 +210,7 @@ public class ThematicStaffNotificationJob {
     }
 
     void dispatchAccountBlockersAt(LocalDateTime now, MandatoryAccountBlockers.WorkloadDay day) {
-        if (day == null || !day.blockersCountAgainstDay()) {
+        if (day == null || !day.observationEnabled()) {
             return;
         }
         LocalTime time = now.toLocalTime();

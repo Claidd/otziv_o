@@ -27,7 +27,7 @@ class AccountBlockerNoticeTextTest {
                 .contains("• Задача по оценке · заказ №10 — нажмите «смена» в карточке задачи.")
                 .doesNotContain("заказ №11")
                 .contains("• …и ещё 2.")
-                .contains("не будет засчитан на 100%");
+                .contains("не снижает итог дня и не прерывает серию");
     }
 
     @Test
@@ -52,6 +52,7 @@ class AccountBlockerNoticeTextTest {
 
         assertThat(text)
                 .contains("📅 Рабочий день: <b>06.11.2026</b>.")
+                .contains("не снижает итог дня и не прерывает серию")
                 .contains("• Анна &lt;А&gt;: <b>2</b> (публикация ×2)")
                 .contains("«Получить аккаунт» или «смена»");
     }

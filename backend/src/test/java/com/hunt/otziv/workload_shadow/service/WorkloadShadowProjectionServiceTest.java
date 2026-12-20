@@ -565,19 +565,7 @@ class WorkloadShadowProjectionServiceTest {
     }
 
     @Test
-    void finalSnapshotCountsExternalBlockedUnitsButLiveSnapshotDoesNot() {
-        assertEquals(2, WorkloadShadowProjectionService.eligibleUnitsForSnapshot(
-                2,
-                0,
-                1,
-                false
-        ));
-        assertEquals(3, WorkloadShadowProjectionService.eligibleUnitsForSnapshot(
-                2,
-                0,
-                1,
-                true
-        ));
+    void unfinishedAvailableUnitReducesProgress() {
         assertEquals(
                 new BigDecimal("66.67"),
                 WorkloadShadowProjectionService.progressPercent(2, 3)

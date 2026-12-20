@@ -140,16 +140,11 @@ public class ManagerWorkerDailyProgressService {
                 .toList();
     }
 
-    /**
-     * The end-of-day result already excludes late work. Its final snapshot still counts
-     * work blocked by an unavailable account; the specialist could not do that work, so
-     * it is not a remark. When nothing else is left, the day is not a missed goal.
-     */
     private MissedWorkerGoal missedGoal(Worker worker, FinalWorkerDayResults.WorkerDayResult result,
                                         ManagerWorkerDayPlanReader.DayPlan plan, LocalDate goalDate) {
         boolean sameSnapshot = plan != null && plan.finalized() && plan.eligibleUnits() == result.eligibleCount();
-        long blocked = sameSnapshot ? Math.min(plan.externalBlockedUnits(), result.eligibleCount()) : 0;
-        long required = Math.max(0, result.eligibleCount() - blocked);
+        long blocked = sameSnapshot ? plan.externalBlockedUnits() : 0;
+        long required = result.eligibleCount() - (sameSnapshot ? plan.blockedIncludedInGoal() : 0);
         if (result.completedCount() >= required) return null;
         return new MissedWorkerGoal(worker.getId(), workerName(worker), goalDate,
                 result.completedCount(), required, blocked,

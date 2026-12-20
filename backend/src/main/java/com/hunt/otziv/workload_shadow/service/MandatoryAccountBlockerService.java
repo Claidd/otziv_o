@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Workload-owned answer to "which of today's counted cards have no usable account". */
+/** Lists the cards shown separately as waiting for an active account. */
 @Service
 @RequiredArgsConstructor
 public class MandatoryAccountBlockerService implements MandatoryAccountBlockers {
@@ -30,8 +30,6 @@ public class MandatoryAccountBlockerService implements MandatoryAccountBlockers 
     @Override
     public WorkloadDay currentDay() {
         WorkloadShadowSettingsResponse settings = settingsService.current();
-        // Without the workload observation the day close uses legacy progress, where an
-        // account blocker is not added to the day's denominator.
         return new WorkloadDay(
                 settingsService.zone(settings),
                 settingsService.shiftStart(settings),
