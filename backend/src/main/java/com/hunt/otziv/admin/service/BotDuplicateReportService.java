@@ -39,8 +39,15 @@ public class BotDuplicateReportService {
                 .append("Пропущено дублирующихся строк: ").append(result.skippedDuplicates()).append('\n')
                 .append("Из них: ранее добавлялись — ").append(previous)
                 .append(", повторы внутри проверяемого файла — ").append(result.duplicates().size() - previous).append('\n')
-                .append("Строк с ошибками: ").append(result.skippedInvalid()).append("\n\n")
-                .append("СПИСОК СОВПАДЕНИЙ\n");
+                .append("Строк с ошибками: ").append(result.skippedInvalid()).append("\n\n");
+        if (!result.errors().isEmpty()) {
+            text.append("ОШИБКИ В СТРОКАХ\n");
+            for (String error : result.errors()) {
+                text.append(value(error)).append('\n');
+            }
+            text.append('\n');
+        }
+        text.append("СПИСОК СОВПАДЕНИЙ\n");
         int index = 0;
         for (var row : result.duplicates()) {
             text.append('\n').append(++index).append(") Аккаунт: ").append(value(row.login())).append('\n')

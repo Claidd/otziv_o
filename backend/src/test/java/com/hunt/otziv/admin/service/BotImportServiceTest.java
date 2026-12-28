@@ -282,6 +282,41 @@ class BotImportServiceTest {
     }
 
     @Test
+    void importsMixedTextPairsWithoutMovingPasswordContentIntoLogins() {
+        var file = new MockMultipartFile("file", "mixed.txt", "text/plain",
+                ("\uFEFF  First  :  a:b \r\n\r\nsecond   b:c d \r\nthird\t\t0001\n"
+                        + "FIRST\tother\n\tFourth \t last\n").getBytes(StandardCharsets.UTF_8));
+        var result = service.importBots(file, 326L);
+        assertThat(result.totalRows()).isEqualTo(5);
+        assertThat(result.added()).isEqualTo(4);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.duplicates()).singleElement().satisfies(duplicate -> {
+            assertThat(duplicate.rowNumber()).isEqualTo(5);
+            assertThat(duplicate.originalRowNumber()).isEqualTo(1);
+        });
+        ArgumentCaptor<List<Bot>> saved = ArgumentCaptor.captor();
+        verify(botsRepository).saveAll(saved.capture());
+        assertThat(saved.getValue()).extracting(Bot::getLogin).containsExactly("First", "second", "third", "Fourth");
+        assertThat(saved.getValue()).extracting(Bot::getPassword).containsExactly("  a:b ", "b:c d ", "0001", "last");
+        assertThat(origins.get("fourth").sourceRow()).isEqualTo(6);
+        assertThat(service.importBots(file, 326L).added()).isZero();
+    }
+
+    @Test
+    void reportsEveryRejectedPhysicalLineWithoutEchoingInput() {
+        var file = new MockMultipartFile("file", "bad.txt", "text/plain",
+                ("\n" + "no-delimiter\n".repeat(10) + "empty\t  \n:hidden\n").getBytes(StandardCharsets.UTF_8));
+        var result = service.importBots(file);
+        assertThat(result.skippedInvalid()).isEqualTo(12);
+        assertThat(result.errors()).hasSize(12).allSatisfy(error ->
+                assertThat(error).doesNotContain("no-delimiter", "hidden"));
+        assertThat(result.errors().get(9)).contains("Строка 11", "табуляцией");
+        assertThat(result.errors().get(10)).contains("Строка 12", "пароль");
+        assertThat(result.errors().get(11)).contains("Строка 13", "логин");
+        verify(botsRepository, never()).saveAll(any());
+    }
+
+    @Test
     void rejectsOversizedTextRowCountBeforeSavingAnything() {
         var file = new MockMultipartFile("file", "accounts.txt", "text/plain",
                 "\n".repeat(5000).concat("account:test").getBytes(StandardCharsets.UTF_8));

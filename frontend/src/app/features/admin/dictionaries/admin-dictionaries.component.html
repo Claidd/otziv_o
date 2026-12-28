@@ -106,7 +106,7 @@
             </button>
           }
           @case ('accounts') {
-            <button type="button" class="dictionary-head-action" (click)="openBotImport()" title="Файл TXT, CSV, TSV, XLS или XLSX; в TXT каждая строка — логин:пароль.">
+            <button type="button" class="dictionary-head-action" (click)="openBotImport()" title="Импорт аккаунтов из TXT, CSV, TSV, XLS или XLSX">
               <span class="material-icons-sharp" aria-hidden="true">upload_file</span>
               Добавить из файла
             </button>
@@ -4532,7 +4532,7 @@
           <input type="file" accept=".txt,.csv,.tsv,.xls,.xlsx" [disabled]="importing()" (change)="selectBotImportFile($event)">
           <span class="material-icons-sharp">upload_file</span>
           <strong>{{ importFile()?.name || 'Выбрать файл' }}</strong>
-          <small>TXT: каждая строка — логин:пароль.</small>
+          <small>В TXT укажите по одному аккаунту на строку. Между логином и паролем поставьте двоеточие, пробел или табуляцию. Разделители можно смешивать в одном файле.</small>
           <small>CSV, TSV, XLS, XLSX: логин, пароль, ФИО, публикаций, активен, ID статуса, ID владельца, ID города — по порядку или с заголовками login, password, fio, counter, active, status, worker, city_id.</small>
           <small>Пустые значения: ФИО «Впиши Имя Фамилию», статус «Новый», владелец {{ importDefaultWorkerTitle() }}, город «{{ trackedCityTitle() }}».{{ importMode() === 'city' ? ' Здесь всем аккаунтам ставится выбранный город, ФИО из файла не берётся.' : '' }}</small>
           <small>До 5 МБ и 5000 строк.</small>
