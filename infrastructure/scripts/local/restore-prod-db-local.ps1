@@ -202,7 +202,7 @@ function Assert-LocalRestoreContract {
         }
     }
     $imageMetadata = @(Get-LocalRestoreDockerJson -Arguments @('image', 'inspect', $image))[0]
-    if ($imageMetadata.Id -notin @('sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87', 'sha256:655e00781109264bd20e509670605d406cc9c6fdf466098236e84db592e4218f') -or
+    if ($imageMetadata.Id -notin @('sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270', 'sha256:e3209d186959690e72b954274c373d1c372b76e377ee309d75da5938964a83cd') -or
         $imageMetadata.Os -cne 'linux' -or $imageMetadata.Architecture -cne 'amd64' -or
         ($imageMetadata.Config.Entrypoint -join "`n") -cne '/entrypoint.sh' -or $image -notin $imageMetadata.RepoDigests) {
         throw 'The reviewed local MySQL image is not present with the expected immutable identity.'
