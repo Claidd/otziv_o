@@ -166,6 +166,7 @@ on:
           - c72-mc
           - c72-minio
           - c72-mysql
+          - c73-mysql
           - c72-nginx
           - c72-node
           - c72-phpmyadmin
@@ -426,6 +427,7 @@ jobs:
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c67-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c71-mysql
           ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c72-mysql
+          ./infrastructure/scripts/security/test-coordinated-mysql-deploy-bundle.ps1 -Set c73-mysql
       - name: Verify the historical C64 PostgreSQL deployment bundle and issuer guard
         shell: pwsh
         run: ./infrastructure/scripts/security/test-coordinated-postgres-deploy-bundle.ps1

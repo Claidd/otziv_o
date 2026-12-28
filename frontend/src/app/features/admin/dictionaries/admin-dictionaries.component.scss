@@ -1893,6 +1893,8 @@ tr.selected td:first-child {
 
 .import-result ul {
   display: grid;
+  max-height: 12rem;
+  overflow-y: auto;
   gap: 0.2rem;
   margin: 0.35rem 0 0;
   padding-left: 1rem;

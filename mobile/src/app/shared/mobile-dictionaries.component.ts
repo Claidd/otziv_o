@@ -332,7 +332,7 @@ const CLIENT_MESSAGE_DEFAULTS: AdminClientMessageSettings = {
                   <span class="material-icons-sharp">upload_file</span>
                   <div>
                     <strong>Импорт аккаунтов</strong>
-                    <small>TXT, CSV, TSV, XLS, XLSX. В TXT каждая строка имеет вид логин:пароль.</small>
+                    <small>TXT, CSV, TSV, XLS, XLSX. В TXT разделяйте логин и пароль двоеточием, пробелом или табуляцией.</small>
                   </div>
                 </header>
                 <div class="account-import-actions">
@@ -1125,10 +1125,17 @@ const CLIENT_MESSAGE_DEFAULTS: AdminClientMessageSettings = {
                 <span>Файл с аккаунтами</span>
                 <input type="file" accept=".txt,.csv,.tsv,.xls,.xlsx" [disabled]="importing()" (change)="selectBotImportFile($event)">
                 <small>{{ importFile()?.name || "Файл не выбран" }}</small>
-                <small>TXT, CSV, TSV, XLS, XLSX. В TXT: логин:пароль, каждый аккаунт с новой строки.</small>
+                <small>TXT, CSV, TSV, XLS, XLSX. В TXT укажите по одному аккаунту на строку. Между логином и паролем поставьте двоеточие, пробел или табуляцию. Разделители можно смешивать.</small>
               </label>
               @if (importError()) { <p class="danger-text" role="alert">{{ importError() }}</p> }
-              @if (importResult(); as result) { <p role="status">{{ importResultMessage(result) }} Всего строк: {{ result.totalRows }}.</p> }
+              @if (importResult(); as result) {
+                <p role="status">{{ importResultMessage(result) }} Всего строк: {{ result.totalRows }}.</p>
+                @if (result.errors.length) {
+                  <ul class="danger-text">
+                    @for (message of result.errors; track $index) { <li>{{ message }}</li> }
+                  </ul>
+                }
+              }
             </div>
             <div class="editor-actions import-actions">
               <button type="button" (click)="closeBotImport()" [disabled]="importing()">{{ importResult() ? 'Закрыть' : 'Отмена' }}</button>

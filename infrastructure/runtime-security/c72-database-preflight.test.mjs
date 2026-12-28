@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createEvidenceReader, validateReviewedDefaults} from './reviewed-image-defaults.mjs';
 import {repositoryInventory} from './upstream-images.mjs';
 import {validateC72Acceptance} from './postgres-c72-activation.mjs';
-import {validateDatabaseTransitionReadiness} from './mysql-c72-readiness.mjs';
+import {validateDatabaseTransitionReadiness} from './mysql-c73-readiness.mjs';
 
 const root='infrastructure/runtime-security/';
 const read=await createEvidenceReader(process.cwd());
@@ -38,6 +38,14 @@ test('C72 refuses a tampered MySQL rehearsal or changed rehearsal program',async
   for (const file of [entry.databaseTransition.path,root+'mysql-c72-rehearsal.py']) {
     await assert.rejects(validateDatabaseTransitionReadiness(entry,mysqlImage,async path=>
       path===file?Buffer.concat([await read(path),Buffer.from(' ')]):read(path)),/mysql_c72_/);
+  }
+});
+
+test('C73 refuses a tampered MySQL rehearsal or changed rehearsal program',async()=>{
+  const entry=(await json(root+'reviewed-image-activations.json')).images.find(item=>item.component==='mysql');
+  for (const file of [entry.databaseTransition.path,root+'mysql-c73-rehearsal.py']) {
+    await assert.rejects(validateDatabaseTransitionReadiness(entry,mysqlImage,async path=>
+      path===file?Buffer.concat([await read(path),Buffer.from(' ')]):read(path)),/mysql_c73_/);
   }
 });
 

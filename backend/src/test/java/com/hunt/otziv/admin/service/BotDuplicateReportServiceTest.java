@@ -44,6 +44,15 @@ class BotDuplicateReportServiceTest {
     }
 
     @Test
+    void listsPhysicalLineErrorsSeparatelyFromDuplicates() {
+        var duplicate = new BotImportDuplicate(4, "repeat", "EXISTING_ACCOUNT", 10L, null, null, null);
+        var result = new BotImportResult(3, 0, 1, 2, List.of("Строка 2: нет разделителя", "Строка 5: нет логина"),
+                "mixed.txt", null, List.of(duplicate), true);
+        assertThat(BotDuplicateReportService.render("id", result)).containsSubsequence("Строк с ошибками: 2",
+                "Строка 2: нет разделителя", "Строка 5: нет логина", "СПИСОК СОВПАДЕНИЙ", "Аккаунт: repeat");
+    }
+
+    @Test
     void doesNotCreateDocumentWhenThereAreNoDuplicates() {
         service.enqueue(result(List.of()));
         verifyNoInteractions(repository);

@@ -55,7 +55,6 @@ public class BotImportService {
     private static final long DEFAULT_STATUS_ID = 1L;
     private static final long DEFAULT_WORKER_ID = 5L;
     private static final long DEFAULT_CITY_ID = 325L;
-    private static final int MAX_ERROR_SAMPLES = 8;
     private static final int LOGIN_CHUNK_SIZE = 900;
 
     private static final Map<String, String> HEADER_ALIASES = Map.ofEntries(
@@ -118,7 +117,6 @@ public class BotImportService {
         int firstDataRow = hasHeader ? headerRow + 1 : headerRow;
 
         int totalRows = 0;
-        int skippedInvalid = 0;
         List<String> errors = new ArrayList<>();
         List<ImportedBotRow> importedRows = new ArrayList<>();
 
@@ -131,16 +129,12 @@ public class BotImportService {
             totalRows++;
             try {
                 if (textPairs) {
-                    String line = row.getFirst();
-                    int separator = line.indexOf(':');
-                    if (separator < 0) throw rowError(index + 1, "ожидается логин:пароль");
-                    row = List.of(line.substring(0, separator).trim(), line.substring(separator + 1));
+                    row = textPair(row.getFirst(), index + 1);
                 }
                 ImportedBotRow importedRow = toImportedRow(row, hasHeader, headers, index + 1, cityOverrideId);
                 importedRows.add(importedRow);
             } catch (RowImportException exception) {
-                skippedInvalid++;
-                addError(errors, exception.getMessage());
+                errors.add(exception.getMessage());
             }
         }
 
@@ -179,8 +173,7 @@ public class BotImportService {
                 acceptedRows.put(key, importedRow.rowNumber());
                 origins.put(key, new Origin(key, null, importedAt, sourceFile, importedRow.rowNumber()));
             } catch (RowImportException exception) {
-                skippedInvalid++;
-                addError(errors, exception.getMessage());
+                errors.add(exception.getMessage());
             }
         }
 
@@ -201,7 +194,7 @@ public class BotImportService {
             return new BotImportDuplicate(row.rowNumber(), row.login(), row.reason(), origin.botId(),
                     origin.firstImportedAt(), origin.sourceFile(), origin.sourceRow());
         }).toList();
-        BotImportResult result = new BotImportResult(totalRows, added, duplicates.size(), skippedInvalid, errors,
+        BotImportResult result = new BotImportResult(totalRows, added, duplicates.size(), errors.size(), errors,
                 sourceFile, importedAt, duplicates, !duplicates.isEmpty());
         duplicateReportService.enqueue(result);
         return result;
@@ -631,10 +624,29 @@ public class BotImportService {
         return semicolons >= commas ? ';' : ',';
     }
 
-    private void addError(List<String> errors, String message) {
-        if (errors.size() < MAX_ERROR_SAMPLES) {
-            errors.add(message);
+    private List<String> textPair(String raw, int rowNumber) {
+        String line = raw.stripLeading();
+        int end = 0;
+        while (end < line.length() && line.charAt(end) != ':' && !isPairSpace(line.charAt(end))) {
+            end++;
         }
+        if (end == line.length()) {
+            throw rowError(rowNumber, "разделите логин и пароль двоеточием, пробелом или табуляцией");
+        }
+        // Accept padding before a colon. Everything after it is literal, including spaces.
+        // In whitespace pairs the first run separates the fields, even if the password contains ':'.
+        int start = end;
+        while (start < line.length() && isPairSpace(line.charAt(start))) {
+            start++;
+        }
+        if (start < line.length() && line.charAt(start) == ':') {
+            start++;
+        }
+        return List.of(line.substring(0, end), line.substring(start));
+    }
+
+    private boolean isPairSpace(char ch) {
+        return ch == ' ' || ch == '\t';
     }
 
     private RowImportException rowError(int rowNumber, String message) {

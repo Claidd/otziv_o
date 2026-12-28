@@ -55,7 +55,7 @@ services:
   mysql:
     # A different running DB image is blocked by the ordinary deployment guard.
     # Upgrade the retained volume only through the reviewed coordinated cutover.
-    image: ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87
+    image: ghcr.io/claidd/otziv-security@sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270
     user: "999:999"
     container_name: my-mysql
     restart: unless-stopped

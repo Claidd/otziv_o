@@ -1,4 +1,4 @@
-param([ValidateSet('c37-mysql', 'c42-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql', 'c71-mysql', 'c72-mysql')][string]$Set = 'c42-mysql')
+param([ValidateSet('c37-mysql', 'c42-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql', 'c71-mysql', 'c72-mysql', 'c73-mysql')][string]$Set = 'c42-mysql')
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -37,6 +37,8 @@ try {
         $entry = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repository 'infrastructure/runtime-security/proofs/c71-mysql/parent-activation.json') | ConvertFrom-Json
     } elseif ($Set -eq 'c71-mysql') {
         $entry = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repository 'infrastructure/runtime-security/proofs/c72-mysql/parent-activation.json') | ConvertFrom-Json
+    } elseif ($Set -eq 'c72-mysql') {
+        $entry = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repository 'infrastructure/runtime-security/proofs/c73-mysql/parent-activation.json') | ConvertFrom-Json
     } else {
         $activation = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repository $activationPath) | ConvertFrom-Json
         $entry = @($activation.images | Where-Object { $_.component -eq 'mysql' })[0]
@@ -54,7 +56,10 @@ try {
     $fixtureActivation = @{ schema = 'otziv-reviewed-image-activations-v1'; images = @($entry) }
     [IO.File]::WriteAllText((Join-Path $fixture $activationPath), ($fixtureActivation | ConvertTo-Json -Depth 20))
     $null = Get-OtzivCoordinatedMysqlBundlePaths -Repository $fixture
-    $helpers = @('infrastructure/scripts/prod/coordinated_mysql_brotli_refresh.py',
+    $helpers = @('infrastructure/scripts/prod/coordinated_mysql_shadow_sqlite_refresh.py',
+        'infrastructure/scripts/prod/coordinated_mysql_glibc_xml_refresh.py',
+        'infrastructure/scripts/prod/coordinated_mysql_ssl_zstd_refresh.py',
+        'infrastructure/scripts/prod/coordinated_mysql_brotli_refresh.py',
         'infrastructure/scripts/prod/coordinated_mysql_curl_refresh.py',
         'infrastructure/scripts/prod/coordinated_mysql_util_linux_refresh.py',
         'infrastructure/scripts/prod/coordinated_mysql_kerberos_refresh.py',

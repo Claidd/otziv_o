@@ -1,4 +1,4 @@
-import {effectiveC72Summary} from './postgres-c72-adjudication.mjs';
+import {currentSummary as effectiveC72Summary} from './postgres-c72-scope.mjs';
 import {effectiveC71Summary} from './postgres-c71-adjudication.mjs';
 import assert from 'node:assert/strict';
 import { effectiveScanSummary } from './grafana-tempo-adjudication.mjs';

@@ -163,25 +163,25 @@
     },
     {
       "component": "mysql",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87",
-      "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
-      "run": "50677124650",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270",
+      "commit": "7c053d023a66af1ee22e5ad26054c7846aba4b18",
+      "run": "52398260671",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c72-mysql.json",
-        "sha256": "084a03fa4efc9f4f7f1082c485e34222a541e5b189e2b79179a73b27499f1938"
+        "path": "infrastructure/runtime-security/reviewed-images-c73-mysql.json",
+        "sha256": "896ba964aff7f1775976f5d6eb11ad2a352f7cae0424df4582c1a65b4b8d987f"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c72-mysql/publication/publication.json",
-        "sha256": "d14e438b393b4f91fc7d39931f351b3dc049ad0e9a0d8a4496081eba142ae4ae"
+        "path": "infrastructure/runtime-security/proofs/c73-mysql/publication/publication.json",
+        "sha256": "9dcad20202a11ca5c3968968c540928b7737443eb55f3d41ee7d9daf0fc60a1e"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c72-mysql/anonymous/anonymous-download.json",
-        "sha256": "2f1a018064d513204f2e4d6198aa40e39f1cbf96a209323399a00b1f2d5775ca"
+        "path": "infrastructure/runtime-security/proofs/c73-mysql/anonymous/anonymous-download.json",
+        "sha256": "0872bd852f551ef9c059165c6a5b7a81ad3a23f696aa9f18b95cbb44357093d8"
       },
       "databaseTransition": {
-        "path": "infrastructure/runtime-security/proofs/c72-mysql/rehearsal.json",
-        "sha256": "94cfe339ac35a2f4493c8552c80a0182e4cd2a44bed7de2d56430347eda3a85b"
+        "path": "infrastructure/runtime-security/proofs/c73-mysql/rehearsal.json",
+        "sha256": "530ca8f32918a8a4fde495d761bfb4f53d40d5b4ec5ac96403ae0504f4c50adc"
       }
     },
     {

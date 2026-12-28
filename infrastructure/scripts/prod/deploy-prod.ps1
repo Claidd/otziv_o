@@ -1110,6 +1110,7 @@ $deployBundlePaths = @(
     "infrastructure\scripts\prod\coordinated_mysql_sqlite_refresh.py",
     "infrastructure\scripts\prod\coordinated_mysql_ssl_zstd_refresh.py",
     "infrastructure\scripts\prod\coordinated_mysql_glibc_xml_refresh.py",
+    "infrastructure\scripts\prod\coordinated_mysql_shadow_sqlite_refresh.py",
     "infrastructure\scripts\prod\coordinated_mysql_cutover.py",
     "infrastructure\scripts\prod\coordinated_ssl_refresh.py",
     "infrastructure\scripts\prod\coordinated_postgres_zlib_refresh.py",
