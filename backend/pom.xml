@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.0.8</version>
+		<version>4.0.11</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.hunt</groupId>
@@ -24,16 +24,11 @@
 		<testcontainers.version>2.0.5</testcontainers.version>
 		<aws.sdk.version>2.44.1</aws.sdk.version>
 		<guava.version>33.7.2-jre</guava.version>
-		<!-- Boot 4.0.8 selects Netty 4.2.17; 4.2.18 fixes CVE-2026-89044.
-		     Keep newer transport fixes above its BOM; HttpClient 5.6.4 targets Core 5.4.3. -->
-		<netty.version>4.2.18.Final</netty.version>
-		<tomcat.version>11.0.25</tomcat.version>
+		<!-- HttpClient 5.6.4 targets Core 5.4.3. -->
+		<nimbus-jose-jwt.version>10.9</nimbus-jose-jwt.version>
 		<httpclient5.version>5.6.4</httpclient5.version>
 		<httpcore5.version>5.4.3</httpcore5.version>
 		<mysql.version>26.10.0</mysql.version>
-		<!-- Both Jackson families ship the XML datatype length checks for CVE-2026-68497. -->
-		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
-		<jackson-bom.version>3.1.7</jackson-bom.version>
 	</properties>
 
 	<dependencyManagement>
@@ -211,28 +206,15 @@
 			<version>${pdfbox.version}</version>
 		</dependency>
 
-		<!-- JWT -->
 		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-api</artifactId>
-			<version>0.13.0</version>
+			<groupId>com.nimbusds</groupId>
+			<artifactId>nimbus-jose-jwt</artifactId>
+			<version>${nimbus-jose-jwt.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>com.google.firebase</groupId>
 			<artifactId>firebase-admin</artifactId>
 			<version>9.9.0</version>
-		</dependency>
-		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-impl</artifactId>
-			<version>0.13.0</version>
-			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-jackson</artifactId> <!-- или gson -->
-			<version>0.13.0</version>
-			<scope>runtime</scope>
 		</dependency>
 
 

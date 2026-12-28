@@ -8,22 +8,23 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.hunt.otziv.l_lead.dto.LeadDtoTransfer;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.ParseException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -67,38 +68,49 @@ public class JwtService {
         return generate(LEAD_SYNC_SUBJECT, scope, generateChecksum(payload));
     }
 
-    public Claims parseAndValidate(String token, String expectedSubject, String expectedScope) {
-        Claims claims = Jwts.parser()
-                .verifyWith(signingKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    public record IntegrationClaims(String subject, String id, Instant expiresAt, String checksum) {}
 
-        if (!ISSUER.equals(claims.getIssuer())
-                || !expectedSubject.equals(claims.getSubject())
-                || !expectedScope.equals(claims.get("scope", String.class))
-                || claims.getExpiration() == null
-                || !claims.getExpiration().after(new Date())
-                || claims.getId() == null
-                || claims.getId().isBlank()
-                || !containsAudience(claims.get("aud"))) {
+    public IntegrationClaims parseAndValidate(String token, String expectedSubject, String expectedScope) {
+        JWTClaimsSet claims = verify(token, expectedSubject);
+        if (!ISSUER.equals(claims.getIssuer()) || !expectedScope.equals(claims.getClaim("scope"))
+                || claims.getJWTID() == null || claims.getJWTID().isBlank()
+                || !claims.getAudience().contains(AUDIENCE)) {
             throw new IllegalArgumentException("Invalid integration token claims");
         }
-        return claims;
+        return integrationClaims(claims);
     }
 
-    public Claims parseLegacyAndValidate(String token, String expectedSubject) {
-        Claims claims = Jwts.parser()
-                .verifyWith(signingKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        if (!expectedSubject.equals(claims.getSubject())
-                || claims.getExpiration() == null
-                || !claims.getExpiration().after(new Date())) {
-            throw new IllegalArgumentException("Invalid legacy integration token");
+    public IntegrationClaims parseLegacyAndValidate(String token, String expectedSubject) {
+        return integrationClaims(verify(token, expectedSubject));
+    }
+
+    private JWTClaimsSet verify(String token, String expectedSubject) {
+        if (token == null || token.isBlank()) throw new IllegalArgumentException("Missing integration token");
+        try {
+            SignedJWT jwt = SignedJWT.parse(token);
+            if (!JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())
+                    || !jwt.getHeader().isBase64URLEncodePayload()
+                    || !jwt.verify(new MACVerifier(secret.getBytes(StandardCharsets.UTF_8)))) {
+                throw new IllegalArgumentException("Invalid integration signature");
+            }
+            JWTClaimsSet claims = jwt.getJWTClaimsSet();
+            Date now = new Date();
+            if (!expectedSubject.equals(claims.getSubject()) || claims.getExpirationTime() == null
+                    || !claims.getExpirationTime().after(now)
+                    || (claims.getNotBeforeTime() != null && claims.getNotBeforeTime().after(now))) {
+                throw new IllegalArgumentException("Invalid integration token claims");
+            }
+            return claims;
+        } catch (ParseException | JOSEException e) {
+            throw new IllegalArgumentException("Invalid integration token", e);
         }
-        return claims;
+    }
+
+    private IntegrationClaims integrationClaims(JWTClaimsSet claims) {
+        Object checksum = claims.getClaim("checksum");
+        if (checksum != null && !(checksum instanceof String)) throw new IllegalArgumentException("Invalid checksum");
+        return new IntegrationClaims(claims.getSubject(), claims.getJWTID(),
+                claims.getExpirationTime().toInstant(), (String) checksum);
     }
 
     public String generateChecksum(Object payload) {
@@ -129,28 +141,24 @@ public class JwtService {
             throw new IllegalArgumentException("Integration token scope is required");
         }
         Instant now = Instant.now();
-        var builder = Jwts.builder()
+        var builder = new JWTClaimsSet.Builder()
                 .issuer(ISSUER)
-                .audience().add(AUDIENCE).and()
+                .audience(AUDIENCE)
                 .subject(subject)
-                .id(UUID.randomUUID().toString())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusSeconds(TOKEN_TTL_SECONDS)))
+                .jwtID(UUID.randomUUID().toString())
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(TOKEN_TTL_SECONDS)))
                 .claim("scope", scope);
         if (checksum != null) {
             builder.claim("checksum", checksum);
         }
-        return builder.signWith(signingKey(), SignatureAlgorithm.HS256).compact();
-    }
-
-    private boolean containsAudience(Object value) {
-        if (value instanceof String audience) {
-            return AUDIENCE.equals(audience);
+        try {
+            SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), builder.build());
+            jwt.sign(new MACSigner(secret.getBytes(StandardCharsets.UTF_8)));
+            return jwt.serialize();
+        } catch (JOSEException e) {
+            throw new IllegalStateException("Cannot sign integration token", e);
         }
-        if (value instanceof Collection<?> audiences) {
-            return audiences.stream().anyMatch(AUDIENCE::equals);
-        }
-        return false;
     }
 
     private JsonNode canonicalize(JsonNode node) {
@@ -179,7 +187,4 @@ public class JwtService {
         }
     }
 
-    private SecretKey signingKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-    }
 }

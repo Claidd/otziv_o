@@ -2,9 +2,11 @@ package com.hunt.otziv.config.jwt.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunt.otziv.l_lead.dto.LeadDtoTransfer;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
@@ -183,15 +185,16 @@ class JwtAuthFilterTest {
     }
 
     /** Token shape still sent by legacy integration clients; built here because production no longer issues it. */
-    private String legacyTransferToken(LeadDtoTransfer dto) {
+    private String legacyTransferToken(LeadDtoTransfer dto) throws Exception {
         Instant now = Instant.now();
-        return Jwts.builder()
+        var token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder()
                 .subject(JwtService.LEAD_TRANSFER_SUBJECT)
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusSeconds(300)))
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(300)))
                 .claim("checksum", jwtService.generateLegacyChecksum(dto))
-                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.HS256)
-                .compact();
+                .build());
+        token.sign(new MACSigner(SECRET.getBytes(StandardCharsets.UTF_8)));
+        return token.serialize();
     }
 
     private LeadDtoTransfer lead() {

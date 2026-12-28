@@ -57,7 +57,7 @@ public class LeadCommandReceiver {
         try {
             var claims=signatures.parseAndValidate(modernToken,"IMPORT".equals(kind)?JwtService.LEAD_TRANSFER_SUBJECT:JwtService.LEAD_SYNC_SUBJECT,
                     "POST:/api/leads/"+kind.toLowerCase(java.util.Locale.ROOT));
-            String signed=claims.get("checksum",String.class);
+            String signed=claims.checksum();
             if(signed==null || !MessageDigest.isEqual(signed.getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII)))
                 throw reject(403,"LEAD_COMMAND_SIGNATURE_MISMATCH");
         } catch(Rejected error) {throw error;} catch(RuntimeException error) {throw reject(403,"LEAD_COMMAND_SIGNATURE_INVALID");}

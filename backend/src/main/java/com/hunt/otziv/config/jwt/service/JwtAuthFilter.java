@@ -4,8 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunt.otziv.common.web.CanonicalRequestPath;
 import com.hunt.otziv.l_lead.dto.LeadDtoTransfer;
 import com.hunt.otziv.l_lead.dto.LeadUpdateDto;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -95,7 +93,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         HttpServletRequest effectiveRequest = request;
         String replayId;
-        Claims claims;
+        JwtService.IntegrationClaims claims;
         try {
             SelectedToken selectedToken = extractToken(request);
             claims = selectedToken.modern()
@@ -109,7 +107,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 effectiveRequest = wrapped;
                 Object payload = objectMapper.readValue(wrapped.getCachedBody(), rule.payloadType());
                 if (selectedToken.modern() || JwtService.LEAD_TRANSFER_SUBJECT.equals(rule.subject())) {
-                    String expected = claims.get("checksum", String.class);
+                    String expected = claims.checksum();
                     String actual = selectedToken.modern()
                             ? jwtService.generateChecksum(payload)
                             : legacyChecksum(payload);
@@ -119,9 +117,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
             }
             replayId = selectedToken.modern()
-                    ? claims.getId()
+                    ? claims.id()
                     : "legacy:" + jwtService.tokenFingerprint(selectedToken.value());
-            if (!replayGuard.consume(replayId, claims.getExpiration().toInstant())) {
+            if (!replayGuard.consume(replayId, claims.expiresAt())) {
                 throw new AuthException(HttpServletResponse.SC_FORBIDDEN, "Integration token was already used");
             }
         } catch (BodyTooLargeException exception) {
@@ -131,7 +129,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             log.warn("Integration authorization rejected for {}: {}", request.getRequestURI(), exception.getMessage());
             response.sendError(exception.status(), exception.getMessage());
             return;
-        } catch (JwtException | IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             log.warn("Invalid integration token for {}", request.getRequestURI());
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid integration token");
             return;
@@ -142,7 +140,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
-                        claims.getSubject(),
+                        claims.subject(),
                         null,
                         List.of(new SimpleGrantedAuthority(INTEGRATION_AUTHORITY))
                 )

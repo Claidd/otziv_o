@@ -1,22 +1,28 @@
 package com.hunt.otziv.config.jwt.service;
 
 import com.hunt.otziv.l_lead.dto.LeadDtoTransfer;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.Instant;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtServiceTest {
 
@@ -39,38 +45,65 @@ class JwtServiceTest {
     }
 
     @Test
-    void generateTokenEmbedsTransferSubjectAndChecksum() {
+    void generateTokenEmbedsTransferSubjectAndChecksum() throws Exception {
         LeadDtoTransfer dto = leadTransfer();
 
-        Claims claims = parse(jwtService.generateToken(dto));
+        JWTClaimsSet claims = parse(jwtService.generateToken(dto));
 
         assertEquals("lead-transfer", claims.getSubject());
         assertEquals(JwtService.ISSUER, claims.getIssuer());
-        assertEquals(JwtService.IMPORT_SCOPE, claims.get("scope", String.class));
-        assertNotNull(claims.getId());
-        assertNotNull(claims.getExpiration());
-        assertNotNull(claims.get("aud"));
-        assertEquals(jwtService.generateChecksum(dto), claims.get("checksum", String.class));
-        assertFalse(claims.getExpiration().before(claims.getIssuedAt()));
+        assertEquals(JwtService.IMPORT_SCOPE, claims.getStringClaim("scope"));
+        assertNotNull(claims.getJWTID());
+        assertNotNull(claims.getExpirationTime());
+        assertTrue(claims.getAudience().contains(JwtService.AUDIENCE));
+        assertEquals(jwtService.generateChecksum(dto), claims.getStringClaim("checksum"));
+        assertFalse(claims.getExpirationTime().before(claims.getIssueTime()));
     }
 
     @Test
-    void generateSyncTokenUsesSyncSubjectWithoutLeadChecksum() {
-        Claims claims = parse(jwtService.generateSyncToken("GET:/api/leads/modified"));
+    void generateSyncTokenUsesSyncSubjectWithoutLeadChecksum() throws Exception {
+        JWTClaimsSet claims = parse(jwtService.generateSyncToken("GET:/api/leads/modified"));
 
         assertEquals("lead-sync", claims.getSubject());
-        assertEquals("GET:/api/leads/modified", claims.get("scope", String.class));
-        assertNull(claims.get("checksum", String.class));
-        assertFalse(claims.getExpiration().before(claims.getIssuedAt()));
+        assertEquals("GET:/api/leads/modified", claims.getStringClaim("scope"));
+        assertNull(claims.getStringClaim("checksum"));
+        assertFalse(claims.getExpirationTime().before(claims.getIssueTime()));
     }
 
-    private Claims parse(String token) {
-        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
-        return Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    private JWTClaimsSet parse(String token) throws Exception {
+        SignedJWT jwt = SignedJWT.parse(token);
+        assertEquals(JWSAlgorithm.HS256, jwt.getHeader().getAlgorithm());
+        assertTrue(jwt.verify(new MACVerifier(SECRET.getBytes(StandardCharsets.UTF_8))));
+        return jwt.getJWTClaimsSet();
+    }
+
+    @Test
+    void rejectsMissingOrInvalidTimesInBothTokenFormats() throws Exception {
+        Instant now = Instant.now();
+        for (var builder : java.util.List.of(new JWTClaimsSet.Builder(),
+                new JWTClaimsSet.Builder().expirationTime(Date.from(now.minusSeconds(30))),
+                new JWTClaimsSet.Builder().expirationTime(Date.from(now.plusSeconds(300)))
+                        .notBeforeTime(Date.from(now.plusSeconds(120))))) {
+            SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), builder.subject(JwtService.LEAD_SYNC_SUBJECT)
+                    .issuer(JwtService.ISSUER).audience(JwtService.AUDIENCE).jwtID("test").claim("scope", "sync").build());
+            jwt.sign(new MACSigner(SECRET.getBytes(StandardCharsets.UTF_8)));
+            assertThrows(IllegalArgumentException.class, () ->
+                    jwtService.parseAndValidate(jwt.serialize(), JwtService.LEAD_SYNC_SUBJECT, "sync"));
+            assertThrows(IllegalArgumentException.class, () ->
+                    jwtService.parseLegacyAndValidate(jwt.serialize(), JwtService.LEAD_SYNC_SUBJECT));
+        }
+    }
+
+    @Test
+    void rejectsWrongScopeAndUntrustedSignature() {
+        String token = jwtService.generateSyncToken("sync");
+        assertThrows(IllegalArgumentException.class, () ->
+                jwtService.parseAndValidate(token, JwtService.LEAD_SYNC_SUBJECT, "other"));
+        ReflectionTestUtils.setField(jwtService, "secret", SECRET + "-other");
+        assertThrows(IllegalArgumentException.class, () ->
+                jwtService.parseAndValidate(token, JwtService.LEAD_SYNC_SUBJECT, "sync"));
+        assertThrows(IllegalArgumentException.class, () ->
+                jwtService.parseLegacyAndValidate(token, JwtService.LEAD_SYNC_SUBJECT));
     }
 
     private LeadDtoTransfer leadTransfer() {
