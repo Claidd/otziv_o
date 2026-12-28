@@ -166,6 +166,7 @@ on:
           - c72-mc
           - c72-minio
           - c72-mysql
+          - c73-mysql
           - c72-nginx
           - c72-node
           - c72-phpmyadmin
