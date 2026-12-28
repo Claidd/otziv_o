@@ -29622,7 +29622,7 @@
   },
   "x-source-sha256" : [ {
     "path" : "backend/pom.xml",
-    "sha256" : "6c8d6798367b21f6effa8be5b223824b6be0a98c71d503b2922e304c22f7805d"
+    "sha256" : "424c49f880207cd81c949f3603aa476ac57c7807827e0dc4f5a5f8ae61313f85"
   }, {
     "path" : "backend/src/main/java/com/hunt/otziv/admin/controller/ApiCabinetController.java",
     "sha256" : "dcc533ecc4ad81ed51ceedfee47ed99218270c428f3e34b11689046ad1bc38b4"

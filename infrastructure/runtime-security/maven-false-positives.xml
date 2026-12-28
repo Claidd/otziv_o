@@ -164,15 +164,15 @@ Exact package/version and listed CVEs only. Does not accept a vulnerability or s
   </suppress>
   <suppress>
     <notes>The vendor advisory names STS4 Eclipse and VSCode editor extensions, not Spring Boot Devtools application library.
-Artifact SHA-256: 66d491824019bfdf19494b21ffd9c52570936f856dc80e5e97daa17ae1748c06
+Artifact SHA-256: ee9088e137679f2932d83d0b060cebc4b2799c8d929f8ca1f634a5e384ff8dc1
 Observed CPEs:
-cpe:2.3:a:vmware:spring_boot:4.0.8:*:*:*:*:*:*:*
-cpe:2.3:a:vmware:spring_boot_tools:4.0.8:*:*:*:*:*:*:*
-cpe:2.3:a:vmware:spring_tools:4.0.8:*:*:*:*:*:*:*
+cpe:2.3:a:vmware:spring_boot:4.0.11:*:*:*:*:*:*:*
+cpe:2.3:a:vmware:spring_boot_tools:4.0.11:*:*:*:*:*:*:*
+cpe:2.3:a:vmware:spring_tools:4.0.11:*:*:*:*:*:*:*
 Primary evidence:
 https://spring.io/security/cve-2022-31691/
 Exact package/version and listed CVEs only. Does not accept a vulnerability or suppress new advisories.</notes>
-    <packageUrl>pkg:maven/org.springframework.boot/spring-boot-devtools@4.0.8</packageUrl>
+    <packageUrl>pkg:maven/org.springframework.boot/spring-boot-devtools@4.0.11</packageUrl>
     <cve>CVE-2022-31691</cve>
   </suppress>
   <suppress>

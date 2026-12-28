@@ -188,12 +188,12 @@
       "riskAcceptance": false
     },
     {
-      "packageUrl": "pkg:maven/org.springframework.boot/spring-boot-devtools@4.0.8",
-      "sha256": "66d491824019bfdf19494b21ffd9c52570936f856dc80e5e97daa17ae1748c06",
+      "packageUrl": "pkg:maven/org.springframework.boot/spring-boot-devtools@4.0.11",
+      "sha256": "ee9088e137679f2932d83d0b060cebc4b2799c8d929f8ca1f634a5e384ff8dc1",
       "observedCpes": [
-        "cpe:2.3:a:vmware:spring_boot:4.0.8:*:*:*:*:*:*:*",
-        "cpe:2.3:a:vmware:spring_boot_tools:4.0.8:*:*:*:*:*:*:*",
-        "cpe:2.3:a:vmware:spring_tools:4.0.8:*:*:*:*:*:*:*"
+        "cpe:2.3:a:vmware:spring_boot:4.0.11:*:*:*:*:*:*:*",
+        "cpe:2.3:a:vmware:spring_boot_tools:4.0.11:*:*:*:*:*:*:*",
+        "cpe:2.3:a:vmware:spring_tools:4.0.11:*:*:*:*:*:*:*"
       ],
       "individualAdvisories": [
         "CVE-2022-31691"
