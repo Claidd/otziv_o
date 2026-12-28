@@ -173,7 +173,7 @@ function Assert-LocalRestoreContract {
     if ($VolumeName -cnotmatch '^otziv-prod-local_mysql_973_[a-z0-9][a-z0-9_-]*$') {
         throw 'Restore requires a dedicated otziv-prod-local_mysql_973_ volume; legacy MySQL volumes are never reused or removed.'
     }
-    $image = 'ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87'
+    $image = 'ghcr.io/claidd/otziv-security@sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270'
     $configuration = Get-LocalRestoreDockerJson -Arguments ($ComposeArguments + @('config', '--format', 'json'))
     $mysql = $configuration.services.mysql
     $volume = $configuration.volumes.mysql_data
@@ -282,7 +282,7 @@ function Initialize-EmptyLocalMySqlVolume {
     param([Parameter(Mandatory)][string]$VolumeName, [Parameter(Mandatory)][string]$Image)
 
     if ($VolumeName -cnotmatch '^otziv-prod-local_mysql_973_[a-z0-9][a-z0-9_-]*$' -or
-        $Image -cne 'ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87') {
+        $Image -cne 'ghcr.io/claidd/otziv-security@sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270') {
         throw 'Empty-volume initialization requires the reviewed local 9.7.3 image and versioned volume.'
     }
     $existing = @(& docker volume ls -q --filter "name=^${VolumeName}$" 2>$null)

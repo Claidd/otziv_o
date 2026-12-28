@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 TRANSITIONS = {
+    "ghcr.io/claidd/otziv-security@sha256:2d3c14794a4a756572db41654e89ecd070f5e2a5df825e8d208089a04c4e8270": "coordinated_mysql_shadow_sqlite_refresh",
     "ghcr.io/claidd/otziv-security@sha256:79203a4fe3efabfeaa61cadfecc07da4addb4386d0ac2d0953d6c7296d2b1b87": "coordinated_mysql_glibc_xml_refresh",
     "ghcr.io/claidd/otziv-security@sha256:eb9e544899711bbae9ea517482bccdbd740968a42146a7ea77462f394d3a9cf7": "coordinated_mysql_ssl_zstd_refresh",
     "ghcr.io/claidd/otziv-security@sha256:81d6af3f7f762bd6d8b316e0db65df43144eb593b5fdfba262ef12c9c0bd4d25": "coordinated_mysql_sqlite_refresh",

@@ -1,0 +1,6 @@
+{
+  "databaseTransition": {
+    "path": "infrastructure/runtime-security/proofs/c73-mysql/rehearsal.json",
+    "sha256": "530ca8f32918a8a4fde495d761bfb4f53d40d5b4ec5ac96403ae0504f4c50adc"
+  }
+}

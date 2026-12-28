@@ -1,4 +1,5 @@
-import { adjudicateC72, C72_LABEL } from './postgres-c72-adjudication.mjs';
+import { reviewCurrentImage as adjudicateC72 } from './postgres-c72-scope.mjs';
+import { C72_LABEL } from './postgres-c72-adjudication.mjs';
 import { adjudicateC71, C71_LABEL } from './postgres-c71-adjudication.mjs';
 import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

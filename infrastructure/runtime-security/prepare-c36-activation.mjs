@@ -35,7 +35,7 @@ const LIBRARY_PATCH_SETS = new Set(['c43-tempo', 'c43-loki', 'c43-alloy', 'c43-g
   ...C68_COMPONENTS.map(component => 'c68-' + component), 'c70-node',
   'c71-phpmyadmin','c71-keycloak','c71-mc','c71-minio','c71-tempo','c71-prometheus','c71-loki','c71-grafana','c71-alloy',
   'c72-alloy','c72-certbot','c72-dozzle','c72-grafana','c72-loki','c72-mc','c72-minio','c72-nginx','c72-node','c72-phpmyadmin','c72-prometheus','c72-tempo']);
-const MYSQL_REFRESH_SETS = new Set(['c37-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql','c71-mysql','c72-mysql']);
+const MYSQL_REFRESH_SETS = new Set(['c37-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql','c71-mysql','c72-mysql','c73-mysql']);
 // Official OS package refreshes of the accepted C36 PostgreSQL; the database cutover stays separate.
 const POSTGRES_REFRESH_SETS = new Set(['c51-postgres','c54-postgres','c58-postgres','c64-postgres','c69-postgres','c71-postgres','c72-postgres']);
 const REGISTRY_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-[0-9]+(?:-payload-[0-9]+)?)\.json$/;
