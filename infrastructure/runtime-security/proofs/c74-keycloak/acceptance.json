@@ -1,0 +1,58 @@
+{
+  "schema": "otziv-keycloak-c74-acceptance-v1",
+  "result": "PASS",
+  "parent": "ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a",
+  "run": "52787166675",
+  "attempt": "3",
+  "commit": "6b1ea1c6a4d34f7801dc7b1cbc9880d4b783e20a",
+  "imageId": "sha256:587e422f43525ad5ec1bbd23384620f946c76b689d96b442370cf7c135f93e95",
+  "postgres": "ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7",
+  "postgresConfig": "sha256:9cdc84e241becaba523f500acc7d7f84d14c5107978db5e59597f00ac87723b8",
+  "postgresAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c72-postgres/acceptance.json",
+    "sha256": "f052e5040020b2c141beec4af3651a21e76bf413c2fb6cfbb75baeeb20191c4f"
+  },
+  "files": [
+    {
+      "path": "builds/c74-keycloak/Dockerfile",
+      "sha256": "889b66f4695c3a9e0c3619bb2b9cf9f462b0032f88ebdba6ffcaae2af9e4f3f6"
+    },
+    {
+      "path": "reviewed-images-c74-keycloak.json",
+      "sha256": "ab8bc3f5a5f3e93b8eb7b41dc6844c7a76fd2a29ec5ebf96f2cecfef2f48e8f4"
+    },
+    {
+      "path": "keycloak-c74-rehearsal.py",
+      "sha256": "99280166e07b5b6c9d0f4006367dc37834fad68262b6dd437c9d658975c9973e"
+    },
+    {
+      "path": "proofs/c74-keycloak/rehearsal.json",
+      "sha256": "cac884e568bfc74047e67e9ba478ab1d1b657f2c558c4bc52b63c1afeb74b116"
+    },
+    {
+      "path": "proofs/c74-keycloak/inspection/runtime.json.gz",
+      "sha256": "a09c313f29b70923c66f277318032fd7c53edbe7623e26c81fcd6297aeeb7ac0"
+    },
+    {
+      "path": "proofs/c74-keycloak/publication/publication.json",
+      "sha256": "5961e7f00785bc5543a86bda27cf7aab3981408b160c0c647a87446e2eda8c38"
+    },
+    {
+      "path": "proofs/c74-keycloak/publication/registry-amd64-config.json",
+      "sha256": "587e422f43525ad5ec1bbd23384620f946c76b689d96b442370cf7c135f93e95"
+    },
+    {
+      "path": "proofs/c74-keycloak/publication/known-runtime-dependencies.json",
+      "sha256": "2553f2e5ef0af4af6a89d0c5f9aa0019025b8dfaecbf01d343ab719801dc18e2"
+    },
+    {
+      "path": "proofs/c74-keycloak/publication/vulnerabilities.json",
+      "sha256": "97430d266dc7f6891482511900d23fee56792d6b85e2b9368c54d74ad1c7874c"
+    },
+    {
+      "path": "proofs/c74-keycloak/anonymous/anonymous-download.json",
+      "sha256": "d02cc81a14ab0eacba81099bbaade3d3fe50b08bcec4eb290baaba4fce8bbb6e"
+    }
+  ]
+}

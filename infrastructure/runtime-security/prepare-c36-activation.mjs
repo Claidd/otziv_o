@@ -33,7 +33,7 @@ const COMPONENTS = new Set(['dozzle', 'prometheus', 'loki', 'alloy', 'tempo', 'g
 const LIBRARY_PATCH_SETS = new Set(['c43-tempo', 'c43-loki', 'c43-alloy', 'c43-grafana', 'c43-keycloak', 'c44-grafana', 'c45-keycloak',
   'c48-keycloak', 'c48-alloy', 'c59-nginx', 'c61-nginx', 'c61-phpmyadmin', 'c65-nginx', 'c65-phpmyadmin', ...C50_COMPONENTS.map(component => 'c50-' + component), ...C55_COMPONENTS.map(component => 'c55-' + component),
   ...C68_COMPONENTS.map(component => 'c68-' + component), 'c70-node',
-  'c71-phpmyadmin','c71-keycloak','c71-mc','c71-minio','c71-tempo','c71-prometheus','c71-loki','c71-grafana','c71-alloy',
+  'c71-phpmyadmin','c71-keycloak','c74-keycloak','c71-mc','c71-minio','c71-tempo','c71-prometheus','c71-loki','c71-grafana','c71-alloy',
   'c72-alloy','c72-certbot','c72-dozzle','c72-grafana','c72-loki','c72-mc','c72-minio','c72-nginx','c72-node','c72-phpmyadmin','c72-prometheus','c72-tempo']);
 const MYSQL_REFRESH_SETS = new Set(['c37-mysql', 'c46-mysql', 'c56-mysql', 'c57-mysql', 'c60-mysql', 'c62-mysql', 'c63-mysql', 'c67-mysql','c71-mysql','c72-mysql','c73-mysql']);
 // Official OS package refreshes of the accepted C36 PostgreSQL; the database cutover stays separate.
@@ -186,6 +186,9 @@ export async function prepareActivationPair({ manifestSet, publicationFiles, ano
       'c36_read_outside_repository');
     return readFile(resolve(root, path));
   };
+  if (manifestSet === 'c74-keycloak') {
+    return { entry, activationReady: false, remaining: 'Brotli4j inventory, C72 login and rollback rehearsal' };
+  }
   if (manifestSet === 'c71-keycloak') {
     return { entry, activationReady: false, remaining: 'C66 issuer glibc comparison and C71 joint authentication and rollback rehearsal' };
   }

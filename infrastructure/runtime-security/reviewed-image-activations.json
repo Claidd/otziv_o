@@ -79,29 +79,29 @@
     },
     {
       "component": "keycloak",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7",
-      "commit": "08ccff34b76fc7ce587b974675b41479b06414a1",
-      "run": "49297882032",
-      "attempt": "1",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a",
+      "commit": "6b1ea1c6a4d34f7801dc7b1cbc9880d4b783e20a",
+      "run": "52787166675",
+      "attempt": "3",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c71-keycloak.json",
-        "sha256": "584355f69e1815ee1dc899d353a70367a488da2bbd7c0e145cfbff29ebc1a1eb"
+        "path": "infrastructure/runtime-security/reviewed-images-c74-keycloak.json",
+        "sha256": "ab8bc3f5a5f3e93b8eb7b41dc6844c7a76fd2a29ec5ebf96f2cecfef2f48e8f4"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c71-keycloak/publication/publication.json",
-        "sha256": "ce16681f08d1b5ca424363cddfd3d340dd0a5a387ab716fa55cf2e646e892011"
+        "path": "infrastructure/runtime-security/proofs/c74-keycloak/publication/publication.json",
+        "sha256": "5961e7f00785bc5543a86bda27cf7aab3981408b160c0c647a87446e2eda8c38"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c71-keycloak/anonymous/anonymous-download.json",
-        "sha256": "0ef10b5a1f0df268f528d48f0dc9d26dc818ffee7e46f654a5582ff8ab273212"
+        "path": "infrastructure/runtime-security/proofs/c74-keycloak/anonymous/anonymous-download.json",
+        "sha256": "d02cc81a14ab0eacba81099bbaade3d3fe50b08bcec4eb290baaba4fce8bbb6e"
       },
-      "passkeyRefreshAcceptance": {
-        "path": "infrastructure/runtime-security/proofs/c71-keycloak/acceptance.json",
-        "sha256": "0ba37d441028d43d3cb54c912b99edad83b242c1bb5a26988fb46cc2997fc79f"
+      "brotliRefreshAcceptance": {
+        "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+        "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
       },
       "migrationAcceptance": {
-        "path": "infrastructure/runtime-security/proofs/c71-keycloak/acceptance.json",
-        "sha256": "0ba37d441028d43d3cb54c912b99edad83b242c1bb5a26988fb46cc2997fc79f"
+        "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+        "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
       }
     },
     {
