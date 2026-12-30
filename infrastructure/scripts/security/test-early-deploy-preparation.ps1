@@ -139,7 +139,7 @@ try {
         $rejectedPostgres = $false
         try { $null = Get-OtzivDeployBundlePaths -Repository $repository -CoordinatedPostgresRefresh }
         catch {
-            if ($_.Exception.Message -ne 'Only the exact accepted PostgreSQL and active C48 Keycloak pair permits this refresh.') { throw }
+            if ($_.Exception.Message -ne 'Only the exact accepted PostgreSQL and its reviewed Keycloak pair permits this refresh.') { throw }
             $rejectedPostgres = $true
         }
         if (-not $rejectedPostgres) { throw 'Unaccepted PostgreSQL generation entered the refresh archive.' }

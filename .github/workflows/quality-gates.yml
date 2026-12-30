@@ -155,6 +155,7 @@ on:
           - c71-prometheus
           - c71-tempo
           - c71-keycloak
+          - c74-keycloak
           - c71-mysql
           - c71-postgres
           - c71-phpmyadmin

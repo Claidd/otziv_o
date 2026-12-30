@@ -154,7 +154,7 @@ services:
       - internal_net
 
   keycloak:
-    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7}
+    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a}
     oom_score_adj: -300
     restart: unless-stopped
     logging: *default-logging

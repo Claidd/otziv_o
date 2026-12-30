@@ -1,0 +1,22 @@
+{
+  "schema": "otziv-keycloak-c74-rehearsal-v1",
+  "result": "PASS",
+  "checks": [
+    "local_engine",
+    "isolated_network",
+    "baseline_health_discovery_login_refresh_admin_provider",
+    "candidate_health_discovery_login_refresh_admin_provider",
+    "unchanged_schema_credentials_roles",
+    "snapshot",
+    "rollback_health_discovery_login_refresh_admin_provider",
+    "rollback_data",
+    "restored_health_discovery_login_refresh_admin_provider",
+    "restored_data"
+  ],
+  "sourceSha256": "99280166e07b5b6c9d0f4006367dc37834fad68262b6dd437c9d658975c9973e",
+  "parent": "ghcr.io/claidd/otziv-security@sha256:df30b76360ce8b273f7076a7ff3f545895daf01a57be017ee4e4fdddd1182fe7",
+  "candidate": "ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a",
+  "postgres": "ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7",
+  "client": "ghcr.io/claidd/otziv-security@sha256:9960bbfc6f57a03ced4808c0cd265654e4fd43bc47485864a6c4bc1de6bd4862",
+  "data": "synthetic"
+}

@@ -1,0 +1,10 @@
+{
+  "brotliRefreshAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+    "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
+  },
+  "migrationAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+    "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
+  }
+}

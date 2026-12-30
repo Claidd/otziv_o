@@ -20,7 +20,14 @@ try {
     $indexPath = $prefix + 'reviewed-image-activations.json'
     $active = Get-Content -Raw -LiteralPath (Join-Path $repository $indexPath) | ConvertFrom-Json
     $pg = @($active.images | Where-Object component -eq 'postgres')[0]
-    $kc = @($active.images | Where-Object component -eq 'keycloak')[0]
+    # This historical cutover was authorized with C71 only. The new issuer is a separate, ordinary release.
+    $kc = Get-Content -Raw -LiteralPath (Join-Path $repository ($prefix + 'c72-keycloak-parent.json')) | ConvertFrom-Json
+    if ($kc.manifest.path -cne ($prefix + 'reviewed-images-c71-keycloak.json')) { throw 'Expected the original C71 issuer.' }
+    $liveIssuer = @($active.images | Where-Object component -eq 'keycloak')[0]
+    if ($liveIssuer.reference -cne $kc.reference) {
+        try { $null = Get-OtzivCoordinatedPostgresBundlePaths -Repository $repository; throw 'C72 cutover accepted an unrelated issuer.' }
+        catch { if ($_.Exception.Message -cne 'Only the exact accepted PostgreSQL and its reviewed Keycloak pair permits this refresh.') { throw } }
+    }
     $kcProofDirectory = $prefix + 'proofs/c71-keycloak/'
     $pgProof = Get-Content -Raw -LiteralPath (Join-Path $repository $pg.databaseTransition.path) | ConvertFrom-Json
     $kcProof = Get-Content -Raw -LiteralPath (Join-Path $repository $kc.migrationAcceptance.path) | ConvertFrom-Json
