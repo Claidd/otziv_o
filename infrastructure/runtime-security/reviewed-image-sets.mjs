@@ -178,6 +178,7 @@ const EXPLICIT_RELEASE_SETS = {
   'c71-prometheus': { component: 'prometheus', path: 'infrastructure/runtime-security/reviewed-images-c71-prometheus.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-prometheus/Dockerfile' },
   'c71-tempo': { component: 'tempo', path: 'infrastructure/runtime-security/reviewed-images-c71-tempo.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c71-tempo/Dockerfile' },
   'c71-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c71-keycloak.json', context: 'infrastructure/runtime-security/builds/c71-keycloak', dockerfile: 'infrastructure/runtime-security/builds/c71-keycloak/Dockerfile' },
+  'c74-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c74-keycloak.json', context: 'infrastructure/runtime-security/builds/c74-keycloak', dockerfile: 'infrastructure/runtime-security/builds/c74-keycloak/Dockerfile' },
   'c71-mysql': { component: 'mysql', path: 'infrastructure/runtime-security/reviewed-images-c71-mysql.json', context: 'infrastructure/runtime-security/builds/c71-mysql', dockerfile: 'infrastructure/runtime-security/builds/c71-mysql/Dockerfile' },
   'c71-postgres': { component: 'postgres', path: 'infrastructure/runtime-security/reviewed-images-c71-postgres.json', context: 'infrastructure/runtime-security/builds/c71-postgres', dockerfile: 'infrastructure/runtime-security/builds/c71-postgres/Dockerfile' },
   'c71-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c71-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c71-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c71-phpmyadmin/Dockerfile' },
@@ -255,7 +256,7 @@ export function validateReviewedImageSet(name, manifestBytes, baselineBytes = ma
   assert.equal(image.prepare, undefined, 'reviewed_image_set_preparation_forbidden');
   assert.equal(image.sourceBeforeRef, original.sourceBeforeRef, 'reviewed_image_set_historical_source_changed');
   assert.deepEqual(image.defaultReferencesBefore, original.defaultReferencesBefore, 'reviewed_image_set_service_coverage_changed');
-  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak', 'c71-keycloak'].includes(name)
+  if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak', 'c71-keycloak', 'c74-keycloak'].includes(name)
     || OVERLAYS.get(name)?.component === 'keycloak')
     assert.equal(image.knownRuntimeDependencyPolicy, C26_POLICY, 'reviewed_image_set_dependency_policy');
   return manifest;
