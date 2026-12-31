@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_daily_summary.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_chat_control.model.ClientChatMessage;
 import com.hunt.otziv.client_chat_control.model.ClientChatSenderRole;
 import com.hunt.otziv.client_chat_control.api.ClientChatReplyEvidence;
@@ -73,6 +74,11 @@ public class ManagerDailySummaryService {
     @Transactional
     public List<ManagerDailySummaryResponse> calculate(LocalDate requestedDate, boolean finalizeDay) {
         LocalDate date = requestedDate == null ? LocalDate.now() : requestedDate;
+        if (StaffCalendar.isDayOff(date)) {
+            // A holiday on January 1 must not prevent closing the previous month and year.
+            closePreviousPeriods(date);
+            return List.of();
+        }
         LocalDateTime from = date.atStartOfDay();
         LocalDateTime to = date.plusDays(1).atStartOfDay();
         if (date.equals(LocalDate.now())) {
@@ -90,6 +96,14 @@ public class ManagerDailySummaryService {
         dailyRepository.flush();
         rebuildMonthly(date.withDayOfMonth(1), !date.equals(LocalDate.now()) && date.equals(date.withDayOfMonth(date.lengthOfMonth())));
         rebuildYearly(date.withDayOfYear(1), !date.equals(LocalDate.now()) && date.equals(date.withDayOfYear(date.lengthOfYear())));
+        closePreviousPeriods(date);
+        return saved.stream()
+                .sorted(Comparator.comparingInt(ManagerPerformanceDaily::getAdjustedScore).reversed())
+                .map(this::response)
+                .toList();
+    }
+
+    private void closePreviousPeriods(LocalDate date) {
         if (date.getDayOfMonth() == 1) {
             LocalDate previousMonth = date.minusMonths(1).withDayOfMonth(1);
             rebuildMonthly(previousMonth, true);
@@ -98,15 +112,12 @@ public class ManagerDailySummaryService {
             LocalDate previousYear = date.minusYears(1).withDayOfYear(1);
             rebuildYearly(previousYear, true);
         }
-        return saved.stream()
-                .sorted(Comparator.comparingInt(ManagerPerformanceDaily::getAdjustedScore).reversed())
-                .map(this::response)
-                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ManagerDailySummaryResponse> summaries(LocalDate requestedDate) {
         LocalDate date = requestedDate == null ? LocalDate.now() : requestedDate;
+        if (StaffCalendar.isDayOff(date)) return List.of();
         return dailyRepository.findBySummaryDateOrderByAdjustedScoreDesc(date).stream().map(this::response).toList();
     }
 

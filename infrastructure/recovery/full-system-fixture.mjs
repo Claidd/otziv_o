@@ -11,7 +11,7 @@ import { run, startProcess } from './process.mjs';
 import { assertLocalDocker } from './drill.mjs';
 import { openSystemBundle, sealSystemBundle } from './system-bundle.mjs';
 import { encryptionKey } from './envelope.mjs';
-import { dockerEnvironment } from './docker-environment.mjs';
+import { dockerEnvironment, fixtureComposeLabels } from './docker-environment.mjs';
 import { verifyApplicationShutdown } from './application-shutdown.mjs';
 
 // Manual fixture only. Every container, volume and network is uniquely owned,
@@ -34,6 +34,7 @@ const imageRefs = {
 };
 const images = {}, allocated = new Set(), volumes = new Set(); let networkAllocated = false, phase = 'preflight';
 let runner, mysql, pg, kc, objects, app, objectVolume, admin;
+let imageProject = '';
 let secret = { password: 'Fixture-' + randomUUID() + '!aA9', credentialKey: randomBytes(32).toString('base64'),
   disabledIntegrationKey: randomBytes(24).toString('hex'),
   realm: 'restore-' + randomUUID(), username: 'restore-user', credential: 'Credential-' + randomUUID(),
@@ -57,7 +58,8 @@ const stdin = value => Readable.from([value]);
 function check(name, condition) { assert.ok(condition, name); evidence.checks.push({ name, passed: true }); console.log('PASS ' + name); }
 async function container(role, image, args, command = []) {
   const name = owner + '-' + role;
-  await docker(['create', '--pull=never', '--name', name, '--label', `${label}=${owner}`, '--network', network,
+  const group = fixtureComposeLabels(role, imageProject);
+  await docker(['create', '--pull=never', '--name', name, ...group, '--label', `${label}=${owner}`, '--network', network,
     '--security-opt', 'no-new-privileges:true', '--pids-limit', '256', ...args, images[image], ...command]);
   allocated.add(name); await docker(['start', name]); return name;
 }
@@ -192,6 +194,10 @@ async function configureRealm() {
   await request(realmPath() + '/clients', { method: 'POST', body: { clientId: 'fixture-backend', enabled: true, publicClient: false,
     secret: secret.password, serviceAccountsEnabled: true, standardFlowEnabled: false, directAccessGrantsEnabled: false } });
   const clients = (await request(realmPath() + '/clients')).value, backend = clients.find(c => c.clientId === 'fixture-backend'), management = clients.find(c => c.clientId === 'realm-management');
+  const scopes = (await request(realmPath() + '/client-scopes')).value;
+  const adminScope = scopes.find(scope => scope.name === 'kc-admin-api');
+  assert.ok(adminScope?.id, 'missing_admin_api_scope');
+  await request(realmPath() + '/clients/' + backend.id + '/default-client-scopes/' + adminScope.id, { method: 'PUT' });
   const sa = (await request(realmPath() + '/clients/' + backend.id + '/service-account-user')).value;
   for (const name of ['view-users', 'manage-users']) {
     const role = (await request(realmPath() + '/clients/' + management.id + '/roles/' + name)).value;
@@ -237,6 +243,10 @@ try {
   for (const name of ['full-system-fixture.mjs', 'system-http-bridge.mjs', 'system-bundle.mjs', 'docker-environment.mjs', 'process.mjs', 'application-shutdown.mjs'])
     evidence.sourceSha256[name] = digest(await readFile(new URL('./' + name, import.meta.url)));
   for (const [name, ref] of Object.entries(imageRefs)) images[name] = (await docker(['image', 'inspect', '--format', '{{.Id}}', ref])).trim();
+  if (!process.env.CI && !process.env.GITHUB_ACTIONS) {
+    imageProject = (await docker(['image', 'inspect', '--format',
+      '{{with .Config.Labels}}{{index . "com.docker.compose.project"}}{{end}}', images.app])).trim();
+  }
   await docker(['network', 'create', '--internal', '--label', `${label}=${owner}`, network]); networkAllocated = true;
   runner = await container('runner', 'runner', ['--read-only', '--cap-drop', 'ALL', '--memory', '192m', '--entrypoint', 'node',
     '--mount', `type=bind,source=${fileURLToPath(new URL('./system-http-bridge.mjs', import.meta.url))},target=/fixture/http.mjs,readonly`], ['-e', 'setInterval(()=>{},100000)']);

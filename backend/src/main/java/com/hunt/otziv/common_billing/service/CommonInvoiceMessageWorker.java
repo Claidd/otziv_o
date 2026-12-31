@@ -1,5 +1,6 @@
 package com.hunt.otziv.common_billing.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_messages.api.ClientMessageDelivery;
 import com.hunt.otziv.client_messages.dto.ClientMessageSendResult;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class CommonInvoiceMessageWorker {
     @Scheduled(fixedDelayString = "${common-billing.message-queue-delay-ms:5000}", scheduler = "commonInvoiceMessageScheduler")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void tick() {
+        if (StaffCalendar.todayOff()) return;
         for (int i = 0; i < 5; i++) {
             var next = queue.claim();
             if (next.isEmpty()) return;
@@ -38,7 +40,7 @@ public class CommonInvoiceMessageWorker {
                     if (result == null || (!result.sent() && !ClientMessageDelivery.isKnownUnsent(result))) {
                         result = delivery.recoverRecordedOutcomeFromChat(claim.operationId(), queue.preparedAt(claim.operationId()));
                     }
-                } else if (!invoices.messageDeliveryEnabled()
+                } else if (StaffCalendar.todayOff() || !invoices.messageDeliveryEnabled()
                         || (prepared.automaticRecovery() && !invoices.invoiceRecoveryEnabled())) {
                     paused = true;
                     result = ClientMessageSendResult.failed("live_disabled", "Delivery paused");

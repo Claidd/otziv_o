@@ -173,7 +173,7 @@ export interface ManagerControlManagerDetail {
   name: string;
   dailyControlId?: number | null;
   controlDate: string;
-  dailyControlStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'GREEN' | 'YELLOW' | 'RED';
+  dailyControlStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'GREEN' | 'YELLOW' | 'RED' | 'DAY_OFF';
   startedAt?: string | null;
   closedAt?: string | null;
   lastActivityAt?: string | null;
@@ -257,7 +257,7 @@ export interface ManagerControlManager {
   name: string;
   active: boolean;
   dailyControlId?: number | null;
-  dailyControlStatus?: 'NOT_STARTED' | 'IN_PROGRESS' | 'GREEN' | 'YELLOW' | 'RED' | null;
+  dailyControlStatus?: 'NOT_STARTED' | 'IN_PROGRESS' | 'GREEN' | 'YELLOW' | 'RED' | 'DAY_OFF' | null;
   startedAt?: string | null;
   closedAt?: string | null;
   morningStartedAt?: string | null;

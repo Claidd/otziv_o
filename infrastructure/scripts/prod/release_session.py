@@ -7,6 +7,7 @@ import argparse
 from contextlib import contextmanager
 import json
 import os
+import sys
 from pathlib import Path
 import time
 import uuid
@@ -17,6 +18,22 @@ from release_ci import git, require
 def process_identity(pid):
     if not pid:
         return None
+    if sys.platform == 'darwin':
+        import ctypes
+        import struct
+        # macOS SDK, sys/proc_info.h, PROC_PIDTBSDINFO. The last two fields of
+        # proc_bsdinfo are the process start time in seconds and microseconds.
+        info = struct.Struct('=12I48s6IQQ')
+        buffer = ctypes.create_string_buffer(info.size)
+        query = ctypes.CDLL('/usr/lib/libproc.dylib').proc_pidinfo
+        query.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int)
+        query.restype = ctypes.c_int
+        if query(pid, 3, 0, buffer, info.size) != info.size:
+            return None
+        fields = info.unpack(buffer.raw)
+        if fields[3] != pid or not fields[-2]:
+            return None
+        return str(fields[-2] * 1_000_000 + fields[-1])
     if os.name == 'nt':
         import ctypes
         from ctypes import wintypes

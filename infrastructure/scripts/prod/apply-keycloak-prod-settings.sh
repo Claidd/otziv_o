@@ -81,6 +81,27 @@ client_uuid_by_id() {
     | tail -n 1
 }
 
+# Keycloak 26.8 requires the built-in scope AND its audience on Admin REST
+# requests. Attach it to the confidential service client only, keeping the
+# realm defaults, other scopes and the service account's roles intact.
+ensure_backend_admin_scope() {
+  scope_id="$(kc_retry get client-scopes -r "$REALM" --fields id,name,protocol | python3 -c '
+import json, sys, uuid
+matches = [s["id"] for s in json.load(sys.stdin)
+           if s["name"] == "kc-admin-api" and s["protocol"] == "openid-connect"]
+if len(matches) != 1:
+    sys.exit("Expected one built-in Keycloak admin API scope")
+print(uuid.UUID(matches[0]))
+')"
+  defaults="clients/$backend_client_uuid/default-client-scopes"
+  kc_retry update "$defaults/$scope_id" -r "$REALM" -n -b '{}'
+  kc_retry get "$defaults" -r "$REALM" --fields id,name | python3 -c '
+import json, sys
+if not any(s["id"] == sys.argv[1] and s["name"] == "kc-admin-api" for s in json.load(sys.stdin)):
+    sys.exit("Backend admin API scope verification failed")
+' "$scope_id"
+}
+
 protocol_mapper_id() {
   client_uuid="$1"
   mapper_name="$2"
@@ -336,6 +357,8 @@ if [ -n "$backend_client_uuid" ] && [ "$backend_client_uuid" != "id" ]; then
       $backend_update_args
   fi
 
+  ensure_backend_admin_scope
+
   kc_retry add-roles -r "$REALM" --uusername "service-account-$BACKEND_CLIENT_ID" --rolename ADMIN \
     || echo "Warning: could not add ADMIN role to backend service account." >&2
 
@@ -359,7 +382,8 @@ if [ -n "$backend_client_uuid" ] && [ "$backend_client_uuid" != "id" ]; then
       -s "config.\"access.token.claim\"=true"
   fi
 else
-  echo "Warning: backend Keycloak client $BACKEND_CLIENT_ID was not found." >&2
+  echo "Backend Keycloak client $BACKEND_CLIENT_ID was not found." >&2
+  exit 1
 fi
 
 passkeys="${OTZIV_KEYCLOAK_ENABLE_PASSKEYS:-$(env_value OTZIV_KEYCLOAK_ENABLE_PASSKEYS)}"

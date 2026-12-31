@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_daily_summary.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.notification_media.service.NotificationMediaDeliveryService;
 import com.hunt.otziv.notification_media.service.NotificationMediaEventCatalog;
@@ -49,6 +50,7 @@ public class ManagerReportReviewReminderJob {
     )
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void remind() {
+        if (StaffCalendar.todayOff()) return;
         if (!appSettingService.getBoolean("manager.report-review.enabled", true)) return;
         int firstMinutes = ManagerReportReviewDeadline.firstReminderMinutes(appSettingService.getInt(
                 ManagerReportReviewDeadline.FIRST_REMINDER_KEY, ManagerReportReviewDeadline.DEFAULT_FIRST_REMINDER_MINUTES));
@@ -58,7 +60,7 @@ public class ManagerReportReviewReminderJob {
         LocalDateTime now = LocalDateTime.now();
         // Do not carry a managed session/answers snapshot across another audit transaction.
         List<Long> pending = repository.findPendingIdsForReminder(
-                PENDING, now.minusMinutes(Math.min(firstMinutes, deadlineMinutes)));
+                PENDING, StaffCalendar.cutoff(now, Duration.ofMinutes(Math.min(firstMinutes, deadlineMinutes))));
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         for (Long reviewId : pending) {
             try {
@@ -100,20 +102,20 @@ public class ManagerReportReviewReminderJob {
                 // The access policy does not restrict while the provider is down, so neither do reminders.
                 return;
             }
-            long ageMinutes = Duration.between(review.getDeadlineStartedAt(), now).toMinutes();
+            long ageMinutes = StaffCalendar.elapsed(review.getDeadlineStartedAt(), now).toMinutes();
             if (ageMinutes >= deadlineMinutes) {
                 if (restrictionEnabled
-                        && repository.restrictIfDue(reviewId, now, now.minusMinutes(deadlineMinutes)) == 1) {
+                        && repository.restrictIfDue(reviewId, now, StaffCalendar.cutoff(now, Duration.ofMinutes(deadlineMinutes))) == 1) {
                     event(review, "RESTRICTION_APPLIED",
                             "Разбор не завершён за " + deadlineMinutes + " мин.");
                     accessPolicy.invalidate(review.getManagerUserId());
                 }
                 if (review.getReminderThreeSentAt() == null && send(review, true, deadlineMinutes, restrictionEnabled)) {
-                    repository.markReminderSentIfDue(reviewId, now, now.minusMinutes(deadlineMinutes), true);
+                    repository.markReminderSentIfDue(reviewId, now, StaffCalendar.cutoff(now, Duration.ofMinutes(deadlineMinutes)), true);
                 }
             } else if (ageMinutes >= firstMinutes && review.getReminderOneSentAt() == null) {
                 if (send(review, false, deadlineMinutes, restrictionEnabled)) {
-                    repository.markReminderSentIfDue(reviewId, now, now.minusMinutes(firstMinutes), false);
+                    repository.markReminderSentIfDue(reviewId, now, StaffCalendar.cutoff(now, Duration.ofMinutes(firstMinutes)), false);
                 }
             }
     }

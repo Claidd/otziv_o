@@ -24,5 +24,6 @@ ENTRYPOINT ["/bin/sh","/usr/local/bin/seed-dev-dependencies.sh"]
 FROM ghcr.io/claidd/otziv-security@sha256:fa4790a6fb0bce18b555f97ad2f2e2befc1de3c9d51494c3109a41a92781b1d0
 RUN nginx -t && nginx -v
 COPY infrastructure/nginx/prod.conf /etc/nginx/templates/default.conf.template
-COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
+# Docker on macOS preserves owner-only modes on static assets (including silent SSO).
+COPY --from=build --chmod=u=rwX,go=rX /app/dist/frontend/browser /usr/share/nginx/html
 EXPOSE 80 443

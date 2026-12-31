@@ -1178,13 +1178,11 @@ function Get-KeycloakAdminToken {
     return $response.access_token
 }
 
-function Sync-LocalPasskeyBackendCredential {
-    param([string]$RootUrl, [string]$EnvPath, [string]$Realm)
+function Sync-LocalKeycloakBackendClient {
+    param([string]$RootUrl, [string]$EnvPath, [string]$Realm, [switch]$SyncSecret)
     if (-not ([Uri]$RootUrl).IsLoopback) { throw 'Backend credential sync requires a loopback smoke issuer.' }
     $clientId = Get-EnvValue -Path $EnvPath -Name 'KEYCLOAK_ADMIN_CLIENT_ID'
     if (-not $clientId) { $clientId = 'otziv-backend' }
-    $secret = Get-EnvValue -Path $EnvPath -Name 'KEYCLOAK_ADMIN_CLIENT_SECRET'
-    if (-not $secret) { throw 'Local backend client secret is missing.' }
     $headers = @{ Authorization = 'Bearer ' + (Get-KeycloakAdminToken -RootUrl $RootUrl -EnvPath $EnvPath) }
     $clients = "$($RootUrl.TrimEnd('/'))/keycloak/admin/realms/$([Uri]::EscapeDataString($Realm))/clients"
     $clientQuery = "${clients}?clientId=" + [Uri]::EscapeDataString($clientId)
@@ -1193,6 +1191,21 @@ function Sync-LocalPasskeyBackendCredential {
         throw 'Local confidential backend client is unavailable.'
     }
     $client = "$clients/$($backendClients[0].id)"
+    $apiRoot = "$($RootUrl.TrimEnd('/'))/keycloak/admin/realms/$([Uri]::EscapeDataString($Realm))"
+    $scopes = @((Invoke-RestMethod -Uri "$apiRoot/client-scopes" -Headers $headers -TimeoutSec 30) |
+        Where-Object { $_.name -ceq 'kc-admin-api' -and $_.protocol -ceq 'openid-connect' })
+    if ($scopes.Count -ne 1 -or -not $scopes[0].id) { throw 'Keycloak Admin API scope is missing.' }
+    $defaults = "$client/default-client-scopes"
+    $scopeId = [Uri]::EscapeDataString($scopes[0].id)
+    $assigned = Invoke-RestMethod -Uri $defaults -Headers $headers -TimeoutSec 30
+    if ($assigned.id -cnotcontains $scopes[0].id) {
+        Invoke-RestMethod -Uri "$defaults/$scopeId" -Method Put -Headers $headers -TimeoutSec 30 | Out-Null
+        $assigned = Invoke-RestMethod -Uri $defaults -Headers $headers -TimeoutSec 30
+        if ($assigned.id -cnotcontains $scopes[0].id) { throw 'Keycloak Admin API scope assignment failed.' }
+    }
+    if (-not $SyncSecret) { return }
+    $secret = Get-EnvValue -Path $EnvPath -Name 'KEYCLOAK_ADMIN_CLIENT_SECRET'
+    if (-not $secret) { throw 'Local backend client secret is missing.' }
     $current = Invoke-RestMethod -Uri "$client/client-secret" -Headers $headers -TimeoutSec 30
     if ($current.value -cne $secret) {
         # Reused local realm volumes retain the secret from their first import.
@@ -4768,15 +4781,12 @@ try {
         Wait-HttpOk -Url "$BaseUrl/actuator/health" -Name "backend health after local safety reload" -Deadline $deadline
     }
     Wait-HttpOk -Url "$BaseUrl/keycloak/realms/otziv/.well-known/openid-configuration" -Name "Keycloak realm" -Deadline $deadline
+    $realm = Get-KeycloakRealm -EnvPath $envPath
+    Sync-LocalKeycloakBackendClient -RootUrl $BaseUrl -EnvPath $envPath -Realm $realm -SyncSecret:($ConfigurePasskeys -eq 'true')
     if ($ConfigurePasskeys) {
         $issuer = "$($BaseUrl.TrimEnd('/'))/keycloak"
-        $realm = Get-EnvValue -Path $envPath -Name 'KEYCLOAK_ADMIN_REALM'
-        if (-not $realm) { $realm = 'otziv' }
         $mobileClient = Get-EnvValue -Path $envPath -Name 'OTZIV_MOBILE_CLIENT_ID'
         if (-not $mobileClient) { $mobileClient = 'otziv-mobile' }
-        if ($ConfigurePasskeys -eq 'true') {
-            Sync-LocalPasskeyBackendCredential -RootUrl $BaseUrl -EnvPath $envPath -Realm $realm
-        }
         $installer = Join-Path $repoRoot 'infrastructure/keycloak/security-generation/configure-passkeys.mjs'
         @((Get-EnvValue -Path $envPath -Name 'KEYCLOAK_ADMIN'), (Get-EnvValue -Path $envPath -Name 'KEYCLOAK_ADMIN_PASSWORD')) |
             & node $installer $issuer $realm $mobileClient $ConfigurePasskeys

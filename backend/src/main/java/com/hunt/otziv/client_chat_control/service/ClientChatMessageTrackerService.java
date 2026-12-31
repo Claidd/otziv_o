@@ -1,5 +1,6 @@
 package com.hunt.otziv.client_chat_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.c_companies.model.Company;
 import com.hunt.otziv.client_chat_control.dto.ClientChatMessageCommand;
 import com.hunt.otziv.client_chat_control.dto.ClientChatMessageEditCommand;
@@ -483,7 +484,7 @@ public class ClientChatMessageTrackerService {
 
     @Transactional(readOnly = true)
     public long countDue(Manager manager) {
-        if (!enabled() || manager == null) {
+        if (StaffCalendar.todayOff() || !enabled() || manager == null) {
             return 0;
         }
         return unansweredRepository.countByManagerAndStatusAndLastClientMessageAtLessThanEqual(
@@ -495,7 +496,7 @@ public class ClientChatMessageTrackerService {
 
     @Transactional(readOnly = true)
     public List<ClientChatUnansweredExample> dueExamples(Manager manager, int requestedLimit) {
-        if (!enabled() || manager == null) {
+        if (StaffCalendar.todayOff() || !enabled() || manager == null) {
             return List.of();
         }
         int limit = Math.max(1, Math.min(requestedLimit, appSettingService.getInt(EXAMPLE_LIMIT, 50)));
@@ -512,7 +513,7 @@ public class ClientChatMessageTrackerService {
 
     @Transactional(readOnly = true)
     public long countAuditRequired(Manager manager) {
-        if (!enabled() || manager == null) {
+        if (StaffCalendar.todayOff() || !enabled() || manager == null) {
             return 0;
         }
         return unansweredRepository.countByManagerAndAuditRequiredTrue(manager);
@@ -520,7 +521,7 @@ public class ClientChatMessageTrackerService {
 
     @Transactional(readOnly = true)
     public List<ClientChatUnansweredExample> auditExamples(Manager manager, int requestedLimit) {
-        if (!enabled() || manager == null) {
+        if (StaffCalendar.todayOff() || !enabled() || manager == null) {
             return List.of();
         }
         int limit = Math.max(1, Math.min(requestedLimit, appSettingService.getInt(EXAMPLE_LIMIT, 50)));
@@ -1001,7 +1002,7 @@ public class ClientChatMessageTrackerService {
                 item.getSenderName(),
                 item.getLastMessageText(),
                 item.getLastClientMessageAt(),
-                Math.max(0, ChronoUnit.MINUTES.between(item.getLastClientMessageAt(), now)),
+                Math.max(0, StaffCalendar.elapsed(item.getLastClientMessageAt(), now).toMinutes()),
                 targetUrl(company),
                 chatUrl(item),
                 specialistName(company),
@@ -1011,7 +1012,8 @@ public class ClientChatMessageTrackerService {
     }
 
     private LocalDateTime dueCutoff() {
-        return LocalDateTime.now().minusMinutes(Math.max(0, appSettingService.getInt(WARNING_MINUTES, 0)));
+        return StaffCalendar.cutoff(LocalDateTime.now(),
+                java.time.Duration.ofMinutes(Math.max(0, appSettingService.getInt(WARNING_MINUTES, 0))));
     }
 
     private boolean enabled() {

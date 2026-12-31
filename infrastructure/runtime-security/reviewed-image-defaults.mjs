@@ -1,6 +1,7 @@
 import {validateC72Acceptance,validateC72Transition,coupleC72} from './postgres-c72-activation.mjs';
 import {selectPostgresC72Fixture} from './ci-postgres-c72-fixture.mjs';
 import {buildTriage} from './triage-report.mjs';
+import {coupleC75, validateC75Issuer} from './keycloak-c75-activation.mjs';
 import {coupleC74, validateC74Issuer} from './keycloak-c74-activation.mjs';
 import {validateC71Acceptance,validateC71Transition,validateC71Issuer,coupleC71} from './postgres-c71-activation.mjs';
 import {selectPostgresC71Fixture} from './ci-postgres-c71-fixture.mjs';
@@ -70,6 +71,18 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c75-certbot/anonymous/registry-attestation-0-payload-0.json', '92a7a31fe79e2705a6a62ee9d6a7802d23923960bc1201134a5a2beb02b8ac56'],
+  ['infrastructure/runtime-security/proofs/c75-certbot/publication/registry-attestation-0-payload-0.json', '92a7a31fe79e2705a6a62ee9d6a7802d23923960bc1201134a5a2beb02b8ac56'],
+  ['infrastructure/runtime-security/proofs/c75-certbot/publication/vulnerabilities.sbom.cdx.json', '969f5c5962497d96d40fdedde1f4d08811d006929551cb79cb172a2204b5c1a0'],
+  ['infrastructure/runtime-security/proofs/c75-certbot/publication/vulnerabilities.json', 'b81c6df85527714a2f3930a29dc82861094c162361ff456930a14fac8e0a6dfa'],
+  ['infrastructure/runtime-security/proofs/c75-keycloak/anonymous/registry-attestation-0-payload-0.json', '1bca280706d3b88ffc14b5541cb75cd89abf90d24e0ad4803349f65d79607b44'],
+  ['infrastructure/runtime-security/proofs/c75-keycloak/publication/registry-attestation-0-payload-0.json', '1bca280706d3b88ffc14b5541cb75cd89abf90d24e0ad4803349f65d79607b44'],
+  ['infrastructure/runtime-security/proofs/c75-keycloak/publication/vulnerabilities.sbom.cdx.json', '08a74b7309425782ee7ff84ac5837907b93f0862ca7944e60725bd354e1eb80e'],
+  ['infrastructure/runtime-security/proofs/c75-keycloak/publication/vulnerabilities.json', '59f36f7276767d5cd3de807a07dae2422ffbc4fbb9eedac70513fa572c8f6ea3'],
+  ['infrastructure/runtime-security/proofs/c75-phpmyadmin/anonymous/registry-attestation-0-payload-0.json', 'a47014b63f7da41310348e8051a51fb1d36954bb4f29f91976caf2995defc7f8'],
+  ['infrastructure/runtime-security/proofs/c75-phpmyadmin/publication/registry-attestation-0-payload-0.json', 'a47014b63f7da41310348e8051a51fb1d36954bb4f29f91976caf2995defc7f8'],
+  ['infrastructure/runtime-security/proofs/c75-phpmyadmin/publication/vulnerabilities.sbom.cdx.json', '8a025696b00a66e512deae909d3faa66141d2b8cc1c16d6ee9f5f0d8c39ccbf1'],
+  ['infrastructure/runtime-security/proofs/c75-phpmyadmin/publication/vulnerabilities.json', 'd50b28258d9ec851b7edadfc510bbdbc4e7044bcb815ffc8ca62c85d423e1c4a'],
   ['infrastructure/runtime-security/proofs/c72-grafana/publication/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
   ['infrastructure/runtime-security/proofs/c72-grafana/anonymous/registry-attestation-0-payload-0.json', '0cdba958d0d205cefe7c9574278784e8fbb2beed655f94cede22cd797034fd27'],
   ['infrastructure/runtime-security/proofs/c72-grafana/publication/vulnerabilities.sbom.cdx.json', 'bf2e61c1826fc5ef5abfa075261e9e6e16b9555a07291075e8df6dbd399fb54d'],
@@ -146,6 +159,7 @@ export async function resolveActivationManifest(image, entry, manifestBytes, pro
   return { image: publicationImage, manifestBytes: loaded.bytes, manifestSet: selected.name };
 }
 
+const rawC75 = new Set(['c75-keycloak','c75-certbot','c75-phpmyadmin']);
 const rawC72 = new Set(['nginx','certbot','phpmyadmin','node','mc','minio','loki','prometheus','tempo','dozzle']);
 export async function validateUnadjudicatedActivationScan(publication, publicationPath, read) {
   const nodeRuntime = publication.component === 'node' && publication.manifestSet === 'c70-node';
@@ -153,7 +167,8 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
     && ['keycloak','loki','prometheus','phpmyadmin','tempo'].includes(publication.component);
   const c72=publication.manifestSet === 'c72-'+publication.component && rawC72.has(publication.component);
   const c74 = publication.component === 'keycloak' && publication.manifestSet === 'c74-keycloak';
-  assert.ok(c74 || c72 || c71 || nodeRuntime || ['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
+  const c75 = publication.manifestSet === 'c75-' + publication.component && rawC75.has(publication.manifestSet);
+  assert.ok(c75 || c74 || c72 || c71 || nodeRuntime || ['mc', 'minio'].includes(publication.component) || publication.component === 'keycloak'
     && publication.manifestSet === 'c66-keycloak', 'activation_raw_scan_component');
   const directory = dirname(publicationPath).replaceAll('\\', '/');
   const [rawBytes, receiptBytes, triageBytes] = await Promise.all([
@@ -196,6 +211,28 @@ export async function validateUnadjudicatedActivationScan(publication, publicati
       assert.ok(result.Packages.some(pkg=>pkg.Name==='stdlib' && pkg.Version==='v1.27.5'), 'c72_go_version');
       for (const pkg of result.Packages.filter(pkg=>pkg.Name==='golang.org/x/net'))
         assert.equal(pkg.Version,'v0.64.0','c72_network_module');
+    }
+  }
+  if (c75) {
+    assert.ok(!receipt.owner && !publication.security.ownerAcceptedFixedHighOrCritical, 'c75_owner_exception');
+    assert.deepEqual(triage, buildTriage(raw, rawBytes), 'c75_raw_scan_triage');
+    const packages = raw.Results.flatMap(row => row.Packages || []);
+    const exact = (name, version) =>
+      assert.deepEqual(packages.filter(p => p.Name === name).map(p => p.Version), [version], 'c75_package_' + name);
+    if (publication.component === 'keycloak') {
+      exact('org.keycloak:keycloak-services', '26.8.4');
+      exact('org.keycloak:keycloak-admin-cli', '26.8.4');
+    } else {
+      exact('sqlite-libs', '3.54.1-r2');
+      const base = 'infrastructure/runtime-security/proofs/c72-' + publication.component + '/publication/';
+      const prev = JSON.parse(await read(base + 'vulnerabilities.json'));
+      const inventory = report => report.Results.flatMap(result =>
+        (result.Packages || []).map(p => result.Type + '/' + p.Name + '@' + p.Version)).sort();
+      const expected = inventory(prev);
+      const sqlite = expected.indexOf('alpine/sqlite-libs@3.54.1-r1');
+      assert.ok(sqlite >= 0, 'c75_sqlite_base');
+      expected[sqlite] = 'alpine/sqlite-libs@3.54.1-r2';
+      assert.deepEqual(inventory(raw), expected.sort(), 'c75_unrelated_package_change');
     }
   }
   if (c71 || c74) {
@@ -368,10 +405,12 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   } else if (publicationImage.component === 'postgres' && selected.manifestSet !== 'c23-postgres') {
     await validatePostgresActivationScan(publication.value, entry.publication.path, read);
   }
-  if ((selected.manifestSet === 'c72-'+publicationImage.component && rawC72.has(publicationImage.component))
+  if (rawC75.has(selected.manifestSet)
+      || (selected.manifestSet === 'c72-'+publicationImage.component && rawC72.has(publicationImage.component))
       || ['mc', 'minio'].includes(publicationImage.component) || ['c66-keycloak', 'c71-keycloak', 'c74-keycloak', 'c70-node', 'c71-phpmyadmin', 'c71-prometheus', 'c71-loki', 'c71-tempo'].includes(selected.manifestSet)) {
     await validateUnadjudicatedActivationScan(publication.value, entry.publication.path, read);
   }
+  if (selected.manifestSet === 'c75-keycloak') await validateC75Issuer(entry,publication.value,read);
   if (selected.manifestSet === 'c74-keycloak') await validateC74Issuer(entry,publication.value,read);
   if (selected.manifestSet === 'c71-keycloak') await validateC71Issuer(entry,publication.value,read);
   if (selected.manifestSet === 'c66-keycloak') {
@@ -514,6 +553,8 @@ const SSL_REFRESH_KEYCLOAK_MANIFESTS = new Set([
 ]);
 
 export async function coupleRegisteredKeycloak(readiness, issuer, read) {
+  if (issuer?.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c75-keycloak.json')
+    return coupleC75(readiness,issuer,read,validateActivation);
   if (issuer?.manifest?.path === 'infrastructure/runtime-security/reviewed-images-c74-keycloak.json')
     return coupleC74(readiness,issuer,read,validateActivation);
   if (readiness?.postgresC72Acceptance) return coupleC72(readiness,issuer,read,validateActivation);
@@ -642,7 +683,8 @@ export async function createEvidenceReader(root) {
     'infrastructure/keycloak/security-generation/c14-migration-fix',
     'infrastructure/keycloak/security-generation/c15-netty',
     'infrastructure/keycloak/security-generation/c19-bouncycastle'];
-  const allowedFiles = ['infrastructure/keycloak/security-generation/container-proof.mjs',
+  const allowedFiles = ['infrastructure/keycloak/security-generation/Dockerfile.c75',
+    'infrastructure/keycloak/security-generation/container-proof.mjs',
     'infrastructure/keycloak/security-generation/image-startup-smoke.mjs',
     'infrastructure/keycloak/security-generation/provision.mjs'];
   const evidenceRoot = await realpath(resolve(root, 'infrastructure/runtime-security'));

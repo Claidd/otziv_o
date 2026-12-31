@@ -27,7 +27,7 @@
       "puppeteer": "$puppeteer",
       "unzipper": "0.12.5"
     },
-    "glob": "14.0.7",
+    "glob": "15.0.20",
     "minimatch": "11.0.31"
   },
   "engines": {

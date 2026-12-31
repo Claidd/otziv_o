@@ -1,5 +1,6 @@
 package com.hunt.otziv.workload_shadow.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,6 +20,7 @@ public class WorkloadTransferLiveScheduler {
 
     @Scheduled(fixedDelay = 60_000L, initialDelay = 180_000L)
     public void tick() {
+        if (StaffCalendar.todayOff()) return;
         try {
             WorkloadTransferWorkflowService.StageResult workflows =
                     workflowService.stageEligibleRecommendations();

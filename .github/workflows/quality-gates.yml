@@ -156,11 +156,13 @@ on:
           - c71-tempo
           - c71-keycloak
           - c74-keycloak
+          - c75-keycloak
           - c71-mysql
           - c71-postgres
           - c71-phpmyadmin
           - c72-alloy
           - c72-certbot
+          - c75-certbot
           - c72-dozzle
           - c72-grafana
           - c72-loki
@@ -171,6 +173,7 @@ on:
           - c72-nginx
           - c72-node
           - c72-phpmyadmin
+          - c75-phpmyadmin
           - c72-postgres
           - c72-prometheus
           - c72-tempo

@@ -411,6 +411,8 @@ public interface WorkloadShadowProjectionRepository
                        review.review_vigul_changed_at,
                        NOT COALESCE(bot.bot_active, FALSE) AS external_blocked,
                        GREATEST(
+                           COALESCE(TIMESTAMP(review.review_walk_available_from, CAST(:shiftStart AS TIME)),
+                                    TIMESTAMP('1970-01-01 00:00:00')),
                            COALESCE(
                                review.review_text_ready_at,
                                TIMESTAMP('1970-01-01 00:00:00')
@@ -456,6 +458,7 @@ public interface WorkloadShadowProjectionRepository
                 WHERE review.review_worker IN (:workerIds)
                   AND review.review_publish = FALSE
                   AND review.review_vigul = FALSE
+                  AND (review.review_walk_available_from IS NULL OR review.review_walk_available_from <= DATE(:observedAt))
                   AND review.review_publish_date <= :nagulDate
                   AND review.review_text IS NOT NULL
                   AND TRIM(review.review_text) <> ''

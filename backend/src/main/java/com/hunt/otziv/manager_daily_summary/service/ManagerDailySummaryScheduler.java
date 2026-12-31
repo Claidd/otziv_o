@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_daily_summary.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.concurrent.locks.ReentrantLock;
@@ -39,6 +40,7 @@ public class ManagerDailySummaryScheduler {
     public void calculateAndSendCurrentDay() {
         try {
             LocalDate date = LocalDate.now(SUMMARY_ZONE);
+            if (StaffCalendar.isDayOff(date)) return;
             var summaries = withCalculationLock(() -> summaryService.calculate(date, false));
             int sent = notificationService.send(date, summaries);
             log.info("Manager daily summary sent at 22:00: date={}, managers={}, recipients={}",
@@ -54,6 +56,7 @@ public class ManagerDailySummaryScheduler {
     )
     public void calculateCurrentDayAndSendPersonalResults() {
         LocalDate date = LocalDate.now(SUMMARY_ZONE);
+        if (StaffCalendar.isDayOff(date)) return;
         personalDeliveryLock.lock();
         try {
             var summaries = withCalculationLock(() -> summaryService.calculate(date, false));
@@ -77,6 +80,7 @@ public class ManagerDailySummaryScheduler {
     )
     public void retryUndeliveredPersonalResults() {
         LocalDate date = LocalDate.now(SUMMARY_ZONE);
+        if (StaffCalendar.isDayOff(date)) return;
         if (!personalDeliveryLock.tryLock()) {
             log.info("Manager personal day result retry skipped: the delivery for {} is still running", date);
             return;

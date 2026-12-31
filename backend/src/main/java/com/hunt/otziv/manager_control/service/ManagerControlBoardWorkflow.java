@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import static com.hunt.otziv.manager_control.service.ManagerControlDailySnapshotWorkflow.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlDayLifecycle.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlConcreteSnapshotWorkflow.*;
@@ -91,6 +92,7 @@ public class ManagerControlBoardWorkflow {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ManagerControlSummaryResponse syncToday(Principal principal, Authentication authentication) {
+        if (StaffCalendar.todayOff()) return transactions.required(() -> today(principal, authentication, false));
         reconcileClientMessagesForControl();
         cardLifecycle.invalidateManagerPerformance();
         LocalDate today = LocalDate.now();
@@ -111,6 +113,7 @@ public class ManagerControlBoardWorkflow {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void synchronizeDailySnapshot(LocalDate date) {
         LocalDate snapshotDate = date == null ? LocalDate.now() : date;
+        if (StaffCalendar.isDayOff(snapshotDate)) return;
         if (snapshotDate.isBefore(LocalDate.now())
                 && !ManagerControlDayLifecycle.isPreviousDayClosingWindow(snapshotDate, LocalDateTime.now())) {
             return;
@@ -160,7 +163,7 @@ public class ManagerControlBoardWorkflow {
         LocalDate today = LocalDate.now();
         List<Manager> visible = com.hunt.otziv.config.metrics.PerformanceMetrics.segment(
                 "manager-control.today", "access", () -> accessPolicy.visibleManagers(principal, authentication));
-        Map<Long, ManagerControlReadSnapshots.Snapshot> prepared = persist ? Map.of() :
+        Map<Long, ManagerControlReadSnapshots.Snapshot> prepared = persist || StaffCalendar.isDayOff(today) ? Map.of() :
                 com.hunt.otziv.config.metrics.PerformanceMetrics.segment("manager-control.today", "projection",
                         () -> readSnapshots.fresh(visible.stream().map(Manager::getId).toList(), today, cacheScope.fingerprint()));
         List<ManagerControlManagerResponse> managers = visible.stream().map(manager -> {
@@ -168,7 +171,7 @@ public class ManagerControlBoardWorkflow {
             return snapshot == null ? com.hunt.otziv.config.metrics.PerformanceMetrics.segment(
                     "manager-control.today", "fallback", () -> managerControl(manager, today, null, persist, true)) : snapshot.response();
         }).sorted(Comparator.comparingInt((ManagerControlManagerResponse manager) -> statusRank(manager.status())).thenComparing(ManagerControlManagerResponse::totalAttentionCount, Comparator.reverseOrder()).thenComparing(ManagerControlManagerResponse::name, String.CASE_INSENSITIVE_ORDER)).toList();
-        if (managerPermissionService.hasAnyRole(authentication, "ADMIN", "OWNER")) {
+        if (!StaffCalendar.isDayOff(today) && managerPermissionService.hasAnyRole(authentication, "ADMIN", "OWNER")) {
             Map<Long, ManagerPerformanceScoreResponse> performanceByManagerId = managerPerformanceService.score(today).stream().filter(score -> score.managerId() != null).collect(Collectors.toMap(ManagerPerformanceScoreResponse::managerId, score -> score, (left, right) -> left));
             managers = managers.stream().map(manager -> withManagerPerformance(manager, performanceByManagerId.get(manager.managerId()))).toList();
         }
@@ -220,6 +223,13 @@ public class ManagerControlBoardWorkflow {
 
     ManagerControlManagerDetailResponse managerDetails(Manager manager, boolean syncConcrete) {
         LocalDate today = LocalDate.now();
+        if (StaffCalendar.isDayOff(today)) {
+            User user = manager.getUser();
+            return new ManagerControlManagerDetailResponse(manager.getId(), user == null ? null : user.getId(),
+                    user == null ? "" : safe(user.getUsername()), managerName(manager), null, today, "DAY_OFF",
+                    null, null, null, null, null, null, null, 0, "", 0, false, false,
+                    List.of("Сегодня выходной. Закрывать день не нужно."), 0, 0, List.of(), List.of(), List.of());
+        }
         ManagerDailyControl control = dailyControlRepository.findByControlDateAndManager(today, manager).orElseGet(() -> transientControl(manager, today));
         List<ManagerDailyControlItem> items = control.getId() == null ? List.of() : dailyControlItemRepository.findByControl(control).stream().filter(this::isActiveControlItem).sorted(Comparator.comparingInt(this::detailItemRank).thenComparing(ManagerDailyControlItem::getLabel, String.CASE_INSENSITIVE_ORDER).thenComparing(ManagerDailyControlItem::getId)).toList();
         User user = manager.getUser();
@@ -240,7 +250,7 @@ public class ManagerControlBoardWorkflow {
     public ManagerControlManagerDetailResponse syncManagerDetails(Long managerId, Principal principal, Authentication authentication) {
         // The facade completes authorization before this transaction. Read the manager after
         // reconciliation so MySQL's repeatable-read snapshot includes the reconciled changes.
-        reconcileClientMessagesForControl();
+        if (!StaffCalendar.todayOff()) reconcileClientMessagesForControl();
         Manager manager = accessPolicy.visibleManagers(principal, authentication).stream().filter(item -> managerId != null && managerId.equals(item.getId())).findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Менеджер недоступен"));
         managerControl(manager, LocalDate.now(), null, true, false);
         cardLifecycle.invalidateManagerPerformance();

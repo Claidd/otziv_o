@@ -77,6 +77,7 @@ record WorkloadTransferGraphData(
             Boolean botActive,
             Long botOwnerWorkerId,
             LocalDate publicationDate,
+            LocalDate walkAvailableFrom,
             boolean walked,
             boolean textReady,
             boolean orderWaitingForClient,

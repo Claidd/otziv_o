@@ -1,5 +1,6 @@
 package com.hunt.otziv.bad_reviews.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.worker_activity.api.WorkerAccountBlockGuard;
 import com.hunt.otziv.worker_activity.account_action.WorkerAccountActionCooldownService;
 
@@ -121,7 +122,7 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService, PaidBadRe
                 .toList();
 
         int created = 0;
-        LocalDate startDate = contractorPaymentBusinessClock.today();
+        LocalDate scheduled = StaffCalendar.nextWorkingDate(contractorPaymentBusinessClock.today());
         for (Review review : publishedReviews) {
             if (review.getId() == null || hasActiveOrDoneTask(order.getId(), review.getId())) {
                 continue;
@@ -141,9 +142,10 @@ public class BadReviewTaskServiceImpl implements BadReviewTaskService, PaidBadRe
                     .originalRating(DEFAULT_ORIGINAL_RATING)
                     .targetRating(DEFAULT_TARGET_RATING)
                     .price(validatedTaskPrice(order, review))
-                    .scheduledDate(startDate.plusDays((long) created * SCHEDULE_STEP_DAYS))
+                    .scheduledDate(scheduled)
                     .build();
             badReviewTaskRepository.save(task);
+            scheduled = StaffCalendar.nextWorkingDate(scheduled.plusDays(SCHEDULE_STEP_DAYS));
             created++;
         }
 

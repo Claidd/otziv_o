@@ -1,5 +1,6 @@
 package com.hunt.otziv.workload_shadow.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,6 +15,7 @@ public class WorkloadEmergencyNotificationScheduler {
 
     @Scheduled(fixedDelay = 60_000L, initialDelay = 210_000L)
     public void deliverPending() {
+        if (StaffCalendar.todayOff()) return;
         try {
             int delivered = deliveryService.deliverDue();
             if (delivered > 0) {

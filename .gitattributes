@@ -277,3 +277,9 @@ infrastructure/runtime-security/proofs/c71-*/** -text
 infrastructure/runtime-security/*c74* text eol=lf
 infrastructure/runtime-security/builds/c74-*/** text eol=lf
 infrastructure/runtime-security/proofs/c74-*/** -text
+infrastructure/runtime-security/*c75* text eol=lf
+infrastructure/runtime-security/builds/c75-*/** text eol=lf
+infrastructure/runtime-security/proofs/c75-*/** -text
+# Trivy appends a final empty line. Preserve the byte-exact CI output.
+infrastructure/runtime-security/proofs/c75-*/publication/vulnerabilities.scanner.log whitespace=-blank-at-eof
+infrastructure/keycloak/security-generation/Dockerfile.c75 text eol=lf

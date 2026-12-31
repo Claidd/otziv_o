@@ -404,12 +404,13 @@ final class WorkloadTransferGraphAssembler {
         ReviewRow row = value.row;
         boolean nagul = !row.walked();
         boolean dueOnDate = row.publicationDate() != null && !row.publicationDate().isAfter(data.date());
-        boolean futureWithinLookahead = nagul
+        boolean waitingForWalkDate = row.walkAvailableFrom() != null && row.walkAvailableFrom().isAfter(data.date());
+        boolean futureWithinLookahead = nagul && !waitingForWalkDate
                 && row.publicationDate() != null
                 && row.publicationDate().isAfter(data.date())
                 && !row.publicationDate().isAfter(data.nagulLookaheadDate());
         boolean outsideLookahead = nagul
-                && (row.publicationDate() == null || row.publicationDate().isAfter(data.nagulLookaheadDate()));
+                && (waitingForWalkDate || row.publicationDate() == null || row.publicationDate().isAfter(data.nagulLookaheadDate()));
 
         List<Warning> warnings = new ArrayList<>();
         if (!Objects.equals(row.workerId(), data.sourceWorkerId())) {

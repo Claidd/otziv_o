@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_daily_summary.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.manager_control.model.ManagerDailyControl;
 import com.hunt.otziv.manager_control.model.ManagerDailyControlConcreteItem;
 import com.hunt.otziv.manager_control.model.ManagerDailyControlGroup;
@@ -65,6 +66,7 @@ public class ManagerDebtTaskDetailsService {
     }
 
     private Set<Long> auditExcludedUnansweredCards(LocalDate date, Long managerId) {
+        if (StaffCalendar.isDayOff(date)) return Set.of();
         List<ManagerDailyControl> controls = controlRepository.findByControlDate(date).stream()
                 .filter(control -> control.getManager() != null && managerId.equals(control.getManager().getId()))
                 .toList();
@@ -87,7 +89,7 @@ public class ManagerDebtTaskDetailsService {
             List<Long> managerIds,
             Set<Long> excludedCards
     ) {
-        if (date == null || managerIds == null || managerIds.isEmpty()) {
+        if (date == null || StaffCalendar.isDayOff(date) || managerIds == null || managerIds.isEmpty()) {
             return Map.of();
         }
         Set<Long> requested = managerIds.stream()

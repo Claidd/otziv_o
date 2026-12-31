@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.manager_control.service.ManagerControlOrderAutomationDiagnostics.WorkerClientTextDecision;
 import com.hunt.otziv.manager_control.service.ManagerControlOrderAutomationDiagnostics.WorkerOrderControlEntry;
 import com.hunt.otziv.bad_reviews.service.BadReviewTaskService;
@@ -1077,16 +1078,16 @@ public class ManagerControlProblemExamples {
     }
 
     LocalDate managerControlWorkerTaskOverdueDate(LocalDate today) {
-        return (today == null ? LocalDate.now() : today).minusDays(1);
+        return StaffCalendar.workingDaysBefore(today == null ? LocalDate.now() : today, 1);
     }
 
     LocalDate managerControlPublicationOverdueDate(LocalDate today) {
-        return (today == null ? LocalDate.now() : today).minusDays(1);
+        return StaffCalendar.workingDaysBefore(today == null ? LocalDate.now() : today, 1);
     }
 
     LocalDate managerControlOrderCutoff(String status, LocalDate today) {
         LocalDate base = today == null ? LocalDate.now() : today;
-        return base.minusDays(managerControlOrderThresholdDays(status));
+        return StaffCalendar.workingDaysBefore(base, managerControlOrderThresholdDays(status));
     }
 
     int managerControlOrderThresholdDays(String status) {
@@ -1190,7 +1191,7 @@ public class ManagerControlProblemExamples {
     }
 
     long daysSince(LocalDate date, LocalDate today) {
-        return date == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(date, today));
+        return date == null ? 0 : Math.max(0, StaffCalendar.elapsed(date.atStartOfDay(), today.atStartOfDay()).toDays());
     }
 
     String ordersUrl(Manager manager, String status) {

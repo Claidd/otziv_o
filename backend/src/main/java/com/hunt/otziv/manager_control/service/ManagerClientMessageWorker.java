@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_messages.api.ClientMessageDelivery;
 import com.hunt.otziv.client_messages.api.ManualDispatchJournal;
 import com.hunt.otziv.client_messages.dto.ClientMessageSendResult;
@@ -65,6 +66,11 @@ public class ManagerClientMessageWorker {
         ClientMessageSendResult result;
         Authentication authentication = null;
         if (claim.mayDispatch()) {
+            if (StaffCalendar.todayOff()) {
+                // Keep receipts/reconciliation running, defer only a new provider call.
+                finish(claim, "RETRYABLE", "staff_day_off", 3600);
+                return;
+            }
             if (!policy.clientMessagesEnabled()) { finish(claim, "RETRYABLE", "live_disabled", 300); return; }
             try {
                 authentication = actors.revalidate(command.actor());

@@ -1,0 +1,27 @@
+{
+  "component": "keycloak",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a",
+  "commit": "6b1ea1c6a4d34f7801dc7b1cbc9880d4b783e20a",
+  "run": "52787166675",
+  "attempt": "3",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c74-keycloak.json",
+    "sha256": "ab8bc3f5a5f3e93b8eb7b41dc6844c7a76fd2a29ec5ebf96f2cecfef2f48e8f4"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/publication/publication.json",
+    "sha256": "5961e7f00785bc5543a86bda27cf7aab3981408b160c0c647a87446e2eda8c38"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/anonymous/anonymous-download.json",
+    "sha256": "d02cc81a14ab0eacba81099bbaade3d3fe50b08bcec4eb290baaba4fce8bbb6e"
+  },
+  "brotliRefreshAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+    "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
+  },
+  "migrationAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c74-keycloak/acceptance.json",
+    "sha256": "d03cab7a6dbb05cf23b62090d6b3bbe0cfc5b6e012ecdd346b6c4bac8f2fad49"
+  }
+}

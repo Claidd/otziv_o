@@ -99,6 +99,7 @@ public class ReviewBoardQueryService {
                 conditions.add("r.publishedDate <= :localDate");
                 conditions.add("r.publish = false");
                 conditions.add("r.vigul = false");
+                conditions.add("(r.walkAvailableFrom is null or r.walkAvailableFrom <= current_date)");
                 addReadyReviewTextConditions(conditions);
             }
         }
@@ -174,6 +175,7 @@ public class ReviewBoardQueryService {
                 conditions.add("r.publishedDate <= :localDate");
                 conditions.add("r.publish = false");
                 conditions.add("r.vigul = false");
+                conditions.add("(r.walkAvailableFrom is null or r.walkAvailableFrom <= current_date)");
                 addReadyReviewTextConditions(conditions);
             }
         }

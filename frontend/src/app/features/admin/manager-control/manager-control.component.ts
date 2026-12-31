@@ -1543,6 +1543,7 @@ export class ManagerControlComponent implements OnInit {
   }
 
   dayControlActionTitle(): string {
+    if (this.detail()?.dailyControlStatus === 'DAY_OFF') return 'Сегодня выходной';
     return this.canRunDayControlActions()
       ? ''
       : 'Контроль еще синхронизируется';
@@ -1552,6 +1553,9 @@ export class ManagerControlComponent implements OnInit {
     const detail = this.detail();
     if (!detail) {
       return '';
+    }
+    if (detail.dailyControlStatus === 'DAY_OFF') {
+      return 'Сегодня выходной. Принимать и закрывать контроль не нужно.';
     }
     if (!detail.dailyControlId) {
       return 'Контроль синхронизируется автоматически. Подождите пару секунд или откройте раздел заново.';

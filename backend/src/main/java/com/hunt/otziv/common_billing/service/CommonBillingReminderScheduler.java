@@ -1,5 +1,6 @@
 package com.hunt.otziv.common_billing.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -15,6 +16,7 @@ public class CommonBillingReminderScheduler {
 
     @Scheduled(fixedDelayString = "${common-billing.reminders.fixed-delay:PT5M}")
     public void sendDueReminders() {
+        if (StaffCalendar.todayOff()) return;
         int sent = commonBillingService.sendDueReminders(20);
         if (sent > 0) {
             log.info("Common billing reminders sent: {}", sent);
@@ -23,6 +25,7 @@ public class CommonBillingReminderScheduler {
 
     @Scheduled(fixedDelayString = "${common-billing.unsent-invoices.fixed-delay:PT5M}")
     public void sendUnsentInvoices() {
+        if (StaffCalendar.todayOff()) return;
         int sent = commonBillingService.sendUnsentActionInvoices(20);
         if (sent > 0) {
             log.info("Common billing unsent invoices sent: {}", sent);
@@ -34,6 +37,7 @@ public class CommonBillingReminderScheduler {
             initialDelayString = "${common-billing.paper-invoice-manager-notifications.initial-delay:PT30S}"
     )
     public void notifyManagersAboutPaperInvoices() {
+        if (StaffCalendar.todayOff()) return;
         int processed = paperInvoiceManagerNotificationService.notifyPending(50);
         if (processed > 0) {
             log.debug("Common paper invoice manager notifications checked: {}", processed);

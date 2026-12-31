@@ -1,5 +1,6 @@
 package com.hunt.otziv.whatsapp.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.whatsapp.api.WhatsAppBusinessOperations;
 import com.hunt.otziv.whatsapp.api.WhatsAppQueuedMessages;
 import com.hunt.otziv.whatsapp.dto.WhatsAppOperationEnvelope;
@@ -94,6 +95,7 @@ public class WhatsAppInboundReplyOutbox implements WhatsAppQueuedMessages, com.h
     @Scheduled(fixedDelayString = "${whatsapp.webhook.reply-outbox-delay-ms:5000}", scheduler="whatsappMessageQueueScheduler")
     @Transactional(propagation=Propagation.NOT_SUPPORTED)
     public void dispatchDue() {
+        if (StaffCalendar.todayOff()) return;
         if (TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("WhatsApp dispatch requires an absent business transaction");
         for (int i = 0; i < 5; i++) {
@@ -121,7 +123,7 @@ public class WhatsAppInboundReplyOutbox implements WhatsAppQueuedMessages, com.h
                     boolean confirmed = receipt != null && claim.id().equals(receipt.operationId()) && "SUCCEEDED".equals(receipt.state())
                             && hash.equals(receipt.envelopeHash()) && receipt.messageId()!=null && !receipt.messageId().isBlank();
                     finish(claim, confirmed ? "COMPLETE" : "UNKNOWN", confirmed ? null : "operation_unknown", 300, false);
-                } else if (!liveEnabled()) {
+                } else if (StaffCalendar.todayOff() || !liveEnabled()) {
                     finish(claim,"RETRYABLE","live_disabled",300,true);
                 } else {
                     String raw = "send-group".equals(frozen.kind())

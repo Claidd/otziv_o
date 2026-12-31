@@ -221,6 +221,7 @@ public interface WorkloadTransferGraphRepository extends Repository<Worker, Long
                    bot.bot_active AS botActive,
                    bot.bot_worker AS botOwnerWorkerId,
                    review.review_publish_date AS publicationDate,
+                   review.review_walk_available_from AS walkAvailableFrom,
                    COALESCE(review.review_vigul, 0) AS walked,
                    CASE
                        WHEN review.review_text IS NOT NULL
@@ -523,6 +524,8 @@ public interface WorkloadTransferGraphRepository extends Repository<Worker, Long
         Long getBotOwnerWorkerId();
 
         LocalDate getPublicationDate();
+
+        LocalDate getWalkAvailableFrom();
 
         Object getWalked();
 

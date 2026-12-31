@@ -2,6 +2,7 @@ package com.hunt.otziv.client_messages.service;
 import com.hunt.otziv.whatsapp.service.WhatsAppOperationKey;
 import com.hunt.otziv.client_chat_control.api.ReviewArchiveHistory;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.bad_reviews.dto.BadReviewTaskSummary;
 import com.hunt.otziv.bad_reviews.service.BadReviewTaskService;
 import com.hunt.otziv.c_companies.model.Company;
@@ -276,6 +277,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
     public void tick() {
         LocalDateTime nowStorage = messageTime.nowStorage();
         LocalDateTime nowIrkutsk = messageTime.nowIrkutsk();
+        if (StaffCalendar.isDayOff(nowIrkutsk.toLocalDate())) return;
         if (!appSettingService.getBoolean(AppSettingService.CLIENT_MESSAGES_WORKER_ENABLED, true)) {
             logWorkerDisabled(nowStorage, nowIrkutsk);
             return;
@@ -765,6 +767,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
 
     @Override @Transactional(readOnly = true)
     public List<Long> archiveCandidates(long afterId, int limit) {
+        if (StaffCalendar.offAtStorageTime(messageTime.nowStorage())) return List.of();
         return stateRepository.findSilenceArchiveCandidates(afterId, PageRequest.of(0, Math.max(1, Math.min(50,limit))));
     }
 
@@ -1450,6 +1453,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
     }
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void reconcileCandidatesNow() {
+        if (StaffCalendar.offAtStorageTime(messageTime.nowStorage())) return;
         LocalDateTime nowStorage = messageTime.nowStorage();
         if (reconcileCandidatesWithLease(nowStorage).isPresent()) {
             lastReconcileAt = nowStorage;
@@ -2394,6 +2398,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void deliverBadReviewInvoiceImmediately(Long taskId, Long orderId) {
+        if (StaffCalendar.offAtStorageTime(messageTime.nowStorage())) return;
         if (orderId == null || orderId <= 0
                 || !appSettingService.getBoolean(AppSettingService.CLIENT_MESSAGES_IMMEDIATE_ENABLED, true)
                 || !appSettingService.getBoolean(AppSettingService.CLIENT_MESSAGES_BAD_REVIEW_INVOICE_ENABLED, true)
@@ -2438,7 +2443,7 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
         // send, like every other scenario: a pause pressed mid-batch must stop the rest of the batch.
         boolean backgroundBlocked = taskId == null && !ClientMessageAutomationPolicy.allowed(
                 appSettingService, ClientMessageScenario.BAD_REVIEW_INVOICE, messageTime.nowStorage());
-        if (!liveSendingEnabled() || backgroundBlocked) {
+        if (!liveSendingEnabled() || backgroundBlocked || StaffCalendar.offAtStorageTime(messageTime.nowStorage())) {
             transactionRunner.runInNewTransaction(() -> pausePreparedWithoutDispatch(prepared.stateId(),
                     prepared.orderId(), prepared.deliveryToken(), ClientMessageScenario.BAD_REVIEW_INVOICE,
                     "bad-review-invoice:order:" + prepared.orderId(), messageTime.databaseTimestamp(messageTime.nowStorage())));
@@ -4895,6 +4900,11 @@ public class ScheduledClientMessageService implements PaymentDeadlineNoticeSourc
             String sourceKind, long sourceId, String channel, String senderClientId, boolean reserve) {
         LocalDateTime nowStorage = messageTime.nowStorage();
         LocalDateTime nowIrkutsk = messageTime.nowIrkutsk();
+        if (StaffCalendar.isDayOff(nowIrkutsk.toLocalDate())) {
+            return new com.hunt.otziv.client_messages.api.BackgroundDispatchBudget.Admission(
+                    false, "staff_day_off", "Плановые отправки отложены до рабочего дня",
+                    messageTime.toStorageTime(slotPlanner.nextAllowedAt(nowIrkutsk, businessWindows())));
+        }
         boolean useAutomationWindows = purpose != com.hunt.otziv.client_messages.api.BackgroundDispatchBudget.Purpose.OFFER_CAMPAIGN;
         var scenario = purpose == com.hunt.otziv.client_messages.api.BackgroundDispatchBudget.Purpose.BAD_REVIEW_INVOICE
                 ? ClientMessageScenario.BAD_REVIEW_INVOICE

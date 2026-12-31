@@ -4,6 +4,7 @@ com.hunt.otziv.config.settings.api.ManagerProblemDiagnosticSettings
 com.hunt.otziv.reputationai.api.ProblemDiagnosticModel
 # A new export requires an owner, caller, authorization and transaction contract in the relevant ADR/catalogue.
 # Platform event for contractor-ledger projection requests; listener records marker in caller transaction.
+com.hunt.otziv.common.StaffCalendar
 com.hunt.otziv.common.events.ContractorAccrualAdjustedEvent
 # ADR-019: boolean audit evidence and pre-mutation worker account guard; no ORM exposure.
 com.hunt.otziv.business_audit.api.CredentialRevealEvidence

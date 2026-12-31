@@ -147,7 +147,7 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
     & icacls.exe $directory '/inheritance:r' '/grant:r' "*${operatorSid}:(OI)(CI)F" '/grant:r' '*S-1-5-18:(OI)(CI)F' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot protect the release evidence directory.' }
 } else {
-    & chmod 700 -- $directory
+    & chmod -- 700 $directory
     if ($LASTEXITCODE -ne 0) { throw 'Cannot protect the release evidence directory.' }
 }
 $ci | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $directory 'ci.json') -Encoding utf8

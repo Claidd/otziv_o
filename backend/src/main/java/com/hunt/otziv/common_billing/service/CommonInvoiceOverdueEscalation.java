@@ -1,5 +1,6 @@
 package com.hunt.otziv.common_billing.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.common_billing.api.CommonInvoiceOverdueNotices;
 import com.hunt.otziv.common_billing.model.CommonInvoice;
 import com.hunt.otziv.common_billing.model.CommonInvoiceStatus;
@@ -72,7 +73,7 @@ public class CommonInvoiceOverdueEscalation implements CommonInvoiceOverdueNotic
 
     /** Same switches as the order escalation: master switch, pause, reminders, overdue and live mode. */
     boolean escalationAllowed(LocalDateTime now) {
-        return switchesOn() && pausedUntil(now) == null;
+        return !StaffCalendar.offAtStorageTime(now) && switchesOn() && pausedUntil(now) == null;
     }
 
     private boolean switchesOn() {

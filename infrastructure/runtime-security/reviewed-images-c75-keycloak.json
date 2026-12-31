@@ -1,0 +1,36 @@
+{
+  "schema": "otziv-reviewed-images-v1",
+  "repository": "ghcr.io/claidd/otziv-security",
+  "publicationSet": "c75-keycloak",
+  "baselineManifestSha256": "d48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2",
+  "images": [
+    {
+      "component": "keycloak",
+      "sourceBeforeRef": "quay.io/keycloak/keycloak@sha256:4883630ef9db14031cde3e60700c9a9a8eaf1b5c24db1589d6a2d43de38ba2a9",
+      "defaultReferencesBefore": [
+        {
+          "path": "compose.yaml",
+          "line": 275,
+          "service": "keycloak"
+        },
+        {
+          "path": "compose.prod-local.yaml",
+          "line": 120,
+          "service": "keycloak"
+        },
+        {
+          "path": "docker-compose.yaml",
+          "line": 131,
+          "service": "keycloak"
+        }
+      ],
+      "context": "infrastructure/keycloak/security-generation",
+      "dockerfile": "infrastructure/keycloak/security-generation/Dockerfile.c75",
+      "platform": "linux/amd64",
+      "candidateBaseRef": "quay.io/keycloak/keycloak@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165",
+      "buildArgs": {},
+      "dockerfileSha256": "ae1773f59982702f451666f5bd8117f6748dea37e92203b1c6cd5173f65c7dd5",
+      "knownRuntimeDependencyPolicy": "keycloak-26.8.4-jackson-2.21.8-parsson-1.1.9"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.hunt.otziv.client_messages.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import java.time.format.DateTimeParseException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +31,9 @@ public class ClientMessageSlotPlanner {
         LocalTime time = desiredLocalTime.toLocalTime();
         List<Window> windows = parseWindowsOrDefault(windowsSpec);
 
+        if (StaffCalendar.isDayOff(date)) {
+            return StaffCalendar.nextWorkingDate(date).atTime(windows.getFirst().start());
+        }
         for (Window window : windows) {
             if (time.isBefore(window.start())) {
                 return date.atTime(window.start());
@@ -39,7 +43,7 @@ public class ClientMessageSlotPlanner {
             }
         }
 
-        return date.plusDays(1).atTime(windows.getFirst().start());
+        return StaffCalendar.nextWorkingDate(date.plusDays(1)).atTime(windows.getFirst().start());
     }
 
     public boolean isAllowedNow(LocalDateTime localTime) {
@@ -47,6 +51,7 @@ public class ClientMessageSlotPlanner {
     }
 
     public boolean isAllowedNow(LocalDateTime localTime, String windowsSpec) {
+        if (StaffCalendar.isDayOff(localTime.toLocalDate())) return false;
         LocalTime time = localTime.toLocalTime();
         return parseWindowsOrDefault(windowsSpec).stream()
                 .anyMatch(window -> !time.isBefore(window.start()) && time.isBefore(window.end()));

@@ -1,5 +1,6 @@
 package com.hunt.otziv.paper_billing;
 
+import com.hunt.otziv.common.StaffCalendar;
 import static com.hunt.otziv.paper_billing.PaperBillingModels.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class PaperBillingReminders {
         }
     }
     public void send(String id) {
+        if (StaffCalendar.todayOff()) return;
         if(!settings.isEnabled() || !settings.isDeliveryEnabled() || !settings.isBankOperationsEnabled() || !bank.configured()) return;
         String token=UUID.randomUUID().toString();
         var tx=new TransactionTemplate(transactions);tx.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -60,6 +62,10 @@ public class PaperBillingReminders {
                 release(id,token,admission.nextAttemptAt()==null?java.time.LocalDateTime.now().plusMinutes(5):admission.nextAttemptAt(),admission.reason());
                 return;
             }
+        }
+        if (StaffCalendar.todayOff()) {
+            release(id, token, null, null);
+            return;
         }
         var result=delivery.sendReminder(row,count);
         boolean sent=result.sent() && result.messageId()!=null;

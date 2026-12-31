@@ -1,5 +1,6 @@
 package com.hunt.otziv.r_review.nagul.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.r_review.model.Review;
 import com.hunt.otziv.r_review.repository.ReviewRepository;
 import com.hunt.otziv.config.settings.service.AppSettingService;
@@ -65,6 +66,7 @@ public class ReviewNagulService {
         if (review == null) {
             return;
         }
+        requireAvailable(review);
         review.setVigul(true);
         reviewRepository.save(review);
     }
@@ -108,6 +110,7 @@ public class ReviewNagulService {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new RuntimeException("Отзыв не найден"));
 
+        requireAvailable(review);
         reviewNagulPolicy.validateBotName(review);
 
         if (isWorker && worker != null) {
@@ -121,6 +124,14 @@ public class ReviewNagulService {
 
         review.setVigul(true);
         reviewRepository.save(review);
+    }
+
+    private static void requireAvailable(Review review) {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Irkutsk"));
+        if (StaffCalendar.isDayOff(today) || (review.getWalkAvailableFrom() != null
+                && today.isBefore(review.getWalkAvailableFrom()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Дата выгула ещё не наступила");
+        }
     }
 
     private int nagulCooldownMinutes() {

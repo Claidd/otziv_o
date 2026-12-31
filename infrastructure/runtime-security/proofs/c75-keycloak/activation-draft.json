@@ -1,0 +1,24 @@
+{
+  "schema": "otziv-reviewed-image-activation-draft-v1",
+  "activationReady": false,
+  "remaining": "Keycloak 26.8.4 login, database migration, restore and rollback rehearsal",
+  "entry": {
+    "component": "keycloak",
+    "reference": "ghcr.io/claidd/otziv-security@sha256:445697e955aca2c650dbae87a9de6bb4c3ccce12d49d2b2479e478b9b223d6df",
+    "commit": "c7af32e4a0b85da5b327b745094b5d6ee8bf77f4",
+    "run": "53009620853",
+    "attempt": "1",
+    "manifest": {
+      "path": "infrastructure/runtime-security/reviewed-images-c75-keycloak.json",
+      "sha256": "ec7ad05bb11ad92e215c10392645bba055a998d1cc615912ee508e7ed38dc6ce"
+    },
+    "publication": {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/publication.json",
+      "sha256": "226c7473a13cfd69321d99950461fb44acb811cb6b16f12881c5e085e80cd595"
+    },
+    "anonymous": {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/anonymous/anonymous-download.json",
+      "sha256": "07eab87fb14871059417ed6547b601a7c3d6b96a7b014624faec438d35b26153"
+    }
+  }
+}

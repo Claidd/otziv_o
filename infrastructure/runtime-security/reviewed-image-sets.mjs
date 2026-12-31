@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { C26_POLICY } from './keycloak-runtime-dependencies.mjs';
+import { C26_POLICY, C75_POLICY } from './keycloak-runtime-dependencies.mjs';
 import { OVERLAYS, overlayReleaseSets } from './os-package-overlay-registry.mjs';
 
 export const BASELINE_MANIFEST_SHA256 = 'd48bdb7d6d869cde5d6f1a7b089491765e3eeaf46e0b0b6bb51b7719b38d3ef2';
@@ -197,6 +197,9 @@ const EXPLICIT_RELEASE_SETS = {
   'c72-dozzle': { component: 'dozzle', path: 'infrastructure/runtime-security/reviewed-images-c72-dozzle.json', context: 'infrastructure/runtime-security/builds/c72-dozzle', dockerfile: 'infrastructure/runtime-security/builds/c72-dozzle/Dockerfile' },
   'c72-certbot': { component: 'certbot', path: 'infrastructure/runtime-security/reviewed-images-c72-certbot.json', context: 'infrastructure/runtime-security/builds/c72-certbot', dockerfile: 'infrastructure/runtime-security/builds/c72-certbot/Dockerfile' },
   'c72-alloy': { component: 'alloy', path: 'infrastructure/runtime-security/reviewed-images-c72-alloy.json', context: 'infrastructure/runtime-security', dockerfile: 'infrastructure/runtime-security/builds/c72-alloy/Dockerfile' },
+  'c75-certbot': { component: 'certbot', path: 'infrastructure/runtime-security/reviewed-images-c75-certbot.json', context: 'infrastructure/runtime-security/builds/c75-certbot', dockerfile: 'infrastructure/runtime-security/builds/c75-certbot/Dockerfile' },
+  'c75-phpmyadmin': { component: 'phpmyadmin', path: 'infrastructure/runtime-security/reviewed-images-c75-phpmyadmin.json', context: 'infrastructure/runtime-security/builds/c75-phpmyadmin', dockerfile: 'infrastructure/runtime-security/builds/c75-phpmyadmin/Dockerfile' },
+  'c75-keycloak': { component: 'keycloak', path: 'infrastructure/runtime-security/reviewed-images-c75-keycloak.json', context: 'infrastructure/keycloak/security-generation', dockerfile: 'infrastructure/keycloak/security-generation/Dockerfile.c75' },
 };
 // Later official OS package overlays are registered data (os-package-overlays.json).
 const RELEASE_SETS = Object.freeze({ ...EXPLICIT_RELEASE_SETS, ...overlayReleaseSets(EXPLICIT_RELEASE_SETS) });
@@ -259,6 +262,8 @@ export function validateReviewedImageSet(name, manifestBytes, baselineBytes = ma
   if (['c26-keycloak', 'c35-keycloak', 'c43-keycloak', 'c45-keycloak', 'c48-keycloak', 'c66-keycloak', 'c71-keycloak', 'c74-keycloak'].includes(name)
     || OVERLAYS.get(name)?.component === 'keycloak')
     assert.equal(image.knownRuntimeDependencyPolicy, C26_POLICY, 'reviewed_image_set_dependency_policy');
+  if (name === 'c75-keycloak')
+    assert.equal(image.knownRuntimeDependencyPolicy, C75_POLICY, 'reviewed_image_set_dependency_policy');
   return manifest;
 }
 
