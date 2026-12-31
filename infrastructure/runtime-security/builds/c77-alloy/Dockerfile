@@ -31,7 +31,9 @@ RUN mkdir /out && cp go.mod /out/root.go.mod.before.txt && cp go.sum /out/root.g
     && cp collector/go.mod /out/collector.go.mod.before.txt && cp collector/go.sum /out/collector.go.sum.before.txt
 # Use the fixed upstream HTTP and gRPC modules. Retain only the legacy Go
 # keepalive fields used by this release's receivers in an isolated vendor tree.
-# Keep the verified module cache untouched and ship the exact delta with the binary.
+# The SQL exporter also registers Snowflake. Change its one generated blank
+# import in the isolated vendor tree so the two exporters share one v2 driver.
+# Keep the verified module cache untouched and pin both file hashes.
 COPY builds/c71-confighttp-keepalive.patch /out/confighttp-compat.patch.txt
 RUN echo '2dffe2b382157cd26d35e6bbc516c7ae9050dadf1278e16739a9fad8a08729cf  /out/confighttp-compat.patch.txt' | sha256sum -c -
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
@@ -84,8 +86,9 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
            -replace=github.com/google/cadvisor=github.com/grafana/cadvisor@v0.0.0-20260914142459-6f984a063abc \
            -replace=github.com/google/cadvisor/lib=github.com/grafana/cadvisor/lib@v0.0.0-20260914142459-6f984a063abc \
            -replace=github.com/opencontainers/runc=github.com/opencontainers/runc@v1.3.7 && \
-         go -C "$dir" get github.com/grafana/snowflake-prometheus-exporter@v0.0.0-20261007132928-5be547ff96d8 github.com/snowflakedb/gosnowflake/v2@v2.2.0 && \
+         go -C "$dir" get github.com/grafana/snowflake-prometheus-exporter@v0.0.0-20261007132928-5be547ff96d8 github.com/snowflakedb/gosnowflake/v2@v2.2.0 github.com/gabriel-vasile/mimetype@v1.4.17 && \
          test "$(go -C "$dir" list -m -f '{{.Version}}' github.com/grafana/snowflake-prometheus-exporter)" = 'v0.0.0-20261007132928-5be547ff96d8' && \
+         test "$(go -C "$dir" list -m -f '{{.Version}}' github.com/gabriel-vasile/mimetype)" = 'v1.4.17' && \
          test "$(go -C "$dir" list -m -f '{{.Version}}' github.com/snowflakedb/gosnowflake/v2)" = 'v2.2.0' || exit 1; \
        done \
     && go mod verify && go -C collector mod verify \
@@ -100,6 +103,10 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
     && make download-beyla \
     && go -C collector mod vendor \
     && go -C collector mod verify \
+    && (cd collector/vendor/github.com/burningalchemist/sql_exporter \
+        && echo '8ad5e46e4c66e4d3d9e4d7ae102d37ba19ecb66841b24359819e544a0979ba34  drivers.go' | sha256sum -c - \
+        && sed -i 's|"github.com/snowflakedb/gosnowflake"|"github.com/snowflakedb/gosnowflake/v2"|' drivers.go \
+        && echo '776b9746b8da76b074861882f99dd5ad7ef98637e11372af5fa1fdd1285a0fc7  drivers.go' | sha256sum -c -) \
     && (cd collector/vendor/go.opentelemetry.io/collector/config/confighttp \
         && echo 'd170d4285f2c23611291c084d4648b78bf0c754a233b09eaba9ac00e8809113f  client.go' | sha256sum -c - \
         && echo 'b875d56f20845d706dee519e08f502a5e7f83da6481eca548a83beb72852dc42  server.go' | sha256sum -c - \
@@ -108,6 +115,10 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
         && git apply /out/confighttp-compat.patch.txt \
         && gofmt -w client.go server.go generated_config.go \
         && sha256sum client.go server.go generated_config.go > /out/confighttp-compat.sha256.txt) \
+    && go -C collector list -mod=vendor -deps -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' . > /tmp/vendor-runtime \
+    && grep -Fxq 'github.com/burningalchemist/sql_exporter' /tmp/vendor-runtime \
+    && grep -Fxq 'github.com/snowflakedb/gosnowflake/v2' /tmp/vendor-runtime \
+    && ! grep -E '^github.com/(docker/docker(/|$)|snowflakedb/gosnowflake$)' /tmp/vendor-runtime \
     && RELEASE_BUILD=1 VERSION=1.19.2-otziv.5 GO_TAGS='netgo embedalloyui promtail_journal_enabled' \
        SKIP_UI_BUILD=1 SKIP_CODE_GENERATION=1 GO_FLAGS='-p=2 -trimpath -mod=vendor' make alloy \
        GIT_REVISION=becfd489a7bb459c0496893b555fb87a003296b1 GIT_BRANCH=release-1.19 BUILDER_USER=otziv-security BUILDER_HOST=build \
@@ -122,11 +133,12 @@ RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=loc
 FROM build AS closure
 RUN --mount=type=cache,id=otziv-monitoring-go-mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=otziv-monitoring-go-build,target=/root/.cache/go-build,sharing=locked \
-    go -C collector list -mod=vendor -deps -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' \
+    set -ex; go -C collector list -mod=vendor -deps -tags 'gore2regex netgo embedalloyui promtail_journal_enabled' \
       -f '{{.ImportPath}}' . | LC_ALL=C sort -u > /out/alloy.packages.txt \
     && grep -Fxq 'github.com/moby/moby/client' /out/alloy.packages.txt \
     && grep -Fxq 'github.com/grafana/alloy/internal/component/prometheus/exporter/cadvisor' /out/alloy.packages.txt \
-    && grep -Eq '[[:space:]]github.com/snowflakedb/gosnowflake/v2[[:space:]]v2\.2\.0[[:space:]]' /out/alloy.buildinfo.txt \
+    && grep -Fxq 'github.com/burningalchemist/sql_exporter' /out/alloy.packages.txt \
+    && awk '$1 == "dep" && $2 == "github.com/snowflakedb/gosnowflake/v2" && $3 == "v2.2.0" { count++ } END { exit count != 1 }' /out/alloy.buildinfo.txt \
     && ! grep -Eq '[[:space:]]github.com/(snowflakedb/gosnowflake|docker/docker)[[:space:]]' /out/alloy.buildinfo.txt \
     && ! grep -Eq '^github.com/docker/docker(/|$)' /out/alloy.packages.txt \
     && ! grep -Eq '^(github.com/docker/docker/daemon|github.com/moby/moby(/v2)?/daemon)(/|$)' /out/alloy.packages.txt \
