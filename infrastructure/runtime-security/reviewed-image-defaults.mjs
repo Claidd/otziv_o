@@ -1,5 +1,6 @@
 import {validateC72Acceptance,validateC72Transition,coupleC72} from './postgres-c72-activation.mjs';
 import {selectPostgresC72Fixture} from './ci-postgres-c72-fixture.mjs';
+import { validateCompactMonitoring } from './c76-monitoring-activation.mjs';
 import {buildTriage} from './triage-report.mjs';
 import {coupleC75, validateC75Issuer} from './keycloak-c75-activation.mjs';
 import {coupleC74, validateC74Issuer} from './keycloak-c74-activation.mjs';
@@ -71,6 +72,10 @@ const EVIDENCE_FILE = /^registry-(?:index|amd64-(?:manifest|config)|attestation-
 // that resemble credentials. Retain their exact bytes compressed and verify them
 // before any publication or registry checks consume them.
 const COMPRESSED_PROOFS = new Map([
+  ['infrastructure/runtime-security/proofs/c76-grafana/anonymous/registry-attestation-0-payload-0.json', 'ba6d71faff11174d41546eb7b8fc01f2ced72b0950a2dd00b46999db1c21c4c4'],
+  ['infrastructure/runtime-security/proofs/c76-grafana/publication/registry-attestation-0-payload-0.json', 'ba6d71faff11174d41546eb7b8fc01f2ced72b0950a2dd00b46999db1c21c4c4'],
+  ['infrastructure/runtime-security/proofs/c76-grafana/publication/vulnerabilities.json', 'ac545b3c68795e7f6fc554b0d0970584e4a88390576c2ff6ebedcf9c05bc60c9'],
+  ['infrastructure/runtime-security/proofs/c76-grafana/publication/vulnerabilities.sbom.cdx.json', '53b7f2c7ae0a194418c991d774b9106a8472f3724caad3af7835a7fb541ad638'],
   ['infrastructure/runtime-security/proofs/c75-certbot/anonymous/registry-attestation-0-payload-0.json', '92a7a31fe79e2705a6a62ee9d6a7802d23923960bc1201134a5a2beb02b8ac56'],
   ['infrastructure/runtime-security/proofs/c75-certbot/publication/registry-attestation-0-payload-0.json', '92a7a31fe79e2705a6a62ee9d6a7802d23923960bc1201134a5a2beb02b8ac56'],
   ['infrastructure/runtime-security/proofs/c75-certbot/publication/vulnerabilities.sbom.cdx.json', '969f5c5962497d96d40fdedde1f4d08811d006929551cb79cb172a2204b5c1a0'],
@@ -431,7 +436,12 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   if (selected.manifestSet.startsWith('c50-')) {
     await validateC50ActivationScan(publication.value, entry.publication.path, read);
   }
-  if (selected.manifestSet === 'c72-grafana') {
+  // C76 repackages the C72 filesystem. Replay the exact binary checks on
+  // the new reports, then compare the parent and candidate OCI descriptors.
+  if (['c76-grafana', 'c76-alloy'].includes(selected.manifestSet)) {
+    await validateCompactMonitoring(publicationImage, publication.value, read);
+  }
+  if (['c72-grafana', 'c76-grafana'].includes(selected.manifestSet)) {
     await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c72');
   }
   if (selected.manifestSet === 'c71-grafana') {
@@ -440,7 +450,7 @@ async function validateActivationReplayed(image, entry, manifestBytes, read) {
   if (selected.manifestSet === 'c55-grafana') {
     await validateGrafanaC43ActivationScan(publication.value, entry.publication.path, read, 'c55');
   }
-  if (selected.manifestSet === 'c72-alloy') {
+  if (['c72-alloy', 'c76-alloy'].includes(selected.manifestSet)) {
     await validateAlloyC43ActivationScan(publication.value, entry.publication.path, read, 'c72');
   }
   if (selected.manifestSet === 'c71-alloy') {

@@ -3,7 +3,7 @@
 ## Local compact Grafana and Alloy builds
 
 The `build-local` profile of `otziv-prod-local` includes two additional build
-targets with zero replicas. Each uses the current reviewed linux/amd64 digest as
+targets with zero replicas. Each uses its pinned C72 linux/amd64 image as
 a filesystem source. A fresh final stage keeps only the visible files and places
 the executable and Grafana UI in separate layers. This avoids retaining a copy
 of every earlier executable. The source image is still needed during the build.
@@ -14,10 +14,14 @@ running local stack.
 
 ```sh
 export DOCKER_DEFAULT_PLATFORM=linux/amd64
-docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile observability pull grafana alloy
 docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile build-local build preview-grafana preview-alloy
-python3 -B infrastructure/scripts/local/check_compact_monitoring.py
+python3 -B infrastructure/scripts/local/check_compact_monitoring.py --pull
 ```
+
+To compare the published C76 Grafana digest against C72, run
+`python3 -B infrastructure/scripts/local/check_compact_monitoring.py --component grafana --published --pull`.
+Omit `--pull` if both digests are already present. The separate Alloy C76
+publication still requires risk review and is ineligible for activation.
 
 The checker compares startup settings and streams both container exports to
 check file hashes, ownership, modes, links and extended attributes. For these
@@ -37,8 +41,8 @@ docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
 ```
 
 Open `http://127.0.0.1:3001/grafana/` (or use the configured `LOCAL_GRAFANA_PORT`).
-To switch back on the same local volumes, ensure the original images are present
-using the pull command above, then omit the second `-f` in the last command.
+To switch from previews to the published images on the same local volumes,
+omit the second `-f` and use `--pull missing` in the last command.
 
 Keep the local tags out of release manifests. A new production digest
 needs its own scan, publication evidence and activation review. When updating

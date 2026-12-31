@@ -1,5 +1,6 @@
-"""Compare two local Compose builds to their pinned inputs, without starting them."""
+"""Compare local Compose builds or published monitoring images to their pinned inputs, without starting them."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -81,15 +82,25 @@ def inspect(ref):
     }
 
 
-def compare(component, max_layers):
-    compose = (ROOT / "compose.prod-local.yaml").read_text(encoding="utf-8")
-    match = re.search(rf"^  {component}:\n    image: (\S+@sha256:[0-9a-f]{{64}})$", compose, re.M)
-    if not match:
-        raise ValueError(f"Missing pinned {component} image in compose.prod-local.yaml")
-    source = match[1]
+def compare(component, max_layers, published=False, pull=False):
+    base = ROOT / "infrastructure/runtime-security"
+    manifest = json.loads((base / f"reviewed-images-c76-{component}.json").read_bytes())
+    source = manifest["images"][0]["candidateBaseRef"]
+    refs = [source]
+    if published:
+        active = json.loads((base / "reviewed-image-activations.json").read_bytes())
+        entry, = (e for e in active["images"] if e["component"] == component)
+        if entry["manifest"]["path"] != f"infrastructure/runtime-security/reviewed-images-c76-{component}.json":
+            raise ValueError(f"Expected the C76 activation for {component}")
+        refs.append(entry["reference"])
+    for ref in refs:
+        if not re.fullmatch(r"ghcr\.io/claidd/otziv-security@sha256:[0-9a-f]{64}", ref):
+            raise ValueError(f"Invalid registry reference for {component}")
+        if pull:
+            docker("image", "pull", "--platform", PLATFORM, ref)
     # Resolve the mutable preview tag once, before any of the comparisons.
     tag = f"{PROJECT}-preview-{component}:latest"
-    target = docker("image", "inspect", "--format", "{{.Id}}", tag)
+    target = refs[-1] if published else docker("image", "inspect", "--format", "{{.Id}}", tag)
     # The containerd image store can report zero for every layer until first use.
     a, b = filesystem(source, component), filesystem(target, component)
     original, before = inspect(source)
@@ -106,7 +117,13 @@ def compare(component, max_layers):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--published", action="store_true", help="Check the CI digests in the activation manifest")
+    parser.add_argument("--pull", action="store_true", help="Fetch the pinned registry inputs before comparing")
+    parser.add_argument("--component", choices=("grafana", "alloy"), help="Check a single component")
+    args = parser.parse_args()
     check_local_engine()
     # BuildKit records Grafana's WORKDIR as a fourth layer (4 KiB on Desktop).
     for service, limit in (("grafana", 4), ("alloy", 2)):
-        print(json.dumps(compare(service, limit)), flush=True)
+        if args.component in (None, service):
+            print(json.dumps(compare(service, limit, args.published, args.pull)), flush=True)

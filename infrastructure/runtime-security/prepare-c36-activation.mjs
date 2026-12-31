@@ -33,6 +33,7 @@ const COMPONENTS = new Set(['dozzle', 'prometheus', 'loki', 'alloy', 'tempo', 'g
 const LIBRARY_PATCH_SETS = new Set(['c43-tempo', 'c43-loki', 'c43-alloy', 'c43-grafana', 'c43-keycloak', 'c44-grafana', 'c45-keycloak',
   'c48-keycloak', 'c48-alloy', 'c59-nginx', 'c61-nginx', 'c61-phpmyadmin', 'c65-nginx', 'c65-phpmyadmin', ...C50_COMPONENTS.map(component => 'c50-' + component), ...C55_COMPONENTS.map(component => 'c55-' + component),
   ...C68_COMPONENTS.map(component => 'c68-' + component), 'c70-node',
+  'c76-grafana', 'c76-alloy',
   'c75-keycloak','c75-phpmyadmin','c75-certbot',
   'c71-phpmyadmin','c71-keycloak','c74-keycloak','c71-mc','c71-minio','c71-tempo','c71-prometheus','c71-loki','c71-grafana','c71-alloy',
   'c72-alloy','c72-certbot','c72-dozzle','c72-grafana','c72-loki','c72-mc','c72-minio','c72-nginx','c72-node','c72-phpmyadmin','c72-prometheus','c72-tempo']);

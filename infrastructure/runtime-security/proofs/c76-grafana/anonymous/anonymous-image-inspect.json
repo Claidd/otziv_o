@@ -1,0 +1,78 @@
+[
+    {
+        "Id": "sha256:c769da20f48da227a2d9603799f58788dd9279faa7cf84d6087d7e08cd1072d6",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:306b67f09ae66338247826320900f229f22f4d0405678ad4098eece2fc73ca63"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-31T21:44:07.673645716Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "472",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "3000/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/share/grafana/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "GF_PATHS_CONFIG=/etc/grafana/grafana.ini",
+                "GF_PATHS_DATA=/var/lib/grafana",
+                "GF_PATHS_HOME=/usr/share/grafana",
+                "GF_PATHS_LOGS=/var/log/grafana",
+                "GF_PATHS_PLUGINS=/var/lib/grafana/plugins",
+                "GF_PATHS_PROVISIONING=/etc/grafana/provisioning"
+            ],
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/usr/share/grafana",
+            "Entrypoint": [
+                "/run.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.compact.source": "sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a",
+                "com.otziv.publication.revision": "de4efe96d1442c6a3a12e2546b8aabc6c852d4f4",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "grafana",
+                "org.opencontainers.image.revision": "81407c71e96e8351b4600164c1b4d30c8baf41d6",
+                "org.opencontainers.image.source": "https://github.com/grafana/grafana",
+                "org.opencontainers.image.version": "12.4.10+otziv.7"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 839818437,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/b1c45804c4d206d9ecf0e0f057cd0067e344ab0030a4f2e16fe64d957854ffe4/diff:/var/lib/docker/overlay2/69939e97bdf36e85c808bf4cc2cfef22f13ff111e114d74c1cc38a964d383a41/diff:/var/lib/docker/overlay2/82efd926a9fda302b43659ed6c9cf1c559b43ee00df003499d871ed234d7ce3f/diff",
+                "MergedDir": "/var/lib/docker/overlay2/ab564761272664567c5f7dfed139d852865176fd34c27f9161d503600fc20336/merged",
+                "UpperDir": "/var/lib/docker/overlay2/ab564761272664567c5f7dfed139d852865176fd34c27f9161d503600fc20336/diff",
+                "WorkDir": "/var/lib/docker/overlay2/ab564761272664567c5f7dfed139d852865176fd34c27f9161d503600fc20336/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:63b2c29420b5a0894a20aa877b885ff7cf7812709b660e53d105044350d38020",
+                "sha256:4b87b3bd9760f213f3eb735eb739169d3d61cc8a2bcaa0773a539df1bf3f0311",
+                "sha256:826e8e8dafd87e2aaae4abe79f84d3d8075d8b23339384029ebf902b65e72a41",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

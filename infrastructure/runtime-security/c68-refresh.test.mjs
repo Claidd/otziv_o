@@ -73,6 +73,13 @@ for (const component of C68_COMPONENTS) {
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
     let current = activations.images.find(entry => entry.component === component);
     // Replay each successor back to the originally accepted C68 base.
+    if (current.manifest.path === PREFIX + `reviewed-images-c76-${component}.json`) {
+      assert.equal(component, 'grafana');
+      const successor = JSON.parse(await read(current.manifest.path)).images[0];
+      assert.deepEqual(current, JSON.parse(await read(PREFIX + `proofs/c76-${component}/activation-candidate.json`)));
+      current = JSON.parse(await read(PREFIX + `proofs/c72-${component}/activation-candidate.json`));
+      assert.equal(successor.candidateBaseRef, current.reference);
+    }
     if (current.manifest.path === PREFIX + `reviewed-images-c75-${component}.json`) {
       assert.ok(['phpmyadmin','certbot'].includes(component));
       const successor = JSON.parse(await read(current.manifest.path)).images[0];

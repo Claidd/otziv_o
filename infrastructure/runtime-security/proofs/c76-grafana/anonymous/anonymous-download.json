@@ -1,0 +1,74 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "grafana",
+  "commit": "de4efe96d1442c6a3a12e2546b8aabc6c852d4f4",
+  "run": "53042966351",
+  "attempt": "1",
+  "manifestSet": "c76-grafana",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c76-grafana.json",
+  "runner": "GitHub Actions 1000047692",
+  "startedAt": "2026-12-31T21:47:04.208Z",
+  "sourcePublicationSha256": "e573719744f09bc973750a5fcd1308a91932f615af5d5e4c44e87da5ad1ce419",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:306b67f09ae66338247826320900f229f22f4d0405678ad4098eece2fc73ca63",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:761670e8fc4f554633b14d2728582e4695b61ec18aaa5113ada281df0b75bd9c",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:306b67f09ae66338247826320900f229f22f4d0405678ad4098eece2fc73ca63",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:761670e8fc4f554633b14d2728582e4695b61ec18aaa5113ada281df0b75bd9c",
+        "size": 1056
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:c769da20f48da227a2d9603799f58788dd9279faa7cf84d6087d7e08cd1072d6",
+        "size": 3174
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:3e00c1be8e8286d99e38ec7f302690c8603f1cbfccead9842fe29538f92c11bf",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:ba6d71faff11174d41546eb7b8fc01f2ced72b0950a2dd00b46999db1c21c4c4",
+        "size": 1605509
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:568591528e5a09f3b7561f250971b0aaba42cdcb32b28eef499582734f4734b2",
+        "size": 21687
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:c769da20f48da227a2d9603799f58788dd9279faa7cf84d6087d7e08cd1072d6",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.compact.source": "sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a",
+    "com.otziv.publication.revision": "de4efe96d1442c6a3a12e2546b8aabc6c852d4f4",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "grafana",
+    "org.opencontainers.image.revision": "81407c71e96e8351b4600164c1b4d30c8baf41d6",
+    "org.opencontainers.image.source": "https://github.com/grafana/grafana",
+    "org.opencontainers.image.version": "12.4.10+otziv.7"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-31T21:47:22.708Z"
+}
