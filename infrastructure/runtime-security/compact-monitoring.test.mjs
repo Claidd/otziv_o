@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createEvidenceReader, validateActivation } from './reviewed-image-defaults.mjs';
-import { validateCompactMonitoring } from './c76-monitoring-activation.mjs';
+import { createEvidenceReader, validateActivation, validateUnadjudicatedActivationScan } from './reviewed-image-defaults.mjs';
+import { validateAlloyC77Inventory, validateCompactMonitoring } from './c76-monitoring-activation.mjs';
 import { isPublishedMonitoringOverlayManifest } from './monitoring-source.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -14,14 +14,25 @@ for (const component of ['grafana', 'alloy']) {
   test(`compact ${component} uses its reviewed source filesystem, without its layer history`, () => {
     const active = approved.find(entry => entry.component === component);
     const { reference } = JSON.parse(read(`./proofs/c72-${component}/activation-candidate.json`));
-    const manifest = JSON.parse(read(`./reviewed-images-c76-${component}.json`));
+    const manifest = JSON.parse(read('../../' + active.manifest.path));
     assert.equal(manifest.images[0].candidateBaseRef, reference);
-    const recipe = read(`./builds/compact-${component}/Dockerfile`);
-    assert.deepEqual(recipe.match(/^FROM .+$/gm), [`FROM ${reference} AS reviewed`, 'FROM scratch']);
-    assert.ok(recipe.includes(`com.otziv.compact.source="${reference.split('@')[1]}"`));
-    assert.doesNotMatch(recipe, /^(RUN|ADD)\s/im);
-    const copies = recipe.match(/^COPY .+$/gm) ?? [];
-    assert.ok(copies.length > 0 && copies.every(line => line.startsWith('COPY --from=reviewed ')));
+    const recipe = read('../../' + manifest.images[0].dockerfile);
+    if (component === 'alloy') {
+      assert.ok(local.includes('context: ./infrastructure/runtime-security/builds/c77-local-alloy'));
+      assert.equal(read('./builds/c77-local-alloy/Dockerfile').trim().split('\n').at(-1), 'FROM ' + active.reference);
+      assert.ok(recipe.includes('FROM ' + reference + ' AS reviewed'));
+      assert.match(recipe, /^COPY --from=reviewed --exclude=usr\/bin\/alloy --exclude=usr\/share\/otziv-build\/\* \/ \/$/m);
+      assert.match(recipe, /^COPY --from=build \/src\/build\/alloy \/usr\/bin\/alloy$/m);
+      for (const exporter of ['snowflake', 'cadvisor']) {
+        assert.ok(recipe.includes('github.com/grafana/alloy/internal/component/prometheus/exporter/' + exporter));
+      }
+    } else {
+      assert.deepEqual(recipe.match(/^FROM .+$/gm), [`FROM ${reference} AS reviewed`, 'FROM scratch']);
+      assert.ok(recipe.includes(`com.otziv.compact.source="${reference.split('@')[1]}"`));
+      assert.doesNotMatch(recipe, /^(RUN|ADD)\s/im);
+      const copies = recipe.match(/^COPY .+$/gm) ?? [];
+      assert.ok(copies.length > 0 && copies.every(line => line.startsWith('COPY --from=reviewed ')));
+    }
     assert.ok(local.includes(`  ${component}:\n    image: ${active.reference}\n`));
     assert.ok(local.includes(`  preview-${component}:\n    profiles: ["build-local"]\n    scale: 0\n`));
     assert.ok(overlay.includes(`  ${component}:\n    image: otziv-prod-local-preview-${component}:latest\n    pull_policy: never`));
@@ -56,4 +67,39 @@ test('the compact candidate must be bound to the exact parent and its registry c
       path === basePath + `proofs/${generation}-grafana/publication/registry-amd64-config.json`
         ? Buffer.from('{}') : reader(path)), /compact_registry_digest/);
   }
+});
+
+const alloy = approved.find(e => e.component === 'alloy');
+const source = JSON.parse(baseline).images.find(e => e.component === 'alloy');
+
+test('C77 Alloy replays its registry proofs and requires the full unmodified raw scan', async () => {
+  const candidate = JSON.parse(await reader(basePath + 'proofs/c77-alloy/activation-candidate.json'));
+  assert.deepEqual(candidate, alloy);
+  assert.equal(isPublishedMonitoringOverlayManifest('alloy', alloy.manifest.path), true);
+  assert.equal(await validateActivation(source, alloy, baseline, reader), alloy.reference);
+  const publication = JSON.parse(await reader(alloy.publication.path));
+  const checkReceipt = patch => validateUnadjudicatedActivationScan(publication, alloy.publication.path, async path => {
+    const bytes = await reader(path);
+    if (!path.endsWith('/vulnerabilities.adjudications.json')) return bytes;
+    const receipt = JSON.parse(bytes);
+    Object.assign(receipt.alloy, patch);
+    return Buffer.from(JSON.stringify(receipt));
+  });
+  await assert.rejects(checkReceipt({ status: 'EXACT_BINARY_AFFECTED_CODE_ABSENT' }), /c77_adjudication/);
+  await assert.rejects(checkReceipt({ decisions: [{}] }), /c77_decisions/);
+  await assert.rejects(checkReceipt({ rawReportModified: true }), /c77_modified_scan/);
+});
+
+test('C77 rejects missing exporters, old drivers and an incomplete scan', async () => {
+  const raw = JSON.parse(await reader(basePath + 'proofs/c77-alloy/publication/vulnerabilities.json'));
+  const result = raw.Results.find(r => r.Target === 'usr/bin/alloy');
+  const check = Packages => validateAlloyC77Inventory({ Results: [{ ...result, Packages }] });
+  for (const name of ['github.com/docker/docker', 'github.com/snowflakedb/gosnowflake']) {
+    assert.throws(() => check([...result.Packages, { Name: name }]), /c77_legacy_module/);
+  }
+  for (const name of ['github.com/grafana/snowflake-prometheus-exporter', 'github.com/snowflakedb/gosnowflake/v2',
+    'github.com/grafana/cadvisor/lib', 'github.com/moby/moby/client']) {
+    assert.throws(() => check(result.Packages.filter(p => p.Name !== name)), /c77_required_module/);
+  }
+  assert.throws(() => check([]), /c77_incomplete_inventory/);
 });

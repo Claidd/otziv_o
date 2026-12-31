@@ -46,6 +46,9 @@ export async function validateCompactMonitoring(image, publication, read) {
     assert.equal(expected.product[key], '1.19.2-otziv.4', 'compact_parent_version');
     assert.equal(image.version, '1.19.2-otziv.5', 'compact_rebuild_version');
     expected.product[key] = image.version;
+    // C72 leaves Docker's implicit root directory unset. C77 records it explicitly.
+    assert.equal(expected.WorkingDir, undefined, 'compact_parent_workdir');
+    expected.WorkingDir = '/';
     assert.equal(next.config.Labels['com.otziv.security.proof'], undefined, 'compact_stale_proof');
   }
   assert.deepEqual(runtime(next.config), expected, 'compact_runtime');

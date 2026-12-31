@@ -3,10 +3,12 @@
 ## Local compact Grafana and Alloy builds
 
 The `build-local` profile of `otziv-prod-local` includes two additional build
-targets with zero replicas. Each uses its pinned C72 linux/amd64 image as
-a filesystem source. A fresh final stage keeps only the visible files and places
-the executable and Grafana UI in separate layers. This avoids retaining a copy
-of every earlier executable. The source image is still needed during the build.
+targets with zero replicas. Grafana copies the visible C72 filesystem into
+a new image, with its executable and UI in separate layers. Alloy C77 uses
+the same approach for the OS. CI compiles its executable and module records
+from pinned sources with the Snowflake v2 exporter and cAdvisor on the Moby
+client. The local preview uses the published C77 digest directly to avoid
+recompiling Alloy and caching the Go toolchain on a Mac.
 
 Run from the repository root on a local Docker engine with a recent BuildKit
 supporting `COPY --exclude`. Set `LOCAL_ENV` to the environment file of the
@@ -18,16 +20,18 @@ docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile buil
 python3 -B infrastructure/scripts/local/check_compact_monitoring.py --pull
 ```
 
-To compare the published C76 Grafana digest against C72, run
-`python3 -B infrastructure/scripts/local/check_compact_monitoring.py --component grafana --published --pull`.
-Omit `--pull` if both digests are already present. The separate Alloy C76
-publication still requires risk review and is ineligible for activation.
+To compare the published Grafana C76 and Alloy C77 digests against C72, run
+`python3 -B infrastructure/scripts/local/check_compact_monitoring.py --published --pull`.
+Omit `--pull` if all digests are already present. Alloy C76 is ineligible
+for activation. Its executable contains superseded dependencies.
 
 The checker compares startup settings and streams both container exports to
 check file hashes, ownership, modes, links and extended attributes. For these
 inputs it requires less than half the original unpacked size, at most four
-Grafana layers (including `WORKDIR`) and two Alloy layers. Docker Desktop can
-count compressed content too. The two size figures are alternative measurements.
+Grafana layers (including `WORKDIR`) and three Alloy layers. Alloy must retain
+the same component imports. Only its version, the verified executable and
+its generated module records may differ. Docker Desktop can count compressed
+content too. The two size figures are alternative measurements.
 
 Start the monitoring dependencies if needed, then load the local candidates.
 The application, database and Docker observer can keep running during the switch.

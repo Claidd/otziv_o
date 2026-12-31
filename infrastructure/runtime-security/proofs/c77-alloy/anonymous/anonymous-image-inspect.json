@@ -1,0 +1,74 @@
+[
+    {
+        "Id": "sha256:1b7350c2e346e3ea95f57dae9115a829efebd6cb82d005edecce76f693116659",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:916e6eb91bb84a3f8e69ab712ba26616e54e8105fe33e116b2c5a49cf41fc5e6"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-31T22:48:36.935608965Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "ALLOY_DEPLOY_MODE=docker"
+            ],
+            "Cmd": [
+                "run",
+                "/etc/alloy/config.alloy",
+                "--storage.path=/var/lib/alloy/data"
+            ],
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/bin/alloy"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.compact.source": "sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094",
+                "com.otziv.publication.revision": "c85cc10ad1234a9226813534b92b273690875f84",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "alloy",
+                "org.opencontainers.image.revision": "becfd489a7bb459c0496893b555fb87a003296b1",
+                "org.opencontainers.image.source": "https://github.com/grafana/alloy",
+                "org.opencontainers.image.version": "1.19.2-otziv.5"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 613845111,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/062bdabe2b8d8d9844177d728e4859c1f3254ba90a4465e8d6676145c349ffb2/diff:/var/lib/docker/overlay2/1c33271c7a85f452dc958952238d5cccea7a381b9d32afa0156aeed2afdf91a1/diff",
+                "MergedDir": "/var/lib/docker/overlay2/a320642ee89aebf3190b29981b398ebc545ab93fb6f7bf00514d39a808ba7c4a/merged",
+                "UpperDir": "/var/lib/docker/overlay2/a320642ee89aebf3190b29981b398ebc545ab93fb6f7bf00514d39a808ba7c4a/diff",
+                "WorkDir": "/var/lib/docker/overlay2/a320642ee89aebf3190b29981b398ebc545ab93fb6f7bf00514d39a808ba7c4a/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:d8df942dad4ff9ebbb228d178a9e2c6161117eba445686cb096188a9400cba12",
+                "sha256:d4f5378f77573986dd9aa2abf83317dd5ee8d529c674da6a51957a875abd2fcb",
+                "sha256:19e90b6a7ca35269882bb6b04d5682b12a16770d2f342c17f62ef2d4c7719166"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

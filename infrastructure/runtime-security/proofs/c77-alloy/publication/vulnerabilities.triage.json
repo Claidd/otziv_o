@@ -1,0 +1,8 @@
+{
+  "schema": "otziv-runtime-triage-v1",
+  "scanCreatedAt": "2026-12-31T22:49:27.269412195Z",
+  "imageId": "sha256:1b7350c2e346e3ea95f57dae9115a829efebd6cb82d005edecce76f693116659",
+  "reportSHA256": "b017606bb11c2e8005efc7ddb576ba7f252377ad4f0c8cbb15ba4b3d6095c771",
+  "policy": "Context only. No finding is excluded or accepted by this file.",
+  "findings": []
+}

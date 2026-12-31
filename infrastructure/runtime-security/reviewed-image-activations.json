@@ -3,21 +3,21 @@
   "images": [
     {
       "component": "alloy",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094",
-      "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
-      "run": "50677095759",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:916e6eb91bb84a3f8e69ab712ba26616e54e8105fe33e116b2c5a49cf41fc5e6",
+      "commit": "c85cc10ad1234a9226813534b92b273690875f84",
+      "run": "53049247369",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c72-alloy.json",
-        "sha256": "c319bb1a20df30321c42d9cb7ee40e380c42a87cb4e5cfaf67f2f09047c53e73"
+        "path": "infrastructure/runtime-security/reviewed-images-c77-alloy.json",
+        "sha256": "779aee8d4f0a987d8bfd9b214b2782d045880915304466ce1db580b0aee4cfa9"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c72-alloy/publication/publication.json",
-        "sha256": "84bb53176439ac68c2487164fa9b611952acbfbbc7fbbd8ee5fcbde743300dc1"
+        "path": "infrastructure/runtime-security/proofs/c77-alloy/publication/publication.json",
+        "sha256": "90452d826f0dbf3e9cadbeb408929fb75908cdd5bb8d6163f6e4d30fa7a3e357"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c72-alloy/anonymous/anonymous-download.json",
-        "sha256": "112258b10b572eb6194e348ef0125c514cfff011894342d4b298c2cd82b78728"
+        "path": "infrastructure/runtime-security/proofs/c77-alloy/anonymous/anonymous-download.json",
+        "sha256": "155ce9900b7fac03ec2c792cdb6045e5f673bab632818f159b47117c1b0290dc"
       }
     },
     {
