@@ -1,5 +1,50 @@
 # Runtime security and CI evidence
 
+## Local compact Grafana and Alloy builds
+
+The `build-local` profile of `otziv-prod-local` includes two additional build
+targets with zero replicas. Each uses the current reviewed linux/amd64 digest as
+a filesystem source. A fresh final stage keeps only the visible files and places
+the executable and Grafana UI in separate layers. This avoids retaining a copy
+of every earlier executable. The source image is still needed during the build.
+
+Run from the repository root on a local Docker engine with a recent BuildKit
+supporting `COPY --exclude`. Set `LOCAL_ENV` to the environment file of the
+running local stack.
+
+```sh
+export DOCKER_DEFAULT_PLATFORM=linux/amd64
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile observability pull grafana alloy
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile build-local build preview-grafana preview-alloy
+python3 -B infrastructure/scripts/local/check_compact_monitoring.py
+```
+
+The checker compares startup settings and streams both container exports to
+check file hashes, ownership, modes, links and extended attributes. For these
+inputs it requires less than half the original unpacked size, at most four
+Grafana layers (including `WORKDIR`) and two Alloy layers. Docker Desktop can
+count compressed content too. The two size figures are alternative measurements.
+
+Start the monitoring dependencies if needed, then load the local candidates.
+The application, database and Docker observer can keep running during the switch.
+
+```sh
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
+  --profile observability up -d --wait --no-deps --no-build prometheus tempo loki
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
+  -f infrastructure/scripts/local/compose.compact-monitoring.yml \
+  --profile observability up -d --wait --no-deps --no-build --pull never grafana alloy
+```
+
+Open `http://127.0.0.1:3001/grafana/` (or use the configured `LOCAL_GRAFANA_PORT`).
+To switch back on the same local volumes, ensure the original images are present
+using the pull command above, then omit the second `-f` in the last command.
+
+Keep the local tags out of release manifests. A new production digest
+needs its own scan, publication evidence and activation review. When updating
+the source digests, rerun the comparison and exercise dashboards, alert rules,
+log delivery, cursor persistence and rollback.
+
 ## Retained C26 evidence
 
 The 83 original C26 Keycloak, nginx and phpMyAdmin evidence files are retained in
