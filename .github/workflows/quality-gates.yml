@@ -161,10 +161,12 @@ on:
           - c71-postgres
           - c71-phpmyadmin
           - c72-alloy
+          - c76-alloy
           - c72-certbot
           - c75-certbot
           - c72-dozzle
           - c72-grafana
+          - c76-grafana
           - c72-loki
           - c72-mc
           - c72-minio
