@@ -8,3 +8,12 @@ export function dockerEnvironment(args, baseEnvironment = process.env) {
   }
   return { args: sanitized, env };
 }
+
+// Give every local rehearsal container its own one-off service identity.
+// Never inherit the app service label or join its networks and data volumes.
+export function fixtureComposeLabels(role, imageProject, env = process.env) {
+  const local = 'otziv-prod-local';
+  if (env.CI || env.GITHUB_ACTIONS || (imageProject !== local && env.COMPOSE_PROJECT_NAME !== local)) return [];
+  return ['--label', 'com.docker.compose.project=' + local, '--label', 'com.docker.compose.oneoff=True',
+    '--label', 'com.docker.compose.service=recovery-' + role];
+}

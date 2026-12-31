@@ -906,3 +906,30 @@ services:
         condition: service_healthy
     networks:
       - internal_net
+
+  # One local build: docker compose -f compose.prod-local.yaml --profile build-local build
+  # Build-only previews. Runtime services above always use the reviewed digests.
+  preview-keycloak:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/keycloak/security-generation
+      dockerfile: Dockerfile.c75
+      platforms: [linux/amd64]
+
+  preview-certbot:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/c75-certbot
+      platforms: [linux/amd64]
+
+  preview-phpmyadmin:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/c75-phpmyadmin
+      platforms: [linux/amd64]
