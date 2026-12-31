@@ -1,0 +1,10 @@
+{
+  "versionRefreshAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c75-keycloak/acceptance.json",
+    "sha256": "e6c43415f38ae7bba694aaf86660ed7074b4132b87d41cca75b9baad5e8a209f"
+  },
+  "migrationAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c75-keycloak/acceptance.json",
+    "sha256": "e6c43415f38ae7bba694aaf86660ed7074b4132b87d41cca75b9baad5e8a209f"
+  }
+}

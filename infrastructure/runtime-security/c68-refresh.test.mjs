@@ -72,7 +72,14 @@ for (const component of C68_COMPONENTS) {
     const parentFolder = PREFIX + 'proofs/' + C68_PARENTS[component] + '/publication/';
     const parent = JSON.parse(await read(parentFolder + 'publication.json'));
     let current = activations.images.find(entry => entry.component === component);
-    // Verify the new link, then check the original C68 -> C71 lineage below.
+    // Replay each successor back to the originally accepted C68 base.
+    if (current.manifest.path === PREFIX + `reviewed-images-c75-${component}.json`) {
+      assert.ok(['phpmyadmin','certbot'].includes(component));
+      const successor = JSON.parse(await read(current.manifest.path)).images[0];
+      assert.deepEqual(current, JSON.parse(await read(PREFIX + `proofs/c75-${component}/activation-candidate.json`)));
+      current = JSON.parse(await read(PREFIX + `proofs/c72-${component}/activation-candidate.json`));
+      assert.equal(successor.candidateBaseRef, current.reference);
+    }
     if (current.manifest.path === PREFIX + `reviewed-images-c72-${component}.json`) {
       const successor = JSON.parse(await read(current.manifest.path)).images[0];
       assert.deepEqual(current, JSON.parse(await read(PREFIX + `proofs/c72-${component}/activation-candidate.json`)));

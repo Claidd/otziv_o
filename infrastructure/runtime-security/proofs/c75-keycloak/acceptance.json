@@ -1,0 +1,56 @@
+{
+  "schema": "otziv-keycloak-c75-acceptance-v1",
+  "result": "PASS",
+  "parent": "ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:445697e955aca2c650dbae87a9de6bb4c3ccce12d49d2b2479e478b9b223d6df",
+  "run": "53009620853",
+  "attempt": "1",
+  "commit": "c7af32e4a0b85da5b327b745094b5d6ee8bf77f4",
+  "imageId": "sha256:5af02a6a7ae7b7f36391dc35bc3eeaed3673fa310e7c2077be0537f510213f66",
+  "providerJarSha256": "00d2c4d7b29df9abc95e6294382aaccfbd1b95009c7e39330e3d84ccd6f8b2a9",
+  "dockerfileSha256": "ae1773f59982702f451666f5bd8117f6748dea37e92203b1c6cd5173f65c7dd5",
+  "postgres": "ghcr.io/claidd/otziv-security@sha256:7389cb21c2e0ebd6b92850c1897401962838904641bd6f16ccf1bd565820a1c7",
+  "postgresConfig": "sha256:9cdc84e241becaba523f500acc7d7f84d14c5107978db5e59597f00ac87723b8",
+  "postgresAcceptance": {
+    "path": "infrastructure/runtime-security/proofs/c72-postgres/acceptance.json",
+    "sha256": "f052e5040020b2c141beec4af3651a21e76bf413c2fb6cfbb75baeeb20191c4f"
+  },
+  "files": [
+    {
+      "path": "infrastructure/runtime-security/reviewed-images-c75-keycloak.json",
+      "sha256": "ec7ad05bb11ad92e215c10392645bba055a998d1cc615912ee508e7ed38dc6ce"
+    },
+    {
+      "path": "infrastructure/runtime-security/keycloak-c75-rehearsal.py",
+      "sha256": "bb20beb5f9105de66903b71ecc15294a29be257f517e22fd46c64e6b515ef209"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/rehearsal.json",
+      "sha256": "a962abd0c2aa96d818e97f67d8504d0402f0deb1801a40ce6c8a6dccbbcef609"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/publication.json",
+      "sha256": "226c7473a13cfd69321d99950461fb44acb811cb6b16f12881c5e085e80cd595"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/registry-amd64-config.json",
+      "sha256": "5af02a6a7ae7b7f36391dc35bc3eeaed3673fa310e7c2077be0537f510213f66"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/known-runtime-dependencies.json",
+      "sha256": "3176853256ed99277f28d5a8fd3a5e09f5cbb0d9dc1f6eafb261772f1810e595"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/vulnerabilities.json",
+      "sha256": "59f36f7276767d5cd3de807a07dae2422ffbc4fbb9eedac70513fa572c8f6ea3"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/publication/vulnerabilities.sbom.cdx.json",
+      "sha256": "08a74b7309425782ee7ff84ac5837907b93f0862ca7944e60725bd354e1eb80e"
+    },
+    {
+      "path": "infrastructure/runtime-security/proofs/c75-keycloak/anonymous/anonymous-download.json",
+      "sha256": "07eab87fb14871059417ed6547b601a7c3d6b96a7b014624faec438d35b26153"
+    }
+  ]
+}

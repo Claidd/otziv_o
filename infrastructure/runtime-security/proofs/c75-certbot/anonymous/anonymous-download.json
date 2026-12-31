@@ -1,0 +1,74 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "certbot",
+  "commit": "c7af32e4a0b85da5b327b745094b5d6ee8bf77f4",
+  "run": "53009624199",
+  "attempt": "1",
+  "manifestSet": "c75-certbot",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c75-certbot.json",
+  "runner": "GitHub Actions 1000047409",
+  "startedAt": "2026-12-31T17:38:46.422Z",
+  "sourcePublicationSha256": "c0cd8bbc3e8868fb875b75ef0e887f25e6a2ced9abdec1f6be271bf6ff862d06",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:181f9bd58ec6b95d86c646246e73860646a665aada2ef3d147270ec8caddc3eb",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:ba94bd8a1e1e1d1ae7c3ab263ab2a180e65c32e77b8de1188f437a45d3ead7e6",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:181f9bd58ec6b95d86c646246e73860646a665aada2ef3d147270ec8caddc3eb",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:ba94bd8a1e1e1d1ae7c3ab263ab2a180e65c32e77b8de1188f437a45d3ead7e6",
+        "size": 5425
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:6f2eb8a54b7ccfe31fff80d18a52084ccf5592b08a7ee41b1c0d9f6c6c06340b",
+        "size": 21666
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:2c8c75eb5b0b96128f75b87cf8619cbe2f155605b70b6240f0eb853263357c9e",
+        "size": 1112
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:92a7a31fe79e2705a6a62ee9d6a7802d23923960bc1201134a5a2beb02b8ac56",
+        "size": 1017229
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:167cd7946fa6ec1ad8a12f660c5bf6899614a8a78e15e4cfca5f8c48843b88f7",
+        "size": 28311
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:6f2eb8a54b7ccfe31fff80d18a52084ccf5592b08a7ee41b1c0d9f6c6c06340b",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.publication.revision": "c7af32e4a0b85da5b327b745094b5d6ee8bf77f4",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "certbot",
+    "com.otziv.security.c50": "C50: official musl security package; accepted application and configuration bytes unchanged",
+    "com.otziv.security.c68": "C68: official Alpine busybox and OpenSSL security packages; application and unrelated packages unchanged",
+    "com.otziv.security.patch": "Certbot5.8.0 unchanged; Alpine3.23 updates; actual installer code removed from runtime",
+    "com.otziv.security.zlib-refresh": "C49: official Alpine3.23 zlib1.3.2-r1; C34 Certbot, Python runtime and unrelated packages unchanged"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2026-12-31T17:39:00.791Z"
+}

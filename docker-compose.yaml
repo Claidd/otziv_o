@@ -104,7 +104,7 @@ services:
       - internal_net
 
   phpmyadmin:
-    image: ghcr.io/claidd/otziv-security@sha256:fe1c26559d5aca56c09540b032264428898db15e90c33fcd75dea7af14fcba4c
+    image: ghcr.io/claidd/otziv-security@sha256:ffb943118721c0d5f0fff6705d8579e1fe6c86423348ec3c6b98dbb9286849c8
     oom_score_adj: 600
     profiles: ["db-admin"]
     restart: unless-stopped
@@ -154,7 +154,7 @@ services:
       - internal_net
 
   keycloak:
-    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a}
+    image: ${OTZIV_KEYCLOAK_IMAGE:-ghcr.io/claidd/otziv-security@sha256:445697e955aca2c650dbae87a9de6bb4c3ccce12d49d2b2479e478b9b223d6df}
     oom_score_adj: -300
     restart: unless-stopped
     logging: *default-logging
@@ -909,7 +909,7 @@ services:
       - internal_net
 
   certbot:
-    image: ghcr.io/claidd/otziv-security@sha256:fe5f764365e2b0d20fba9ae2e8a9a940f8ce70f7cad7c2844bbfb738215ca19c
+    image: ghcr.io/claidd/otziv-security@sha256:181f9bd58ec6b95d86c646246e73860646a665aada2ef3d147270ec8caddc3eb
     logging: *default-logging
     profiles:
       - certbot

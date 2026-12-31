@@ -123,3 +123,7 @@ __pycache__/
 
 # The C51 PostgreSQL acceptance binds this exact scanner log (C36 force-added its log).
 !/infrastructure/runtime-security/proofs/c51-postgres/publication/vulnerabilities.scanner.log
+
+# C75 retains only the public scanner and anonymous download logs.
+!/infrastructure/runtime-security/proofs/c75-*/publication/vulnerabilities.scanner.log
+!/infrastructure/runtime-security/proofs/c75-*/anonymous/anonymous-pull.std*.log
