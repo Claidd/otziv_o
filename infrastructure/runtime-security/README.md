@@ -1,5 +1,58 @@
 # Runtime security and CI evidence
 
+## Local compact Grafana and Alloy builds
+
+The `build-local` profile of `otziv-prod-local` includes two additional build
+targets with zero replicas. Grafana copies the visible C72 filesystem into
+a new image, with its executable and UI in separate layers. Alloy C77 uses
+the same approach for the OS. CI compiles its executable and module records
+from pinned sources with the Snowflake v2 exporter and cAdvisor on the Moby
+client. The local preview uses the published C77 digest directly to avoid
+recompiling Alloy and caching the Go toolchain on a Mac.
+
+Run from the repository root on a local Docker engine with a recent BuildKit
+supporting `COPY --exclude`. Set `LOCAL_ENV` to the environment file of the
+running local stack.
+
+```sh
+export DOCKER_DEFAULT_PLATFORM=linux/amd64
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile build-local build preview-grafana preview-alloy
+python3 -B infrastructure/scripts/local/check_compact_monitoring.py --pull
+```
+
+To compare the published Grafana C76 and Alloy C77 digests against C72, run
+`python3 -B infrastructure/scripts/local/check_compact_monitoring.py --published --pull`.
+Omit `--pull` if all digests are already present. Alloy C76 is ineligible
+for activation. Its executable contains superseded dependencies.
+
+The checker compares startup settings and streams both container exports to
+check file hashes, ownership, modes, links and extended attributes. For these
+inputs it requires less than half the original unpacked size, at most four
+Grafana layers (including `WORKDIR`) and three Alloy layers. Alloy must retain
+the same component imports. Only its version, the verified executable and
+its generated module records may differ. Docker Desktop can count compressed
+content too. The two size figures are alternative measurements.
+
+Start the monitoring dependencies if needed, then load the local candidates.
+The application, database and Docker observer can keep running during the switch.
+
+```sh
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
+  --profile observability up -d --wait --no-deps --no-build prometheus tempo loki
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
+  -f infrastructure/scripts/local/compose.compact-monitoring.yml \
+  --profile observability up -d --wait --no-deps --no-build --pull never grafana alloy
+```
+
+Open `http://127.0.0.1:3001/grafana/` (or use the configured `LOCAL_GRAFANA_PORT`).
+To switch from previews to the published images on the same local volumes,
+omit the second `-f` and use `--pull missing` in the last command.
+
+Keep the local tags out of release manifests. A new production digest
+needs its own scan, publication evidence and activation review. When updating
+the source digests, rerun the comparison and exercise dashboards, alert rules,
+log delivery, cursor persistence and rollback.
+
 ## Retained C26 evidence
 
 The 83 original C26 Keycloak, nginx and phpMyAdmin evidence files are retained in

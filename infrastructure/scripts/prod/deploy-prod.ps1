@@ -1535,7 +1535,14 @@ try {
         if ($deployWhatsAppChanged) { Set-EnvFileValue -Path $stageEnv -Name 'WHATSAPP_IMAGE' -Value $whatsAppImage }
         Set-EnvFileValue -Path $stageEnv -Name 'OTZIV_KEYCLOAK_IMAGE' -Value $keycloakImage
     }
-    Invoke-External -FilePath "tar" -Arguments @("-czf", $bundlePath, "-C", $stageRoot, ".")
+    $bundleTar = "tar"
+    $bundleTarArgs = @("-czf", $bundlePath, "-C", $stageRoot, ".")
+    if ($IsMacOS) {
+        # AppleDouble files can be mistaken for provisioning YAML by Grafana.
+        $bundleTar = "/usr/bin/tar"
+        $bundleTarArgs = @("--no-mac-metadata", "--no-xattrs") + $bundleTarArgs
+    }
+    Invoke-External -FilePath $bundleTar -Arguments $bundleTarArgs
     Protect-SensitiveLocalPath -Path $bundlePath
 
     Set-OtzivReleaseStage -Path $ReleaseTimingFile -Stage 'bundle-upload'

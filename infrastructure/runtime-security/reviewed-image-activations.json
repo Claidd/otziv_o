@@ -3,21 +3,21 @@
   "images": [
     {
       "component": "alloy",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094",
-      "commit": "4cf31f4fd60130ed3f957f0a341bd73651856a8a",
-      "run": "50677095759",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:916e6eb91bb84a3f8e69ab712ba26616e54e8105fe33e116b2c5a49cf41fc5e6",
+      "commit": "c85cc10ad1234a9226813534b92b273690875f84",
+      "run": "53049247369",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c72-alloy.json",
-        "sha256": "c319bb1a20df30321c42d9cb7ee40e380c42a87cb4e5cfaf67f2f09047c53e73"
+        "path": "infrastructure/runtime-security/reviewed-images-c77-alloy.json",
+        "sha256": "779aee8d4f0a987d8bfd9b214b2782d045880915304466ce1db580b0aee4cfa9"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c72-alloy/publication/publication.json",
-        "sha256": "84bb53176439ac68c2487164fa9b611952acbfbbc7fbbd8ee5fcbde743300dc1"
+        "path": "infrastructure/runtime-security/proofs/c77-alloy/publication/publication.json",
+        "sha256": "90452d826f0dbf3e9cadbeb408929fb75908cdd5bb8d6163f6e4d30fa7a3e357"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c72-alloy/anonymous/anonymous-download.json",
-        "sha256": "112258b10b572eb6194e348ef0125c514cfff011894342d4b298c2cd82b78728"
+        "path": "infrastructure/runtime-security/proofs/c77-alloy/anonymous/anonymous-download.json",
+        "sha256": "155ce9900b7fac03ec2c792cdb6045e5f673bab632818f159b47117c1b0290dc"
       }
     },
     {
@@ -60,21 +60,21 @@
     },
     {
       "component": "grafana",
-      "reference": "ghcr.io/claidd/otziv-security@sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a",
-      "commit": "09416003c1a488cece4581477fd3d96c5833350c",
-      "run": "50680950961",
+      "reference": "ghcr.io/claidd/otziv-security@sha256:306b67f09ae66338247826320900f229f22f4d0405678ad4098eece2fc73ca63",
+      "commit": "de4efe96d1442c6a3a12e2546b8aabc6c852d4f4",
+      "run": "53042966351",
       "attempt": "1",
       "manifest": {
-        "path": "infrastructure/runtime-security/reviewed-images-c72-grafana.json",
-        "sha256": "a3228095a171a23dc8afceb9c77d8d88d878094022e2a68df9998890856b2cbd"
+        "path": "infrastructure/runtime-security/reviewed-images-c76-grafana.json",
+        "sha256": "c1fdf2b5b64c4a33492e6e5ea3a68dc90d85c4769e8cb19993a9a7b987019fe0"
       },
       "publication": {
-        "path": "infrastructure/runtime-security/proofs/c72-grafana/publication/publication.json",
-        "sha256": "a5b47e7ae9e3e517072deef3b17936741010fbc2fbc0398c143fc8ac1e33d3be"
+        "path": "infrastructure/runtime-security/proofs/c76-grafana/publication/publication.json",
+        "sha256": "e573719744f09bc973750a5fcd1308a91932f615af5d5e4c44e87da5ad1ce419"
       },
       "anonymous": {
-        "path": "infrastructure/runtime-security/proofs/c72-grafana/anonymous/anonymous-download.json",
-        "sha256": "4aa94bbe3c380fa791aee4609b09e07da541c1e729866e84e817834a7c7fb230"
+        "path": "infrastructure/runtime-security/proofs/c76-grafana/anonymous/anonymous-download.json",
+        "sha256": "19e3a28b0e4d136e7c762ad2e2df4b690f371ad790e22f12999b83ce85974a3b"
       }
     },
     {

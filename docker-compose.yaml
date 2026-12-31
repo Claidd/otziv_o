@@ -1027,7 +1027,7 @@ services:
       - internal_net
 
   alloy:
-    image: ghcr.io/claidd/otziv-security@sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094
+    image: ghcr.io/claidd/otziv-security@sha256:916e6eb91bb84a3f8e69ab712ba26616e54e8105fe33e116b2c5a49cf41fc5e6
     oom_score_adj: 500
     container_name: alloy
     restart: unless-stopped
@@ -1060,7 +1060,7 @@ services:
       - internal_net
 
   grafana:
-    image: ghcr.io/claidd/otziv-security@sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a
+    image: ghcr.io/claidd/otziv-security@sha256:306b67f09ae66338247826320900f229f22f4d0405678ad4098eece2fc73ca63
     # Builds the Telegram contact point for the alert rules, then runs the image entrypoint.
     entrypoint: ["/bin/sh", "/etc/otziv/grafana-alerting-entrypoint.sh"]
     oom_score_adj: 400
