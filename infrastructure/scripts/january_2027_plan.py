@@ -147,7 +147,7 @@ QUERIES = {
 # Each transition has a narrow business predicate, also applied during undo.
 # kind: table, primary key, changed field, expected state
 TABLES = {
-    "P": ("reviews", "review_id", "review_publish_date", "review_publish=0 AND review_vigul=1"),
+    "P": ("reviews", "review_id", "review_publish_date", "review_publish=0"),
     "W": ("reviews", "review_id", "review_walk_available_from", "review_publish=0 AND review_vigul=0"),
     "B": ("bad_review_tasks", "bad_review_task_id", "bad_review_task_scheduled_date",
           "bad_review_task_status='NEW'"),
@@ -220,9 +220,16 @@ def forecast(rows):
         pub = date.fromisoformat(pub)
         key, order, worker, version = map(int, (key, order, worker, version))
         floor = date.min if floor == "NULL" else date.fromisoformat(floor)
+        require(walked in ("0", "1"), "Unknown walk status")
+        if walked == "0" and holiday(pub):
+            # No explicit walk date to move. Preserve the flag, plan the publication first,
+            # then derive the new walk from it. Store the old publication as the guard in the journal.
+            require(order not in holds and release == "NULL", f"Review {key} needs manual walk review")
+            tasks.append(Task("P", key, order, worker, pub, False, floor, pub, version))
+            continue
         tasks.append(Task("P", key, order, worker, pub, order in holds, floor, version=version))
         if walked == "0":
-            require(not holiday(pub) and order not in holds, f"Review {key} needs manual walk review")
+            require(order not in holds, f"Review {key} needs manual walk review")
             appearance = pub - look * DAY
             if release != "NULL":
                 appearance = max(appearance, date.fromisoformat(release))
@@ -233,7 +240,15 @@ def forecast(rows):
     require(workers and all(task.worker in workers for task in tasks),
             "Inactive or unassigned specialist in the plan")
     chosen, load = distribute(tasks, tails, minutes, gap, len(workers))
-    for item, target in chosen.items():
+    for item, target in list(chosen.items()):
+        if item.kind == "P" and item.publication == item.source and holiday(item.source):
+            appearance = target - look * DAY
+            require(appearance >= BACK and appearance.weekday() != 5,
+                    f"Review {item.key} needs a separate safe walk date")
+            walk = Task("W", item.key, item.order, item.worker, appearance,
+                        publication=target, version=item.version)
+            chosen[walk] = appearance
+            load[item.worker, appearance] += minutes["W"]
         if item.kind in KINDS and holiday(item.source):
             changes.append([item.kind, str(item.key), None if item.kind == "W" else str(item.source),
                             str(target), item.version, item.worker, item.order, str(item.publication)])
@@ -278,6 +293,10 @@ def update_sql(change, undo):
                       f" WHERE d.order_detail_id=review_order_details AND o.order_id={order}"
                       f" AND s.order_status_title='Публикация' AND o.order_complete=0 AND o.order_waiting_for_client=0)")
         assignments = ",row_version=row_version+1"
+        if kind == "P":
+            require(pub in (before, str(date.max)), "Unknown publication walk state")
+            condition += (" AND review_vigul=0 AND review_walk_available_from IS NULL"
+                          if pub == before else " AND review_vigul=1")
         if kind == "W":
             require(date.fromisoformat(after) < date.fromisoformat(pub), "Walk after publication")
             condition += f" AND review_publish_date='{pub}'"

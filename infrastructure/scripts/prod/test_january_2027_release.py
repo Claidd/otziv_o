@@ -89,6 +89,30 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             schedule.transaction([CHANGE, CHANGE])
 
+    def test_unwalked_publication_recomputes_its_walk_without_completing_it(self):
+        rows = {k: [] for k in schedule.queries()}
+        rows.update(workers=[["12"]], walk=[["3"]], tails=[["21", "2027-01-25"]],
+                    reviews=[["83", "21", "12", "2027-01-03", "0", "NULL", "NULL", "9"]],
+                    rates=[["nagul.lookahead.days", "14"], ["review.account.walk-delay-days", "2"]]
+                    + [["workload.shadow." + k, "5"] for k in schedule.RATES.values()])
+        changes, chosen, load = schedule.forecast(rows)
+        self.assertEqual(len(changes), 1)
+        self.assertEqual(changes[0][3], "2027-01-28")
+        self.assertEqual({task.kind: str(day) for task, day in chosen.items()},
+                         {"P": "2027-01-28", "W": "2027-01-14"})
+        self.assertEqual(load[12, schedule.BACK + 7 * schedule.DAY], 3)
+        for undo in (False, True):
+            sql = schedule.update_sql(changes[0], undo)
+            self.assertIn("review_vigul=0 AND review_walk_available_from IS NULL", sql)
+            self.assertNotIn("review_vigul", sql.split(" WHERE ")[0])
+            self.assertIn("review_vigul=1", schedule.update_sql(CHANGE, undo))
+        rows["tails"] = []
+        with self.assertRaisesRegex(ValueError, "safe walk date"):
+            schedule.forecast(rows)
+        rows["reviews"][0][6] = "2027-01-01"
+        with self.assertRaisesRegex(ValueError, "manual walk"):
+            schedule.forecast(rows)
+
     def test_dispute_window_and_undo_do_not_reopen_expired_work(self):
         change = ["dispute", "11", "2027-01-01 01:30:00", "2027-01-07 12:00:00", 0, 0, 0, ""]
         self.assertIn("'2027-01-01 01:30:00' > NOW(6)", schedule.update_sql(change, True))
