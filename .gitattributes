@@ -288,3 +288,8 @@ infrastructure/runtime-security/*c76* text eol=lf
 infrastructure/runtime-security/builds/compact-*/** text eol=lf
 infrastructure/runtime-security/proofs/c76-*/** -text
 infrastructure/runtime-security/proofs/c76-*/publication/vulnerabilities.scanner.log whitespace=-blank-at-eof
+
+infrastructure/runtime-security/*c77* text eol=lf
+infrastructure/runtime-security/builds/c77-*/** text eol=lf
+infrastructure/runtime-security/proofs/c77-*/** -text
+infrastructure/runtime-security/proofs/c77-*/publication/vulnerabilities.scanner.log whitespace=-blank-at-eof

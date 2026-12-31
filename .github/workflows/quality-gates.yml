@@ -162,6 +162,7 @@ on:
           - c71-phpmyadmin
           - c72-alloy
           - c76-alloy
+          - c77-alloy
           - c72-certbot
           - c75-certbot
           - c72-dozzle
