@@ -1,6 +1,8 @@
 package com.hunt.otziv.manager_control.service;
 
 import com.hunt.otziv.common.StaffCalendar;
+import com.hunt.otziv.manager_daily_summary.service.ManagerDailySummaryService;
+import com.hunt.otziv.manager_daily_summary.service.ManagerDebtTaskDetailsService;
 import com.hunt.otziv.p_products.board.service.WorkerOverdueOrdersQuery;
 import com.hunt.otziv.u_users.model.Manager;
 import com.hunt.otziv.worker_performance.service.StaffDailyProgressService;
@@ -26,12 +28,25 @@ class StaffHolidayWorkloadTest {
         var daily = mock(StaffDailyProgressService.class, CALLS_REAL_METHODS);
         var shadow = mock(WorkloadShadowProjectionService.class, CALLS_REAL_METHODS);
         var manager = mock(Manager.class);
+        var queue = mock(ManagerQueueStateService.class, CALLS_REAL_METHODS);
+        var reminders = mock(ManagerControlReminderWorkflow.class, CALLS_REAL_METHODS);
+        var debts = mock(ManagerDebtTaskDetailsService.class, CALLS_REAL_METHODS);
+        var summaries = mock(ManagerDailySummaryService.class, CALLS_REAL_METHODS);
         doReturn("Manager").when(managers).managerName(manager);
         for (int day = 1; day <= 6; day++) {
             var date = LocalDate.of(2027, 1, day);
             calendar.when(() -> StaffCalendar.isDayOff(date)).thenReturn(true);
             calendar.when(() -> StaffCalendar.isDayOff(LocalDate.now())).thenReturn(true);
             assertEquals(0, overdue.query(null, null).total());
+            // Existing controls from before activation cannot create reminders or count as debt.
+            reminders.runTestModeNotifications(date.atTime(15, 0));
+            var state = queue.aggregate(manager, date, date.atTime(15, 0));
+            assertFalse(state.enabled());
+            assertEquals(0, state.openActionCount());
+            assertEquals(0, state.overdueCount());
+            assertTrue(debts.tasks(date, List.of(2L, 3L)).isEmpty());
+            assertTrue(summaries.summaries(date).isEmpty());
+            if (day > 1) assertTrue(summaries.calculate(date, true).isEmpty());
             var view = managers.managerControl(manager, date, null, true, true);
             assertEquals("DAY_OFF", view.dailyControlStatus());
             assertNull(view.dailyControlId());

@@ -1,5 +1,6 @@
 package com.hunt.otziv.workload_shadow.notification.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,6 +18,7 @@ public class WorkloadShadowNotificationScheduler {
             initialDelayString = "${workload.shadow.notification-initial-delay-ms:90000}"
     )
     public void dispatch() {
+        if (StaffCalendar.todayOff()) return;
         try {
             WorkloadShadowNotificationDispatcher.DispatchSummary summary = dispatcher.dispatchDue();
             if (!summary.disabled() && (summary.claimed() > 0 || summary.dead() > 0)) {

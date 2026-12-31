@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_daily_summary.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.manager_daily_summary.repository.ManagerReviewCommitmentRepository;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class ManagerReviewCommitmentJob {
     @Scheduled(fixedDelayString = "${manager.report-review.commitment-check-ms:60000}")
     @Transactional
     public void verifyResults() {
+        if (StaffCalendar.todayOff()) return;
         LocalDateTime now = LocalDateTime.now();
         for (var promise : repository.findByStatusInOrderByCheckedAtAsc(
                 ManagerReportReviewCommitmentService.ALL_OPEN, PageRequest.of(0, 100))) {

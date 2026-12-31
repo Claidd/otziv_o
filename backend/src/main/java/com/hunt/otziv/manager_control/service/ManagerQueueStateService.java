@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.gamification.service.GamificationEventService;
 import com.hunt.otziv.manager_control.dto.ManagerQueueStateResponse;
@@ -47,7 +48,7 @@ public class ManagerQueueStateService {
     @Scheduled(fixedDelayString = "${manager.sla.observer-delay-ms:60000}", initialDelay = 30000)
     @Transactional
     public void observeToday() {
-        if (!settings.getBoolean("manager.sla.enabled", false)) return;
+        if (StaffCalendar.todayOff() || !settings.getBoolean("manager.sla.enabled", false)) return;
         LocalDateTime now = LocalDateTime.now();
         for (ManagerDailyControl control : controlRepository.findByControlDate(now.toLocalDate())) observe(control, now);
     }
@@ -58,7 +59,7 @@ public class ManagerQueueStateService {
         Manager manager = user == null ? null : managerRepository.findByUserId(user.getId()).orElse(null);
         if (manager == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Профиль менеджера не найден");
         LocalDateTime now = LocalDateTime.now();
-        if (settings.getBoolean("manager.sla.enabled", false)) {
+        if (!StaffCalendar.isDayOff(now.toLocalDate()) && settings.getBoolean("manager.sla.enabled", false)) {
             controlRepository.findByControlDateAndManager(now.toLocalDate(), manager).ifPresent(control -> observe(control, now));
         }
         return aggregate(manager, now.toLocalDate(), now);
@@ -66,6 +67,11 @@ public class ManagerQueueStateService {
 
     @Transactional(readOnly = true)
     public ManagerQueueStateResponse aggregate(Manager manager, LocalDate date, LocalDateTime until) {
+        if (StaffCalendar.isDayOff(date)) {
+            // A snapshot created before calendar activation must not count towards the SLA.
+            return new ManagerQueueStateResponse(false, date, "NOT_OBSERVED",
+                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null);
+        }
         boolean enabled = settings.getBoolean("manager.sla.enabled", false);
         int targetHours = Math.max(1, Math.min(24, settings.getInt("manager.sla.control-target-hours", 14)));
         LocalDateTime from = date.atStartOfDay();
@@ -163,8 +169,8 @@ public class ManagerQueueStateService {
     private SlaBucket classify(LocalDateTime startedAt, long count, int targetMinutes, int hardMinutes, LocalDateTime now) {
         long safeCount = Math.max(0, count);
         LocalDateTime first = startedAt == null ? now : startedAt;
-        if (now.isAfter(first.plusMinutes(hardMinutes))) return new SlaBucket(0, 0, safeCount, safeCount);
-        if (now.isAfter(first.plusMinutes(targetMinutes))) return new SlaBucket(0, safeCount, 0, safeCount);
+        if (now.isAfter(StaffCalendar.deadline(first, Duration.ofMinutes(hardMinutes)))) return new SlaBucket(0, 0, safeCount, safeCount);
+        if (now.isAfter(StaffCalendar.deadline(first, Duration.ofMinutes(targetMinutes)))) return new SlaBucket(0, safeCount, 0, safeCount);
         return new SlaBucket(safeCount, 0, 0, safeCount);
     }
 

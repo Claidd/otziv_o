@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import static com.hunt.otziv.manager_control.service.ManagerControlDayActions.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlBoardWorkflow.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlDailySnapshotWorkflow.*;
@@ -118,6 +119,7 @@ public class ManagerControlReminderWorkflow {
      */
     private void runTestModeNotifications(LocalDateTime now, SchedulerLeaseService.Lease lease) {
         LocalDate today = now.toLocalDate();
+        if (StaffCalendar.isDayOff(today)) return;
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         List<Long> managerIds = transaction.execute(status -> managerRepository.findAllWithUserAndImage().stream()
                 .map(Manager::getId).filter(Objects::nonNull).toList());
@@ -143,6 +145,7 @@ public class ManagerControlReminderWorkflow {
                         autoCloseControlIfReady(control, now);
                     });
                     LocalDate yesterday = today.minusDays(1);
+                    if (StaffCalendar.isDayOff(yesterday)) return;
                     dailyControlRepository.findByControlDateAndManager(yesterday, manager).ifPresent(control -> {
                         if (control.getClosedAt() != null) {
                             return;

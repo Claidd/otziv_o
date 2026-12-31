@@ -131,9 +131,10 @@ public class ManagerPerformanceService {
                                 teamProgressTo
                         );
 
-        List<ManagerDailyControl> controls = userId == null
+        List<ManagerDailyControl> controls = (userId == null
                 ? controlRepository.findByControlDateBetween(fromDate, toDate)
-                : controlRepository.findByManagerInAndControlDateBetween(managers, fromDate, toDate);
+                : controlRepository.findByManagerInAndControlDateBetween(managers, fromDate, toDate))
+                .stream().filter(control -> !StaffCalendar.isDayOff(control.getControlDate())).toList();
         List<ManagerDailyControlItem> items = controls.isEmpty()
                 ? List.of()
                 : itemRepository.findByControlIn(controls);
