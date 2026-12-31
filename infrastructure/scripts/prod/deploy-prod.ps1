@@ -137,7 +137,7 @@ function Protect-SensitiveLocalPath {
     }
 
     $mode = if (Test-Path -LiteralPath $Path -PathType Container) { '700' } else { '600' }
-    & chmod $mode -- $Path
+    & chmod -- $mode $Path
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to restrict permissions on sensitive path: $Path"
     }

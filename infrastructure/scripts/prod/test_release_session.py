@@ -2,6 +2,8 @@ import unittest
 from release_session import transition,active,process_identity
 from release_ci import GateError
 import os
+import subprocess
+import sys
 
 class SessionTest(unittest.TestCase):
     def begin(self,**kw):return transition(None,'begin','a'*40,'b'*40,'test',now=100,**kw)
@@ -28,6 +30,15 @@ class SessionTest(unittest.TestCase):
     def test_current_process_has_stable_birth_identity(self):
         self.assertTrue(process_identity(os.getpid()))
         self.assertEqual(process_identity(os.getpid()),process_identity(os.getpid()))
+    def test_live_child_owns_deployment_until_exit(self):
+        with subprocess.Popen([sys.executable, '-c', 'input()'], stdin=subprocess.PIPE) as child:
+            try:
+                lease = self.begin(pid=child.pid, ttl=60)
+                self.assertTrue(active(lease, 1000))
+            finally:
+                child.communicate(b'\n', timeout=15)
+        self.assertFalse(active(lease, 1000))
+
     def test_preparation_token_hands_off_to_exactly_one_deploy(self):
         value=self.begin()
         running=transition(value,'begin','a'*40,'b'*40,'test',value['token'],pid=123,now=101,process=lambda pid:'birth')
