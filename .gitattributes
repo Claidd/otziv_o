@@ -277,3 +277,7 @@ infrastructure/runtime-security/proofs/c71-*/** -text
 infrastructure/runtime-security/*c74* text eol=lf
 infrastructure/runtime-security/builds/c74-*/** text eol=lf
 infrastructure/runtime-security/proofs/c74-*/** -text
+infrastructure/runtime-security/*c75* text eol=lf
+infrastructure/runtime-security/builds/c75-*/** text eol=lf
+infrastructure/runtime-security/proofs/c75-*/** -text
+infrastructure/keycloak/security-generation/Dockerfile.c75 text eol=lf

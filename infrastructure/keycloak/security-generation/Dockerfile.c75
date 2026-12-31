@@ -1,0 +1,29 @@
+FROM quay.io/keycloak/keycloak@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 AS distribution
+
+FROM maven@sha256:d6e32a254897415a445654a3c43c30fbc731a4d946cf5c66d1cb9184141c20c1 AS provider-build
+WORKDIR /provider
+COPY pom.xml ./
+COPY src/ ./src/
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp verify
+
+# Verify the actual shaded CLI from the pinned upstream distribution offline.
+COPY --from=distribution /opt/keycloak/bin/client/keycloak-admin-cli-26.8.4.jar /cli/admin.jar
+COPY build-patches/cli/CliJacksonProof.java /cli/
+RUN --network=none sed -i -e 's/2\.21\.6/2.21.8/g' -e 's/"dataformat.yaml"/"dataformat.yaml", "dataformat.cbor"/' /cli/CliJacksonProof.java \
+    && java -Xmx256m -cp /cli/admin.jar /cli/CliJacksonProof.java
+
+# Keep the accepted OS, JVM and user. Replace the complete Keycloak tree to
+# avoid carrying Quarkus overrides or providers from the previous distribution.
+FROM ghcr.io/claidd/otziv-security@sha256:90174b381273547f74f037f5a7065b2225a3953f6156ad6be45aaec70ededa9a
+USER 0
+WORKDIR /
+RUN --network=none rm -rf /opt/keycloak
+COPY --from=distribution --chown=1000:0 /opt/keycloak /opt/keycloak
+COPY --from=provider-build --chown=1000:0 /provider/target/otziv-security-generation.jar /opt/keycloak/providers/otziv-security-generation.jar
+USER 1000:0
+WORKDIR /opt/keycloak
+RUN --network=none /opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --metrics-enabled=true \
+    && /opt/keycloak/bin/kc.sh --version | grep -F 'Keycloak 26.8.4' \
+    && /opt/keycloak/bin/kcadm.sh help >/dev/null \
+    && /opt/keycloak/bin/kcreg.sh help >/dev/null
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

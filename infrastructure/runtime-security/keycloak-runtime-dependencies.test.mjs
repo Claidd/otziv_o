@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { C26_POLICY, checkKeycloakRuntimeDependencies, validateKeycloakDependencyReceipt } from './keycloak-runtime-dependencies.mjs';
+import { C26_POLICY, C75_POLICY, checkKeycloakRuntimeDependencies, validateKeycloakDependencyReceipt } from './keycloak-runtime-dependencies.mjs';
 import { BUILDKIT, REPOSITORY, SBOM_GENERATOR } from './publish-reviewed-images.mjs';
 import { validatePublication, verifyAnonymousDownload } from './verify-anonymous-download.mjs';
 import { validateActivation } from './reviewed-image-defaults.mjs';
@@ -49,6 +49,25 @@ test('approved observed packages pass without assuming that Trivy lists every ph
   assert.equal(receipt.rawScanSha256, hash(bytes(value)));
   value.Results[0].Packages[0].FilePath = 'opt/keycloak/bin/client/keycloak-admin-cli-26.7.3.jar';
   assert.equal(checkKeycloakRuntimeDependencies(bytes(value), imageId).result, 'PASS');
+});
+
+test('C75 requires both Jackson modules at 2.21.8 and rejects mixed or older CLI versions', () => {
+  const value = scan();
+  const packages = value.Results[0].Packages;
+  packages.shift();
+  for (const suffix of ['databind','core']) {
+    const artifact = 'jackson-' + suffix;
+    packages.push({Name: 'com.fasterxml.jackson.core:' + artifact, Version: '2.21.8',
+      Identifier: {PURL: 'pkg:maven/com.fasterxml.jackson.core/' + artifact + '@2.21.8'},
+      FilePath: 'opt/keycloak/lib/lib/main/com.fasterxml.jackson.core.' + artifact + '-2.21.8.jar'});
+  }
+  const receipt = checkKeycloakRuntimeDependencies(bytes(value), imageId, C75_POLICY);
+  validateKeycloakDependencyReceipt(receipt, imageId, C75_POLICY);
+  assert.throws(() => validateKeycloakDependencyReceipt(receipt, imageId, C26_POLICY), /policy_mismatch/);
+  assert.throws(() => checkKeycloakRuntimeDependencies(bytes(addOldCli(value)), imageId, C75_POLICY), /unreviewed_runtime/);
+  packages.pop();
+  packages.pop();
+  assert.throws(() => checkKeycloakRuntimeDependencies(bytes(value), imageId, C75_POLICY), /policy_mismatch/);
 });
 
 test('zero scanner vulnerabilities cannot hide an old shaded Jackson copy', () => {
