@@ -1,5 +1,6 @@
 package com.hunt.otziv.client_messages.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunt.otziv.client_messages.api.ClientMessageDelivery;
 import com.hunt.otziv.client_messages.dto.ClientMessageSendResult;
@@ -109,6 +110,7 @@ public class ReviewArchiveNotifications {
 
     @Scheduled(fixedDelayString = "${client-messages.archive-notice-delay:PT15S}", initialDelayString = "PT30S")
     public void drain() {
+        if (StaffCalendar.todayOff()) return;
         jdbc.update("""
             UPDATE review_archive_notifications SET state='UNKNOWN',error_code='telegram_outcome_unknown',claim_token=NULL
             WHERE channel='STAFF' AND state='DISPATCHING' AND next_attempt_at<=CURRENT_TIMESTAMP(6)

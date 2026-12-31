@@ -300,6 +300,7 @@ services:
       EXTERNAL_REVIEW_CHECK_WORKER_READ_TIMEOUT: ${EXTERNAL_REVIEW_CHECK_WORKER_READ_TIMEOUT:-160s}
       TZ: ${TZ:-Asia/Irkutsk}
       JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx768m -XX:MaxRAMPercentage=75 -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=}
+      OTZIV_STAFF_DAYS_OFF: ${OTZIV_STAFF_DAYS_OFF:-}
       OTZIV_SERVICE_NAME: ${OTZIV_SERVICE_NAME:-otziv-backend}
       OTZIV_TRACING_ENABLED: ${OTZIV_TRACING_ENABLED:-false}
       MANAGEMENT_TRACING_ENABLED: ${OTZIV_TRACING_ENABLED:-false}

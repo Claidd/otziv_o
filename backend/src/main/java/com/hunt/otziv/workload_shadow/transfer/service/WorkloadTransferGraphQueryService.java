@@ -1,5 +1,6 @@
 package com.hunt.otziv.workload_shadow.transfer.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.workload_shadow.transfer.dto.WorkloadTransferCompanyGraph;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.workload_shadow.dto.WorkloadShadowSettingsResponse;
@@ -65,7 +66,7 @@ public class WorkloadTransferGraphQueryService {
     ) {
         Objects.requireNonNull(date, "date");
         List<Long> sourceWorkerIds = normalizedIds(requestedSourceWorkerIds);
-        if (sourceWorkerIds.isEmpty()) {
+        if (StaffCalendar.isDayOff(date) || sourceWorkerIds.isEmpty()) {
             return Map.of();
         }
 
@@ -348,6 +349,7 @@ public class WorkloadTransferGraphQueryService {
                 nullableBoolean(value.getBotActive()),
                 value.getBotOwnerWorkerId(),
                 value.getPublicationDate(),
+                value.getWalkAvailableFrom(),
                 booleanValue(value.getWalked()),
                 booleanValue(value.getTextReady()),
                 booleanValue(value.getOrderWaitingForClient()),

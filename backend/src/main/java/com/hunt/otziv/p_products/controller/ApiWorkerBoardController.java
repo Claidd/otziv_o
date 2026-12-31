@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.controller;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.p_products.application.WorkerStaffAccessPolicy;
 import com.hunt.otziv.p_products.application.WorkerOrderCommands;
 import com.hunt.otziv.p_products.application.WorkerTaskEditingCommands;
@@ -203,6 +204,25 @@ public class ApiWorkerBoardController {
                             null,
                             accessRestriction
                     );
+                }
+
+                if (StaffCalendar.todayOff()) {
+                    int safePage = Math.max(pageNumber, 0);
+                    int safeSize = Math.max(1, Math.min(pageSize, MAX_PAGE_SIZE));
+                    return new WorkerBoardResponse(normalizedSection, title(normalizedSection),
+                            toPageResponse(emptyPage(safePage, safeSize)), emptyReviewResponsePage(safePage, safeSize),
+                            List.of(), List.of(
+                                    orderMetric(Map.of(), "Новые", SECTION_NEW, "fiber_new", "yellow"),
+                                    orderMetric(Map.of(), "Коррекция", SECTION_CORRECT, "build_circle", "pink"),
+                                    reviewMetric(Map.of(), "Выгул", SECTION_NAGUL, "directions_walk", "teal"),
+                                    new WorkerMetricResponse("Восстановление", 0, "restore", "yellow", SECTION_RECOVERY),
+                                    reviewMetric(Map.of(), "Публикация", SECTION_PUBLISH, "published_with_changes", "green"),
+                                    new WorkerMetricResponse("Плохие", 0, "money_off", "gray", SECTION_BAD),
+                                    orderMetric(Map.of(), "Все", SECTION_ALL, "dashboard", "blue")),
+                            List.of(), buildPermissions(authentication), workerSelection.options(),
+                            workerId(selectedWorker), workerSelection.available(),
+                            "Сегодня выходной. Задания появятся в рабочий день.", false,
+                            null, null, workerDailyProgress(principal, authentication, selectedWorker), accessRestriction);
                 }
 
                 if (isCurrentSectionRequest(section)) {

@@ -1,5 +1,6 @@
 package com.hunt.otziv.payments.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_messages.api.ManualPaymentAutomationControl;
 import com.hunt.otziv.contractor_payments.api.PaymentReviewTargetAuthorization;
 import com.hunt.otziv.manager.api.PaymentReviewOrderAccess;
@@ -137,7 +138,7 @@ public class SpecialistManualPaymentReviewService {
         review.setStatus(SpecialistManualPaymentReviewStatus.PENDING_DELIVERY);
         LocalDateTime requestedAt = LocalDateTime.now();
         review.setRequestedAt(requestedAt);
-        review.setDeadlineAt(requestedAt.plus(REVIEW_WINDOW));
+        review.setDeadlineAt(StaffCalendar.deadline(requestedAt, REVIEW_WINDOW));
         // No further invoice reminders while the reported receipt is checked.
         // The bank session itself remains subject to provider reconciliation.
         invoiceMessages.closePaymentAutomationForManualSettlement(orderId,

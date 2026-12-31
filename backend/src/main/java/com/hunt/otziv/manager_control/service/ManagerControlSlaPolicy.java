@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.manager_control.dto.ManagerControlConcreteItemResponse;
 import com.hunt.otziv.manager_control.model.ManagerDailyControlItem;
@@ -24,8 +25,8 @@ public class ManagerControlSlaPolicy {
         LocalDateTime started = firstObservedAt == null ? LocalDateTime.now() : firstObservedAt;
         int targetMinutes = controlCardTargetMinutes();
         int hardMinutes = controlCardHardMinutes(targetMinutes);
-        LocalDateTime target = started.plusMinutes(targetMinutes);
-        LocalDateTime hard = started.plusMinutes(hardMinutes);
+        LocalDateTime target = StaffCalendar.deadline(started, java.time.Duration.ofMinutes(targetMinutes));
+        LocalDateTime hard = StaffCalendar.deadline(started, java.time.Duration.ofMinutes(hardMinutes));
         LocalDateTime reference = completedAt == null ? LocalDateTime.now() : completedAt;
         String state = reference.isAfter(hard) ? "OVERDUE" : reference.isAfter(target) ? "LATE" : "TARGET";
         if (completedAt != null) state = "COMPLETED_" + state;

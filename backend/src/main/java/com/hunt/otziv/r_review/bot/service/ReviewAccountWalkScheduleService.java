@@ -1,5 +1,6 @@
 package com.hunt.otziv.r_review.bot.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.b_bots.model.Bot;
 import com.hunt.otziv.business_audit.service.BusinessAuditService;
 import com.hunt.otziv.config.settings.service.AppSettingService;
@@ -195,7 +196,7 @@ public class ReviewAccountWalkScheduleService implements ReviewAccountWalkingPol
 
     private LocalDate shiftDate(LocalDate date, int deltaDays) {
         LocalDate shifted = date.plusDays(deltaDays);
-        while (shifted.getDayOfWeek() == DayOfWeek.SATURDAY) {
+        while (shifted.getDayOfWeek() == DayOfWeek.SATURDAY || StaffCalendar.isDayOff(shifted)) {
             shifted = shifted.plusDays(deltaDays >= 0 ? 1 : -1);
         }
         return shifted;

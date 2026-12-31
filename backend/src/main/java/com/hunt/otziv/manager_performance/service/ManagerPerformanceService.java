@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_performance.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_chat_control.dto.ClientChatPerformanceSample;
 import com.hunt.otziv.client_chat_control.model.ClientChatUnansweredStatus;
 import com.hunt.otziv.client_chat_control.repository.ClientChatUnansweredItemRepository;
@@ -575,7 +576,7 @@ public class ManagerPerformanceService {
         return risks.stream()
                 .filter(risk -> risk.getCreatedAt() != null && risk.getResolvedAt() != null)
                 .filter(risk -> !risk.getResolvedAt().isBefore(risk.getCreatedAt()))
-                .mapToLong(risk -> Duration.between(risk.getCreatedAt(), risk.getResolvedAt()).toHours())
+                .mapToLong(risk -> StaffCalendar.elapsed(risk.getCreatedAt(), risk.getResolvedAt()).toHours())
                 .average()
                 .orElse(0);
     }
@@ -584,7 +585,7 @@ public class ManagerPerformanceService {
         List<Long> durations = items.stream()
                 .filter(item -> item.getLastClientMessageAt() != null && item.getClosedAt() != null)
                 .filter(item -> !item.getClosedAt().isBefore(item.getLastClientMessageAt()))
-                .map(item -> Duration.between(item.getLastClientMessageAt(), item.getClosedAt()).toMinutes())
+                .map(item -> StaffCalendar.elapsed(item.getLastClientMessageAt(), item.getClosedAt()).toMinutes())
                 .sorted()
                 .toList();
         if (durations.isEmpty()) {
@@ -734,7 +735,7 @@ public class ManagerPerformanceService {
         if (effectiveActionAt == null || effectiveActionAt.isBefore(startedAt)) {
             return null;
         }
-        return Duration.between(startedAt, effectiveActionAt);
+        return StaffCalendar.elapsed(startedAt, effectiveActionAt);
     }
 
     private boolean isEffectivelyClosed(

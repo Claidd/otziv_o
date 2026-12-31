@@ -1,5 +1,6 @@
 package com.hunt.otziv.review_recovery.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.r_review.repository.ReviewRepository;
 import com.hunt.otziv.review_recovery.model.ReviewRecoveryBatchStatus;
 import com.hunt.otziv.review_recovery.model.ReviewRecoveryTaskStatus;
@@ -47,13 +48,13 @@ public class ReviewRecoveryGateService {
     public LocalDate nextScheduledDate(Long orderId) {
         LocalDate today = LocalDate.now();
         if (orderId == null) {
-            return today.plusDays(RECOVERY_SCHEDULE_STEP_DAYS);
+            return StaffCalendar.nextWorkingDate(today.plusDays(RECOVERY_SCHEDULE_STEP_DAYS));
         }
         LocalDate baseDate = maxDate(
                 reviewRepository.maxPublishedDateByOrderId(orderId),
                 taskRepository.maxScheduledDateByOrderId(orderId, ReviewRecoveryTaskStatus.CANCELLED)
         );
-        return maxDate(baseDate, today).plusDays(RECOVERY_SCHEDULE_STEP_DAYS);
+        return StaffCalendar.nextWorkingDate(maxDate(baseDate, today).plusDays(RECOVERY_SCHEDULE_STEP_DAYS));
     }
 
     private LocalDate maxDate(LocalDate first, LocalDate second) {

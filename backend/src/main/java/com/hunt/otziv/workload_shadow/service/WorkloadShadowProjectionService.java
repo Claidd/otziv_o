@@ -1,5 +1,6 @@
 package com.hunt.otziv.workload_shadow.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunt.otziv.config.settings.service.AppSettingService;
@@ -101,7 +102,8 @@ public class WorkloadShadowProjectionService {
                 .filter(batch -> !batch.mandatoryExternalBlocker(intakeCutoff))
                 .toList();
         Map<Long, List<WorkBatch>> batchesByWorker = groupBatches(batches);
-        Map<Long, WorkloadClassification> deferredAndBlocked = deferredAndBlockedUnits(
+        Map<Long, WorkloadClassification> deferredAndBlocked = StaffCalendar.isDayOff(progressDate)
+                ? Map.of() : deferredAndBlockedUnits(
                 workerIds,
                 progressDate,
                 sourceBatches,
@@ -270,7 +272,7 @@ public class WorkloadShadowProjectionService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        if (ids.isEmpty() || observedAt == null) {
+        if (ids.isEmpty() || observedAt == null || StaffCalendar.isDayOff(observedAt.toLocalDate())) {
             return List.of();
         }
         WorkloadShadowSettingsResponse settings = settingsService.current();
@@ -302,6 +304,7 @@ public class WorkloadShadowProjectionService {
             WorkloadShadowSettingsResponse settings,
             int effectiveWalkMinutes
     ) {
+        if (StaffCalendar.isDayOff(date)) return List.of();
         ZoneId businessZone = settingsService.zone(settings);
         List<WorkBatch> result = new ArrayList<>();
         loadOrderBatches(workerIds, observedAt, settings, businessZone, result);
@@ -926,7 +929,8 @@ public class WorkloadShadowProjectionService {
         int transferStage = monthStats.failureDays() <= settings.allowedFailureDays()
                 ? 0
                 : Math.min(3, monthStats.failureDays() - settings.allowedFailureDays());
-        boolean recipientEligible = worker.managerLinkCount() == 1 && isRecipientEligible(
+        boolean recipientEligible = !StaffCalendar.isDayOff(progressDate)
+                && worker.managerLinkCount() == 1 && isRecipientEligible(
                 worker.acceptsCompanyTransfers(),
                 worker.workerGroupConnected(),
                 monthStats.evaluatedDays(),

@@ -1,5 +1,6 @@
 package com.hunt.otziv.r_review.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import org.springframework.security.core.Authentication;
 import com.hunt.otziv.b_bots.model.Bot;
 import com.hunt.otziv.b_bots.service.BotService;
@@ -1364,7 +1365,7 @@ public class ReviewServiceImpl implements ReviewService {
         LocalDate date = startDate;
 
         while (!date.isAfter(endDate)) {
-            if (date.getDayOfWeek() != DayOfWeek.SATURDAY) {
+            if (date.getDayOfWeek() != DayOfWeek.SATURDAY && !StaffCalendar.isDayOff(date)) {
                 candidates.add(date);
             }
             date = date.plusDays(1);

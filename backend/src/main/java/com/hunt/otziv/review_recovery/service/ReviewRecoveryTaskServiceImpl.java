@@ -1,5 +1,6 @@
 package com.hunt.otziv.review_recovery.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.worker_activity.api.WorkerAccountBlockGuard;
 import com.hunt.otziv.worker_activity.account_action.WorkerAccountActionCooldownService;
 
@@ -834,7 +835,7 @@ public class ReviewRecoveryTaskServiceImpl implements ReviewRecoveryTaskService 
                         ? null
                         : taskRepository.maxScheduledDateByArchiveOrderId(source.orderId(), ReviewRecoveryTaskStatus.CANCELLED)
         );
-        return maxDate(baseDate, LocalDate.now()).plusDays(ReviewRecoveryGateService.RECOVERY_SCHEDULE_STEP_DAYS);
+        return StaffCalendar.nextWorkingDate(maxDate(baseDate, LocalDate.now()).plusDays(ReviewRecoveryGateService.RECOVERY_SCHEDULE_STEP_DAYS));
     }
 
     private LocalDate maxDate(LocalDate first, LocalDate second) {

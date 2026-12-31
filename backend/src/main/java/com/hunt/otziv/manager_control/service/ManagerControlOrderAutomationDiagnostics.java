@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_messages.api.ClientMessageStateDecisions;
 import com.hunt.otziv.c_companies.model.Company;
 import com.hunt.otziv.c_companies.service.CompanyChatBindingPolicy;
@@ -388,7 +389,7 @@ public class ManagerControlOrderAutomationDiagnostics {
     }
 
     LocalDate managerControlWorkerOrderOverdueDate(LocalDate today) {
-        return (today == null ? LocalDate.now() : today).minusDays(WORKER_ORDER_UNCHANGED_DAYS);
+        return StaffCalendar.workingDaysBefore(today == null ? LocalDate.now() : today, WORKER_ORDER_UNCHANGED_DAYS);
     }
 
     record WorkerClientTextDecision(

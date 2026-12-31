@@ -572,6 +572,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :localDate
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
     """)
     int countByWorkerAndStatusVigul(@Param("worker") Worker worker,
                                     @Param("localDate") LocalDate localDate);
@@ -630,6 +631,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :localDate
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
         GROUP BY r.worker.id
     """)
     List<Object[]> countByWorkerIdsAndStatusVigul(@Param("workerIds") Collection<Long> workerIds,
@@ -643,6 +645,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :localDate
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
           AND r.text IS NOT NULL
           AND TRIM(r.text) <> ''
           AND LOWER(TRIM(r.text)) NOT LIKE 'текст отзыва%'
@@ -671,6 +674,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :localDate
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
           AND r.text IS NOT NULL
           AND TRIM(r.text) <> ''
           AND LOWER(TRIM(r.text)) NOT LIKE 'текст отзыва%'
@@ -691,6 +695,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :date
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
     """)
     boolean existsActiveNagulReviews(@Param("worker") Worker worker,
                                      @Param("date") LocalDate date);
@@ -840,6 +845,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
           AND r.publishedDate <= :localDate
           AND r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
         GROUP BY r.worker.id
     """)
     List<Object[]> countByWorkerIdsAndStatusVigul(@Param("workerIds") List<Long> workerIds,
@@ -894,6 +900,7 @@ public interface ReviewRepository extends CrudRepository<Review, Long> {
         LEFT JOIN r.bot b
         WHERE r.publish = false
           AND r.vigul = false
+          AND (r.walkAvailableFrom IS NULL OR r.walkAvailableFrom <= CURRENT_DATE)
           AND r.publishedDate <= :date
     """)
     long countDueToWalk(@Param("date") LocalDate date);

@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import static com.hunt.otziv.manager_control.service.ManagerControlDayLifecycle.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlConcreteSnapshotWorkflow.*;
 import static com.hunt.otziv.manager_control.service.ManagerControlProblemExamples.*;
@@ -166,6 +167,15 @@ public class ManagerControlDailySnapshotWorkflow {
 
     ManagerControlManagerResponse managerControl(Manager manager, LocalDate today, ManagerPerformanceScoreResponse managerPerformance, boolean persist, boolean includeOperationalMetrics) {
         User user = manager.getUser();
+        if (StaffCalendar.isDayOff(today)) {
+            // No synthetic completed control, quality score, task or follow-up on a day off.
+            return new ManagerControlManagerResponse(manager.getId(), user == null ? null : user.getId(),
+                    user == null ? "" : safe(user.getUsername()), managerName(manager), user == null || user.isActive(),
+                    null, "DAY_OFF", null, null, null, null, null, null, 0, "", 0, false, false,
+                    0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "GREEN",
+                    0, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of(), List.of(),
+                    0, 0, 0, 0, null);
+        }
         Map<String, Integer> orderCounts = safeMap(orderService.countOrdersByStatusToManager(manager));
         WorkerSectionCounts workerCounts = workerSectionCounts(manager, today);
         List<ManagerControlOverdueStatusResponse> overdueStatuses = overdueStatuses(manager, today);
@@ -253,6 +263,7 @@ public class ManagerControlDailySnapshotWorkflow {
      * (until 05:00) lasts and its control exists and is still open; it is never created afterwards.
      */
     boolean mayPersistControlDay(Manager manager, LocalDate date, LocalDateTime now) {
+        if (StaffCalendar.isDayOff(date)) return false;
         if (date == null || now == null || !date.isBefore(now.toLocalDate())) {
             return true;
         }

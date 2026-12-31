@@ -1,5 +1,6 @@
 package com.hunt.otziv.client_messages.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.client_messages.api.ClientMessageScenarioSwitches;
 import com.hunt.otziv.client_messages.model.ClientMessageScenario;
 import com.hunt.otziv.config.settings.api.BackgroundAutomationSettings;
@@ -12,6 +13,7 @@ final class ClientMessageAutomationPolicy {
 
     /** Master switch and pause only: for automatic senders without a scenario toggle (campaigns). */
     static boolean masterAllowed(BackgroundAutomationSettings settings, LocalDateTime now) {
+        if (StaffCalendar.offAtStorageTime(now)) return false;
         try {
             if (!settings.getBooleanFreshFailClosed(CLIENT_MESSAGES_WORKER_ENABLED, true)) return false;
             String pause = settings.getStringFresh(CLIENT_MESSAGES_PAUSED_UNTIL, null);
@@ -28,6 +30,7 @@ final class ClientMessageAutomationPolicy {
      * Unavailable settings never grant permission.
      */
     static String stopReason(BackgroundAutomationSettings settings, ClientMessageScenario scenario, LocalDateTime now) {
+        if (StaffCalendar.offAtStorageTime(now)) return "плановые отправки отложены до рабочего дня";
         try {
             if (!settings.getBooleanFreshFailClosed(CLIENT_MESSAGES_WORKER_ENABLED, true))
                 return "выключен переключатель «" + ClientMessageScenarioSwitches.MASTER_SWITCH + "»";

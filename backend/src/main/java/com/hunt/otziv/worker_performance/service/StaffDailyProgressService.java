@@ -1,5 +1,6 @@
 package com.hunt.otziv.worker_performance.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.u_users.model.User;
 import com.hunt.otziv.u_users.model.Worker;
@@ -462,7 +463,8 @@ public class StaffDailyProgressService {
         }
         LocalDate safeThroughDate = safeDate(throughDate);
         LocalDate monthStart = safeThroughDate.withDayOfMonth(1);
-        long elapsedDays = ChronoUnit.DAYS.between(monthStart, safeThroughDate) + 1;
+        long elapsedDays = Math.max(1, StaffCalendar.elapsed(monthStart.atStartOfDay(),
+                safeThroughDate.plusDays(1).atStartOfDay()).toDays());
         List<Long> visibleWorkerIds = workerIds.stream()
                 .filter(Objects::nonNull)
                 .distinct()
@@ -824,6 +826,7 @@ public class StaffDailyProgressService {
     }
 
     private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date) {
+        if (StaffCalendar.isDayOff(date)) return List.of();
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", workerIds)
                 .addValue("today", date)
@@ -885,6 +888,7 @@ public class StaffDailyProgressService {
                     WHERE r.review_worker IN (:workerIds)
                       AND r.review_publish = 0
                       AND r.review_vigul = 0
+                      AND (r.review_walk_available_from IS NULL OR r.review_walk_available_from <= :today)
                       AND r.review_publish_date <= :nagulDate
                       AND r.review_text IS NOT NULL
                       AND TRIM(r.review_text) <> ''
@@ -1949,7 +1953,7 @@ public class StaffDailyProgressService {
             LocalDateTime dayEnd = currentDate.plusDays(1).atStartOfDay();
             LocalDateTime segmentStart = max(from, dayStart);
             LocalDateTime segmentEnd = min(to, dayEnd);
-            if (segmentEnd.isAfter(segmentStart)) {
+            if (segmentEnd.isAfter(segmentStart) && !StaffCalendar.isDayOff(currentDate)) {
                 long segmentSeconds = Duration.between(segmentStart, segmentEnd).getSeconds();
                 LocalDateTime nightFrom = currentDate.atTime(nightStart);
                 LocalDateTime nightTo = nightEnd.isAfter(nightStart)
@@ -1982,8 +1986,9 @@ public class StaffDailyProgressService {
         } else {
             deadline = dueDate.plusDays(1).atStartOfDay().minusNanos(1);
         }
-        return incidentAdjustedDeadline(deadline, appSettingService.getString(
+        deadline = incidentAdjustedDeadline(deadline, appSettingService.getString(
                 "worker.progress.deadline-extension." + dueDate, ""));
+        return StaffCalendar.nextWorkingDate(deadline.toLocalDate()).atTime(deadline.toLocalTime());
     }
 
     static LocalDateTime incidentAdjustedDeadline(LocalDateTime deadline, String extendedDate) {

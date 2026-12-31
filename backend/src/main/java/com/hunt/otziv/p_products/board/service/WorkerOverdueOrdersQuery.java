@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.board.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.bad_reviews.model.BadReviewTask;
 import com.hunt.otziv.p_products.application.WorkerStaffAccessPolicy;
 import com.hunt.otziv.p_products.board.model.WorkerOverdueOrders;
@@ -9,7 +10,6 @@ import com.hunt.otziv.review_recovery.model.ReviewRecoveryTask;
 import com.hunt.otziv.u_users.model.Manager;
 import java.security.Principal;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -32,7 +32,8 @@ public class WorkerOverdueOrdersQuery {
 
     public WorkerOverdueOrders query(Principal principal, Authentication authentication) {
         LocalDate today = LocalDate.now();
-        LocalDate cutoff = today.minusDays(OVERDUE_NOTIFICATION_DAYS + 1L);
+        if (StaffCalendar.isDayOff(today)) return new WorkerOverdueOrders(OVERDUE_NOTIFICATION_DAYS, 0, List.of());
+        LocalDate cutoff = StaffCalendar.workingDaysBefore(today, OVERDUE_NOTIFICATION_DAYS + 1);
         List<Object[]> orderRows = loadOverdueOrderSummary(principal, authentication, cutoff);
         List<WorkerOverdueOrders.Section> statuses = new ArrayList<>();
         addPositiveStatus(statuses, overdueOrderSection(orderRows, today, ORDER_STATUS_NEW, "Новые"));
@@ -153,7 +154,7 @@ public class WorkerOverdueOrdersQuery {
             return 0;
         }
 
-        return ChronoUnit.DAYS.between(date, today);
+        return StaffCalendar.elapsed(date.atStartOfDay(), today.atStartOfDay()).toDays();
     }
 
     private long rowLong(Object[] row, int index) {

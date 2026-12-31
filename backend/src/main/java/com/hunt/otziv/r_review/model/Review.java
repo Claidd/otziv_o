@@ -56,6 +56,9 @@ public class Review {
     private LocalDate changed;
     @Column(name = "review_publish_date")
     private LocalDate publishedDate;
+    // Earliest day the walk can enter the queue. The publication date remains independent.
+    @Column(name = "review_walk_available_from")
+    private LocalDate walkAvailableFrom;
     @Column(name = "review_vigul")
     private boolean vigul;
     @Column(name = "review_vigul_changed_at")

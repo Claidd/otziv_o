@@ -1,5 +1,6 @@
 package com.hunt.otziv.manager_control.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.manager_control.model.ManagerDailyControlConcreteItem;
 import com.hunt.otziv.manager_control.model.ManagerDailyControlItemStatus;
 import com.hunt.otziv.manager_control.repository.ManagerDailyControlConcreteItemRepository;
@@ -42,6 +43,7 @@ public class ManagerControlWorkerReminderScheduler {
             initialDelayString = "${manager.worker-explanation-reminders.initial-delay-ms:60000}"
     )
     public void remindPendingExplanations() {
+        if (StaffCalendar.todayOff()) return;
         var acquired = leases.tryAcquire(LEASE_NAME, LEASE_DURATION);
         if (acquired.isEmpty()) {
             return;
