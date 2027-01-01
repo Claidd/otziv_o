@@ -70,6 +70,8 @@ type DayExcuseDialog = {
   day: WorkerDayResult;
 };
 
+const OVERDUE_ORDER_HINT = 'Для поздних новых заказов и коррекций срок истекает в конце следующего рабочего дня по Иркутску. Выходные по календарю пропускаются.';
+
 @Component({
   selector: 'app-team',
   imports: [AdminLayoutComponent, DailyProgressStripComponent, DatePipe, DecimalPipe, FormsModule, LoadErrorCardComponent, RouterLink],
@@ -418,7 +420,7 @@ export class TeamComponent implements OnDestroy {
           label: 'Просрочено за период',
           value: this.count(overdue),
           tone: overdue > 0 ? 'warn' : 'neutral',
-          hint: 'Заказы, которые не были выполнены день-в-день за выбранный период.'
+          hint: OVERDUE_ORDER_HINT
         },
         {
           label: 'Нарушения сети',
@@ -617,7 +619,7 @@ export class TeamComponent implements OnDestroy {
     this.pushCountRow(rows, 'Плохие закрыто', progress.badCompletedCount, `Сколько задач по плохим отзывам выполнено ${periodHint}.`);
     this.pushCountRow(rows, 'Восст. закрыто', progress.recoveryCompletedCount, `Сколько задач восстановления выполнено ${periodHint}.`);
     this.pushCountRow(rows, 'Восст. создано', progress.recoveryCreatedCount, `Сколько задач восстановления назначили специалисту ${periodHint}.`);
-    this.pushCountRow(rows, 'Просрочено заказов за период', progress.orderOverdueCount, `Заказы, которые не были выполнены день-в-день ${periodHint}.`);
+    this.pushCountRow(rows, 'Просрочено заказов за период', progress.orderOverdueCount, OVERDUE_ORDER_HINT);
     this.pushCountRow(rows, 'Просрочено карточек за период', progress.totalOverdueCount, `Все просроченные карточки в расчёте ${periodHint}.`);
     this.pushCountRow(rows, 'Смена бота', progress.botChangeCount, `Сколько раз специалист нажал «смена» у аккаунта ${periodHint}.`);
     this.pushCountRow(rows, 'Блок бота', progress.botBlockCount, `Сколько раз специалист увёл аккаунт в блок ${periodHint}.`);
@@ -636,7 +638,7 @@ export class TeamComponent implements OnDestroy {
         hint: `Доля созданных восстановлений от ${this.formatNumber(publications)} публикаций ${periodHint}.`
       });
     }
-    this.pushScoreRow(rows, 'Скорость', progress.speedScore, monthMode ? 'Средняя месячная оценка 0–100 по скорости закрытия задач.' : 'Оценка 0–100 по скорости закрытия после появления карточки. Ночное окно 00:00–10:00 не увеличивает время.');
+    this.pushScoreRow(rows, 'Скорость', progress.speedScore, monthMode ? 'Средняя месячная оценка 0–100 по скорости закрытия задач.' : 'Оценка 0–100 по скорости закрытия после появления карточки. Ночные часы и выходные по календарю исключаются из расчёта времени.');
     this.pushScoreRow(rows, 'Дисциплина', progress.disciplineScore, monthMode ? 'Средняя месячная оценка 0–100 по отсутствию просрочек.' : 'Оценка 0–100 по отсутствию просрочек.');
     this.pushScoreRow(rows, 'Нагрузка', progress.workloadScore, monthMode ? 'Средняя месячная оценка 0–100 по объёму выполненных задач.' : 'Оценка 0–100 по объёму выполненных задач относительно дневного норматива.');
 
@@ -722,7 +724,7 @@ export class TeamComponent implements OnDestroy {
     const period = this.progressMode() === 'month' ? 'Месячная эффективность' : 'Эффективность';
     return {
       value,
-      hint: `${period} ${value} из 100: 35% прогресс, 35% скорость закрытия после появления карточки, 20% дисциплина по просрочкам, 10% нагрузка. Ночное окно 00:00–10:00 не считается просрочкой.`
+      hint: `${period} ${value} из 100. Прогресс даёт 35%, скорость закрытия 35%, дисциплина 20%, нагрузка 10%. Ночные часы исключаются из расчёта скорости. Срок задания при этом не продлевается.`
     };
   }
 

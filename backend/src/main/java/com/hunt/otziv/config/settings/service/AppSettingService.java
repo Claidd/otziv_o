@@ -74,7 +74,6 @@ public class AppSettingService implements com.hunt.otziv.config.settings.api.Bac
     public static final String WORKER_PROGRESS_NIGHT_WINDOW_START_HOUR = "worker.progress.night-window-start-hour";
     public static final String WORKER_PROGRESS_NIGHT_WINDOW_END_HOUR = "worker.progress.night-window-end-hour";
     public static final String WORKER_PROGRESS_LATE_TASK_HOUR = "worker.progress.late-task-hour";
-    public static final String WORKER_PROGRESS_LATE_TASK_DEADLINE_HOUR = "worker.progress.late-task-deadline-hour";
     public static final String WORKER_PROGRESS_SPEED_TARGET_MINUTES = "worker.progress.speed-target-minutes";
     public static final String WORKER_PROGRESS_EXPECTED_DAILY_LOAD = "worker.progress.expected-daily-load";
     public static final String TELEGRAM_REPORTS_MORNING_ENABLED = "telegram.reports.morning.enabled";

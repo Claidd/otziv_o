@@ -24,7 +24,6 @@ final class StaffTaskDeadlines {
     private final LocalDate day;
     private final boolean observing;
     private final LocalTime cutoff;
-    private final LocalTime orderDeadline;
     private final Map<Key, List<Decision>> decisions = new HashMap<>();
     private final Map<Task, LocalDateTime> lateReleases = new HashMap<>();
     private final Map<LocalDate, String> extensions = new HashMap<>();
@@ -37,8 +36,6 @@ final class StaffTaskDeadlines {
         LocalTime configured = LocalTime.of(Math.clamp(hour, 0, 23), 0);
         String shiftEnd = observing ? settings.getString("workload.shadow.shift-end", "") : "";
         cutoff = shiftEnd == null || shiftEnd.isBlank() ? configured : LocalTime.parse(shiftEnd);
-        orderDeadline = LocalTime.of(Math.clamp(settings.getInt(
-                AppSettingService.WORKER_PROGRESS_LATE_TASK_DEADLINE_HOUR, 12), 0, 23), 0);
     }
 
     void readDecisions(NamedParameterJdbcTemplate jdbc, List<Long> workers) {
@@ -121,15 +118,13 @@ final class StaffTaskDeadlines {
                 ? opened : arrival;
         boolean late = late(new Key(task, arrived), episode, arrival);
         LocalDate dueDate = start.toLocalDate();
-        LocalTime time = END_OF_DAY;
         if (late && !dueDate.isAfter(arrived)) {
             dueDate = arrived.plusDays(1);
-            if ("order".equals(type)) time = orderDeadline;
         }
         String extension = extensions.computeIfAbsent(dueDate,
                 date -> settings.getString("worker.progress.deadline-extension." + date, ""));
         LocalDateTime adjusted = StaffDailyProgressService.incidentAdjustedDeadline(
-                dueDate.atTime(time), extension);
+                dueDate.atTime(END_OF_DAY), extension);
         LocalDateTime due = StaffCalendar.nextWorkingDate(adjusted.toLocalDate()).atTime(adjusted.toLocalTime());
         return new Timing(due, observing && late && arrived.equals(day));
     }

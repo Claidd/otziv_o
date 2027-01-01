@@ -21,17 +21,19 @@ class StaffTaskDeadlinesTest {
         when(settings.getBoolean("workload.shadow.observation-enabled", true)).thenReturn(enabled);
         when(settings.getString("workload.shadow.shift-end", "")).thenReturn("22:00");
         when(settings.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22)).thenReturn(22);
-        when(settings.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_DEADLINE_HOUR, 12)).thenReturn(12);
         return new StaffTaskDeadlines(settings, date);
     }
 
     @ParameterizedTest
-    @CsvSource({"PUBLISH,review_publish", "NAGUL,review_nagul", "BAD,bad_task", "RECOVERY,recovery_task"})
+    @CsvSource({"NEW,order", "CORRECTION,order", "PUBLISH,review_publish",
+            "NAGUL,review_nagul", "BAD,bad_task", "RECOVERY,recovery_task"})
     void lateTaskExcludedOnceAndDueByEndOfNextWorkingDay(String section, String type) {
         for (LocalDate date : new LocalDate[]{DAY, BACK}) {
             var p = policy(date, true);
-            p.record(7, DAY, section, section + ":23", section + ":27:time", "LATE", null, DAY.atTime(23, 15));
-            var window = p.timing(7, type, 23, DAY.atTime(10, 0), DAY.atTime(23, 14));
+            var added = DAY.atTime(21, 14);
+            p.record(7, DAY, section, section + ":23", section + ":27:time", "LATE", added, added.plusMinutes(1));
+            long item = "NEW".equals(section) ? 27 : 23;
+            var window = p.timing(7, type, item, DAY.atTime(10, 0), added);
             assertThat(window.deferred()).isEqualTo(date.equals(DAY));
             assertThat(window.due()).isEqualTo(BACK.atTime(END));
             assertThat(window.due()).isAfter(BACK.atTime(22, 0)).isBefore(BACK.plusDays(1).atStartOfDay());
@@ -43,7 +45,7 @@ class StaffTaskDeadlinesTest {
         var p = policy(DAY, true);
         var at = DAY.atTime(21, 27);
         p.record(7, DAY, "NEW", "NEW:20", "NEW:71:time", "LATE", null, at.plusMinutes(1));
-        assertThat(p.timing(7, "order", 71, at, at).due()).isEqualTo(BACK.atTime(12, 0));
+        assertThat(p.timing(7, "order", 71, at, at).due()).isEqualTo(BACK.atTime(END));
         assertThat(p.timing(7, "order", 71, at, at).deferred()).isTrue();
         assertThat(p.timing(7, "order", 20, at, at).deferred()).isFalse();
         assertThat(p.timing(8, "order", 71, at, at).deferred()).isFalse();
@@ -56,7 +58,7 @@ class StaffTaskDeadlinesTest {
     void exactlyAtCutoffBeforeNextObservation() {
         var p = policy(DAY, true);
         var at = DAY.atTime(22, 0);
-        assertThat(p.timing(7, "order", 1, at, at).due()).isEqualTo(BACK.atTime(12, 0));
+        assertThat(p.timing(7, "order", 1, at, at).due()).isEqualTo(BACK.atTime(END));
         assertThat(p.timing(7, "review_publish", 1, at, at).due()).isEqualTo(BACK.atTime(END));
         assertThat(p.timing(7, "review_publish", 1, at.minusSeconds(1), at.minusSeconds(1)).due())
                 .isEqualTo(DAY.atTime(END));
@@ -68,7 +70,7 @@ class StaffTaskDeadlinesTest {
         var p = policy(DAY, true);
         var at = DAY.atTime(20, 0);
         p.record(7, DAY, "CORRECTION", "CORRECTION:51:20261231200000000000", null, "LATE", null, at);
-        assertThat(p.timing(7, "order", 51, at, at).due()).isEqualTo(BACK.atTime(12, 0));
+        assertThat(p.timing(7, "order", 51, at, at).due()).isEqualTo(BACK.atTime(END));
         assertThat(p.timing(7, "order", 51, at.plusHours(1), at.plusHours(1)).deferred()).isFalse();
         assertThat(p.timing(7, "order", 51, at.minusDays(1), at.minusDays(1)).due())
                 .isEqualTo(DAY.minusDays(1).atTime(END));
