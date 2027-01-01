@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { exactProduct, labelsOf, inspectReviewedGoBinary } from './go-binary-inspection.mjs';
 
+const C7_CONFIG = 'sha256:7f5b0079e8c6b13cd2a767cdeb001430bdcf0db400afbaf925285d1ae29dd084';
 const C15_CONFIG = 'sha256:8084b7ee093d159c974d88ec56aad2a72f4bb939f974176759ff9233d9b58dfd';
 const PROOFS = new Map([
-  ['sha256:7f5b0079e8c6b13cd2a767cdeb001430bdcf0db400afbaf925285d1ae29dd084', {
+  [C7_CONFIG, {
     directory: 'alloy-daemon', binary: '2c21e2c85e1e88c88b3335d39c84ae5414232514aeaaea02457fef54f4c5e3dc' }],
   [C15_CONFIG, { directory: 'alloy-daemon-c15', binary: '6535f200bc605f313eae5deba4e912d35ff7236f3dd066639d8d52d8eb01e07a' }]
 ]);
@@ -102,8 +103,9 @@ export function validateAlloyProof(review, files, now = new Date()) {
     affectedPackagesPresent: 0, affectedFunctionsPresent: 0 };
 }
 
-export async function loadAlloyProof(now = new Date(), imageConfigId) {
-  const identity = PROOFS.get(imageConfigId) || PROOFS.values().next().value;
+export async function loadAlloyProof(now = new Date(), imageConfigId = C7_CONFIG) {
+  const identity = PROOFS.get(imageConfigId);
+  assert.ok(identity, 'alloy_review_image_changed');
   const proofRoot = new URL('./adjudications/' + identity.directory + '/', import.meta.url);
   const bytes = await readFile(new URL('review.json', proofRoot)), review = json(bytes), files = new Map();
   for (const entry of review.proofFiles) {
@@ -138,7 +140,11 @@ export async function adjudicateAlloyImage(report, reportBytes, immutableImageId
     imageConfigId: report.Metadata?.ImageID, immutableImageId, rawReportModified: false, decisions: [] };
   if (labelsOf(report)['org.opencontainers.image.source'] !== 'https://github.com/grafana/alloy') return { ...base, status: 'NOT_APPLICABLE' };
   try {
-    const { review, reviewSha256, closure } = await loadAlloyProof(new Date(), report.Metadata?.ImageID);
+    // Only these exact configurations can use the C7/C15 daemon reviews.
+    // Other builds retain every raw finding, even after those reviews expire.
+    assert.match(base.imageConfigId, /^sha256:[a-f0-9]{64}$/, 'alloy_image_config_invalid');
+    if (!PROOFS.has(base.imageConfigId)) return { ...base, status: 'NOT_APPLICABLE' };
+    const { review, reviewSha256, closure } = await loadAlloyProof(new Date(), base.imageConfigId);
     const decisions = matchingAlloyFindings(report, review);
     if (!decisions.length) return { ...base, status: 'NOT_APPLICABLE' };
     const observed = await inspectReviewedGoBinary(report, immutableImageId, scratch, review);
