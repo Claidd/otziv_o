@@ -293,6 +293,14 @@ public class WorkloadShadowSettingsService {
         );
     }
 
+    public int holidayExtraMinutes() {
+        return Math.max(1, appSettingService.getInt(PREFIX + "holiday-extra-minutes", 60));
+    }
+
+    public int holidayWalkLookaheadDays() {
+        return appSettingService.getInt(AppSettingService.NAGUL_LOOKAHEAD_DAYS, 14);
+    }
+
     public ZoneId zone(WorkloadShadowSettingsResponse value) {
         return ZoneId.of(value.businessZone());
     }

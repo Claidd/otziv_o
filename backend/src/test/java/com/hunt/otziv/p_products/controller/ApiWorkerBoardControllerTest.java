@@ -284,6 +284,8 @@ class ApiWorkerBoardControllerTest {
                 eq(0),
                 eq(10)
         )).thenReturn(emptyOrderPage());
+        lenient().when(orderBoardQueryService.releasedOrders(any(), any())).thenAnswer(call ->
+                ((java.util.function.Supplier<?>) call.getArgument(1)).get());
         lenient().when(orderBoardQueryService.getWorkerBoardOrderDTOAndKeywordByWorkerAll(
                 eq(principal),
                 eq(""),

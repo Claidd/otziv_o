@@ -250,7 +250,9 @@ public class ApiWorkerBoardController {
                 String trimmedKeyword = keyword == null ? "" : keyword.trim();
 
                 Page<OrderDTOList> orders = isOrderSection(boardSection)
-                        ? segment("worker.board", "orders", () -> loadOrders(principal, authentication, selectedWorker, boardSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection))
+                        ? segment("worker.board", "orders", () -> orderBoardQueryService.releasedOrders(
+                                StaffCalendar.today(), () -> loadOrders(principal, authentication, selectedWorker,
+                                        boardSection, trimmedKeyword, safePageNumber, safePageSize, normalizedSortDirection)))
                         : emptyPage(safePageNumber, safePageSize);
                 if (hasOnlyWorkerRole(authentication)) {
                     orders.forEach(this::removeFinancialData);
@@ -942,7 +944,8 @@ public class ApiWorkerBoardController {
         // wait for a client remain visible in "New"/"Correction", so they must be
         // included here as well. Actionable counts are still used separately for
         // the publication flow lock below.
-        Map<String, Integer> orderCounts = countVisibleOrderMetrics(principal, authentication, selectedWorker);
+        Map<String, Integer> orderCounts = orderBoardQueryService.releasedOrders(
+                StaffCalendar.today(), () -> countVisibleOrderMetrics(principal, authentication, selectedWorker));
         Map<String, Integer> reviewCounts = selectedWorker != null
                 ? Map.of(
                         SECTION_PUBLISH, reviewService.countOrdersByWorkerAndStatusPublish(selectedWorker, LocalDate.now()),

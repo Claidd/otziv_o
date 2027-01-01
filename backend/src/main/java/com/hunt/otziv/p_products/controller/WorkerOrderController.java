@@ -36,6 +36,7 @@ public class WorkerOrderController {
 
     private final PromoTextService promoTextService;
     private final OrderService orderService;
+    private final com.hunt.otziv.p_products.board.service.OrderBoardQueryService orderBoardQueryService;
     private final ReviewService reviewService;
     private final BotService botService;
     private final AppSettingService appSettingService;
@@ -119,7 +120,8 @@ public class WorkerOrderController {
             log.info("Зашли список всех заказов для Работника: - {}", principal != null ? principal.getName() : "Гость");
             model.addAttribute("TitleName", "Новые");
             model.addAttribute("promoTexts", promoTextService.getAllPromoTexts());
-            model.addAttribute("orders", orderService.getAllOrderDTOAndKeywordByWorker(principal, keyword,"Новый", pageNumber, pageSize));
+            model.addAttribute("orders", orderBoardQueryService.releasedOrders(
+                    com.hunt.otziv.common.StaffCalendar.today(), () -> orderService.getAllOrderDTOAndKeywordByWorker(principal, keyword,"Новый", pageNumber, pageSize)));
             checkTimeMethod("Время выполнения WorkerOrderController/worker/new_orders для Работника: ", startTime, principal);
             return "products/orders/new_orders_worker";
         }
@@ -159,7 +161,8 @@ public class WorkerOrderController {
             log.info("Зашли список всех заказов для Работника: - {}", principal != null ? principal.getName() : "Гость");
             model.addAttribute("TitleName", "Коррекция" + principal.getName());
             model.addAttribute("promoTexts", promoTextService.getAllPromoTexts());
-            model.addAttribute("orders", orderService.getAllOrderDTOAndKeywordByWorker(principal, keyword, "Коррекция", pageNumber, pageSize));
+            model.addAttribute("orders", orderBoardQueryService.releasedOrders(
+                    com.hunt.otziv.common.StaffCalendar.today(), () -> orderService.getAllOrderDTOAndKeywordByWorker(principal, keyword, "Коррекция", pageNumber, pageSize)));
             checkTimeMethod("Время выполнения WorkerOrderController/worker/correct для Работника: ", startTime, principal);
             return "products/orders/correct_orders_worker";
         }
@@ -326,7 +329,8 @@ public class WorkerOrderController {
             log.info("Зашли список всех заказов для Работника" + principal.getName());
             model.addAttribute("TitleName", "Все");
             model.addAttribute("promoTexts", promoTextService.getAllPromoTexts());
-            model.addAttribute("orders", orderService.getAllOrderDTOAndKeywordByWorkerAll(principal, keyword, pageNumber, pageSize));
+            model.addAttribute("orders", orderBoardQueryService.releasedOrders(
+                    com.hunt.otziv.common.StaffCalendar.today(), () -> orderService.getAllOrderDTOAndKeywordByWorkerAll(principal, keyword, pageNumber, pageSize)));
             checkTimeMethod("Время выполнения WorkerOrderController/worker/all_orders для Работника: ", startTime, principal);
             return "products/orders/all_orders_worker";
         }

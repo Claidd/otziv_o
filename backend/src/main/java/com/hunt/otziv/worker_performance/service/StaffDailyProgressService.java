@@ -292,14 +292,16 @@ public class StaffDailyProgressService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        List<ActiveWorkItem> activeItems = activeItems(workerIds, safeDate);
+        StaffTaskDeadlines deadlines = taskDeadlines(safeDate);
+        deadlines.readDecisions(jdbc, workerIds);
+        List<ActiveWorkItem> activeItems = activeItems(workerIds, safeDate, deadlines);
         if (ignoreOpenedAtOrAfter != null) {
             activeItems = activeItems.stream()
                     .filter(item -> includedInEndOfDay(item.addedAt(), ignoreOpenedAtOrAfter))
                     .toList();
         }
         Map<Long, WorkerActiveStats> active = activeStats(activeItems, safeDate);
-        Map<Long, WorkerCompletionStats> completed = completionStats(workerIds, safeDate);
+        Map<Long, WorkerCompletionStats> completed = completionStats(workerIds, safeDate, deadlines);
         Map<Long, WorkerActivityStats> activity = activityStats(workerUserIds, safeDate);
         Map<Long, WorkerAuxStats> aux = auxStats(workerIds, workerUserIds, workerUserIdByWorkerId, safeDate);
         Map<Long, Reached100State> reached100States = reached100States(workerIds, safeDate);
@@ -475,6 +477,7 @@ public class StaffDailyProgressService {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", visibleWorkerIds)
                 .addValue("from", monthStart)
+                .addValue("daysOff", monthlyDaysOff(monthStart))
                 .addValue("to", safeThroughDate.plusDays(1));
 
         Map<Long, Long> result = new LinkedHashMap<>();
@@ -484,6 +487,7 @@ public class StaffDailyProgressService {
                 WHERE worker_id IN (:workerIds)
                   AND progress_date >= :from
                   AND progress_date < :to
+                  AND progress_date NOT IN (:daysOff)
                 GROUP BY worker_id
                 """, params).forEach(row -> result.put(
                 longValue(row.get("worker_id")),
@@ -825,7 +829,17 @@ public class StaffDailyProgressService {
         );
     }
 
-    private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date) {
+    private StaffTaskDeadlines taskDeadlines(LocalDate date) {
+        boolean observing = appSettingService.getBoolean(WORKLOAD_SHADOW_OBSERVATION_ENABLED, true);
+        String shiftEnd = observing ? appSettingService.getString("workload.shadow.shift-end", "") : "";
+        LocalTime cutoff = shiftEnd == null || shiftEnd.isBlank()
+                ? LocalTime.of(clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22)), 0)
+                : LocalTime.parse(shiftEnd);
+        return new StaffTaskDeadlines(date, observing, cutoff,
+                due -> appSettingService.getString("worker.progress.deadline-extension." + due, ""));
+    }
+
+    private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date, StaffTaskDeadlines deadlines) {
         if (StaffCalendar.isDayOff(date)) return List.of();
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", workerIds)
@@ -850,10 +864,15 @@ public class StaffDailyProgressService {
                            'order' AS item_type,
                            o.order_id AS item_id,
                            NULL AS bot_id,
-                           COALESCE(o.order_status_changed_at, TIMESTAMP(o.order_created) + INTERVAL 10 HOUR) AS opened_at
+                           COALESCE(TIMESTAMP(rel.available_from), o.order_status_changed_at,
+                                    TIMESTAMP(o.order_created) + INTERVAL 10 HOUR) AS opened_at
                     FROM orders o
                     JOIN order_statuses s ON s.order_status_id = o.order_status
+                    LEFT JOIN staff_order_releases rel ON rel.order_id = o.order_id
+                      AND rel.worker_id = o.order_worker AND rel.status_id = o.order_status
+                      AND rel.entered_at = o.order_status_changed_at
                     WHERE o.order_worker IN (:workerIds)
+                      AND (rel.available_from IS NULL OR rel.available_from <= :today)
                       AND COALESCE(o.order_complete, 0) = 0
                       AND s.order_status_title IN ('Новый', 'Коррекция')
                       AND o.order_waiting_for_client = FALSE
@@ -976,14 +995,15 @@ public class StaffDailyProgressService {
                 LEFT JOIN worker_work_item_lifecycle lifecycle
                   ON lifecycle.work_item_key = CONCAT(active_items.item_type, ':', active_items.item_id)
                 WHERE active_items.worker_id IS NOT NULL
-                """, params).forEach(row -> result.add(new ActiveWorkItem(
-                longValue(row.get("worker_id")),
-                stringValue(row.get("item_type")),
-                longValue(row.get("item_id")),
-                toLocalDateTime(row.get("opened_at")),
-                effectiveAddedAt(row, observedAt),
-                booleanValue(row.get("account_blocked"))
-        )));
+                """, params).forEach(row -> {
+            long worker = longValue(row.get("worker_id"));
+            String type = stringValue(row.get("item_type"));
+            long id = longValue(row.get("item_id"));
+            LocalDateTime opened = toLocalDateTime(row.get("opened_at"));
+            LocalDateTime added = effectiveAddedAt(row, observedAt);
+            result.add(new ActiveWorkItem(worker, type, id, opened, added,
+                    booleanValue(row.get("account_blocked")), deadlines.timing(worker, type, id, opened, added)));
+        });
         return result;
     }
 
@@ -1001,8 +1021,10 @@ public class StaffDailyProgressService {
                     stats.accountBlocked++;
                     continue;
                 }
+                // Retain the lifecycle record even when this item is outside today's goal.
+                if (item.timing().deferred()) continue;
                 stats.active++;
-                LocalDateTime dueAt = dueAt(item.itemType(), laterOf(item.openedAt(), item.addedAt()));
+                LocalDateTime dueAt = item.timing().due();
                 if (dueAt != null && evaluationAt.isAfter(dueAt)) {
                     stats.totalOverdue++;
                     if (TYPE_ORDER.equals(item.itemType())) {
@@ -1016,7 +1038,8 @@ public class StaffDailyProgressService {
         return result;
     }
 
-    private Map<Long, WorkerCompletionStats> completionStats(List<Long> workerIds, LocalDate date) {
+    private Map<Long, WorkerCompletionStats> completionStats(
+            List<Long> workerIds, LocalDate date, StaffTaskDeadlines deadlines) {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", workerIds)
                 .addValue("from", date.atStartOfDay())
@@ -1028,7 +1051,8 @@ public class StaffDailyProgressService {
                 SELECT completed_items.worker_id,
                        completed_items.item_type,
                        completed_items.item_id,
-                       completed_items.opened_at,
+                       GREATEST(completed_items.opened_at,
+                                COALESCE(TIMESTAMP(rel.available_from), completed_items.opened_at)) AS opened_at,
                        completed_items.done_at,
                        COALESCE(lifecycle.available_at, lifecycle.opened_at, completed_items.opened_at) AS added_at,
                        lifecycle.created_at AS first_seen_at,
@@ -1132,6 +1156,9 @@ public class StaffDailyProgressService {
                       AND t.review_recovery_task_status = 'DONE'
                       AND t.review_recovery_task_completed_date = :date
                 ) completed_items
+                LEFT JOIN staff_order_releases rel ON completed_items.item_type = 'order'
+                  AND rel.order_id = completed_items.item_id AND rel.worker_id = completed_items.worker_id
+                  AND rel.entered_at <= completed_items.done_at AND rel.available_from <= DATE(completed_items.done_at)
                 LEFT JOIN worker_work_item_lifecycle lifecycle
                   ON lifecycle.work_item_key = CONCAT(completed_items.item_type, ':', completed_items.item_id)
                 WHERE completed_items.worker_id IS NOT NULL
@@ -1140,16 +1167,12 @@ public class StaffDailyProgressService {
             LocalDateTime doneAt = toLocalDateTime(row.get("done_at"));
             LocalDateTime addedAt = effectiveCompletedAddedAt(row, doneAt);
             LocalDateTime workStartedAt = laterOf(openedAt, addedAt);
-            CompletedItem item = new CompletedItem(
-                        longValue(row.get("worker_id")),
-                        stringValue(row.get("item_type")),
-                        longValue(row.get("item_id")),
-                        openedAt,
-                        addedAt,
-                        doneAt,
-                        effectiveSeconds(workStartedAt, doneAt),
-                        isOverdue(stringValue(row.get("item_type")), workStartedAt, doneAt)
-                );
+            long worker = longValue(row.get("worker_id"));
+            String type = stringValue(row.get("item_type"));
+            long id = longValue(row.get("item_id"));
+            LocalDateTime due = deadlines.timing(worker, type, id, openedAt, addedAt, doneAt).due();
+            CompletedItem item = new CompletedItem(worker, type, id, openedAt, addedAt, doneAt,
+                    effectiveSeconds(workStartedAt, doneAt), due, due != null && doneAt.isAfter(due));
             // A completed action belongs to its done_at calendar day. The
             // 22:00 cutoff shifts only unfinished work; filtering completions
             // here would lose work finished after 22:00 from both days.
@@ -1461,6 +1484,7 @@ public class StaffDailyProgressService {
                         item.itemId(),
                         item.openedAt(),
                         item.addedAt(),
+                        item.timing().due(),
                         null,
                         true,
                         0,
@@ -1480,6 +1504,7 @@ public class StaffDailyProgressService {
                             item.itemId(),
                             item.openedAt(),
                             item.addedAt(),
+                            item.due(),
                             item.doneAt(),
                             false,
                             item.durationSeconds(),
@@ -1563,6 +1588,7 @@ public class StaffDailyProgressService {
             Long itemId,
             LocalDateTime openedAt,
             LocalDateTime availableAt,
+            LocalDateTime due,
             LocalDateTime closedAt,
             boolean active,
             long effectiveCloseSeconds,
@@ -1579,7 +1605,7 @@ public class StaffDailyProgressService {
                 .addValue("itemId", itemId)
                 .addValue("openedAt", safeOpenedAt)
                 .addValue("availableAt", safeAvailableAt)
-                .addValue("dueAt", dueAt(itemType, laterOf(safeOpenedAt, safeAvailableAt)))
+                .addValue("dueAt", due)
                 .addValue("closedAt", closedAt)
                 .addValue("effectiveCloseSeconds", Math.max(0, effectiveCloseSeconds))
                 .addValue("active", active)
@@ -1720,6 +1746,13 @@ public class StaffDailyProgressService {
                 """, params);
     }
 
+    // JDBC collection binding requires a nonempty list. The fallback is outside the queried month.
+    private static List<LocalDate> monthlyDaysOff(LocalDate first) {
+        List<LocalDate> dates = StaffCalendar.daysOff().stream()
+                .filter(day -> !day.isBefore(first) && day.isBefore(first.plusMonths(1))).toList();
+        return dates.isEmpty() ? List.of(first.minusDays(1)) : dates;
+    }
+
     private void rebuildMonthly(LocalDate monthStart, boolean closed) {
         if (!appSettingService.getBoolean(AppSettingService.WORKER_PROGRESS_MONTHLY_AGGREGATE_ENABLED, true)) {
             return;
@@ -1727,6 +1760,7 @@ public class StaffDailyProgressService {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("monthStart", monthStart)
                 .addValue("nextMonth", monthStart.plusMonths(1))
+                .addValue("daysOff", monthlyDaysOff(monthStart))
                 .addValue("closed", closed);
         // INSERT ... SELECT in MySQL REPEATABLE READ takes shared locks on
         // workers/activity rows, reversing the account-command lock order. Read
@@ -1742,9 +1776,9 @@ public class StaffDailyProgressService {
         };
         List<MapSqlParameterSource> rows = jdbc.query("""
                 SELECT :monthStart,
-                       d.worker_id,
-                       MAX(d.worker_user_id),
-                       COUNT(*),
+                       roster.worker_id,
+                       MAX(roster.worker_user_id),
+                       COUNT(d.progress_date),
                        SUM(d.completed_count),
                        SUM(d.active_count),
                        SUM(d.total_count),
@@ -1762,8 +1796,10 @@ public class StaffDailyProgressService {
                        CASE WHEN :closed THEN SUM(d.publish_completed_count) ELSE (
                            SELECT COUNT(*)
                            FROM reviews monthly_review
-                           WHERE monthly_review.review_worker = d.worker_id
+                           WHERE monthly_review.review_worker = roster.worker_id
                              AND monthly_review.review_publish = 1
+                             AND COALESCE(DATE(monthly_review.review_published_marked_at),
+                                          monthly_review.review_changed) NOT IN (:daysOff)
                              AND ((monthly_review.review_published_marked_at >= :monthStart
                                    AND monthly_review.review_published_marked_at < :nextMonth)
                                OR (monthly_review.review_published_marked_at IS NULL
@@ -1777,9 +1813,10 @@ public class StaffDailyProgressService {
                        CASE WHEN :closed THEN SUM(d.recovery_created_count) ELSE (
                            SELECT COUNT(*)
                            FROM review_recovery_tasks monthly_recovery
-                           WHERE monthly_recovery.review_recovery_task_worker = d.worker_id
+                           WHERE monthly_recovery.review_recovery_task_worker = roster.worker_id
                              AND monthly_recovery.review_recovery_task_created_at >= :monthStart
                              AND monthly_recovery.review_recovery_task_created_at < :nextMonth
+                             AND DATE(monthly_recovery.review_recovery_task_created_at) NOT IN (:daysOff)
                        ) END,
                        SUM(d.order_overdue_count),
                        SUM(d.total_overdue_count),
@@ -1797,9 +1834,10 @@ public class StaffDailyProgressService {
                            FROM workers monthly_worker
                            JOIN worker_activity_events monthly_change
                              ON monthly_change.worker_user_id = monthly_worker.user_id
-                           WHERE monthly_worker.worker_id = d.worker_id
+                           WHERE monthly_worker.worker_id = roster.worker_id
                              AND monthly_change.created_at >= :monthStart
                              AND monthly_change.created_at < :nextMonth
+                             AND DATE(monthly_change.created_at) NOT IN (:daysOff)
                              AND monthly_change.action IN ('REVIEW_BOT_CHANGE', 'BAD_TASK_BOT_CHANGE', 'RECOVERY_TASK_BOT_CHANGE')
                        ) END,
                        CASE WHEN :closed THEN SUM(d.bot_block_count) ELSE (
@@ -1807,26 +1845,33 @@ public class StaffDailyProgressService {
                            FROM workers monthly_worker
                            JOIN worker_activity_events monthly_block
                              ON monthly_block.worker_user_id = monthly_worker.user_id
-                           WHERE monthly_worker.worker_id = d.worker_id
+                           WHERE monthly_worker.worker_id = roster.worker_id
                              AND monthly_block.created_at >= :monthStart
                              AND monthly_block.created_at < :nextMonth
+                             AND DATE(monthly_block.created_at) NOT IN (:daysOff)
                              AND monthly_block.action = 'REVIEW_BOT_DEACTIVATE'
                        ) END,
                        SUM(d.load_score),
                        AVG(d.efficiency_score),
                        :closed
-                 FROM worker_daily_performance d
+                 FROM (
+                    SELECT worker_id, MAX(worker_user_id) worker_user_id FROM worker_daily_performance
+                    WHERE progress_date >= :monthStart AND progress_date < :nextMonth GROUP BY worker_id
+                 ) roster
+                 LEFT JOIN worker_daily_performance d
+                        ON d.worker_id = roster.worker_id AND d.progress_date >= :monthStart
+                       AND d.progress_date < :nextMonth AND d.progress_date NOT IN (:daysOff)
                  LEFT JOIN workload_shadow_worker_daily shadow_daily
                         ON shadow_daily.progress_date = d.progress_date
-                       AND shadow_daily.worker_id = d.worker_id
-                 WHERE d.progress_date >= :monthStart
-                  AND d.progress_date < :nextMonth
-                GROUP BY d.worker_id
-                ORDER BY d.worker_id
+                       AND shadow_daily.worker_id = roster.worker_id
+                GROUP BY roster.worker_id
+                ORDER BY roster.worker_id
                 """, params, (row, index) -> {
             MapSqlParameterSource values = new MapSqlParameterSource();
             for (int column = 0; column < columns.length; column++) {
-                values.addValue(columns[column], row.getObject(column + 1));
+                // Replace a stale holiday-only aggregate with a real zero-day row.
+                Object value = row.getObject(column + 1);
+                values.addValue(columns[column], value == null && column >= 3 ? 0 : value);
             }
             return values;
         });
@@ -1965,30 +2010,6 @@ public class StaffDailyProgressService {
             currentDate = currentDate.plusDays(1);
         }
         return Math.max(0, seconds);
-    }
-
-    private boolean isOverdue(String itemType, LocalDateTime openedAt, LocalDateTime checkedAt) {
-        LocalDateTime dueAt = dueAt(itemType, openedAt);
-        return dueAt != null && checkedAt != null && checkedAt.isAfter(dueAt);
-    }
-
-    private LocalDateTime dueAt(String itemType, LocalDateTime openedAt) {
-        if (openedAt == null) {
-            return null;
-        }
-        int lateTaskHour = clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22));
-        int lateDeadlineHour = clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_DEADLINE_HOUR, 12));
-        LocalDate dueDate = openedAt.toLocalDate();
-        LocalDateTime deadline;
-        if (TYPE_ORDER.equals(itemType) && openedAt.toLocalTime().getHour() >= lateTaskHour) {
-            dueDate = dueDate.plusDays(1);
-            deadline = dueDate.atTime(lateDeadlineHour, 0);
-        } else {
-            deadline = dueDate.plusDays(1).atStartOfDay().minusNanos(1);
-        }
-        deadline = incidentAdjustedDeadline(deadline, appSettingService.getString(
-                "worker.progress.deadline-extension." + dueDate, ""));
-        return StaffCalendar.nextWorkingDate(deadline.toLocalDate()).atTime(deadline.toLocalTime());
     }
 
     static LocalDateTime incidentAdjustedDeadline(LocalDateTime deadline, String extendedDate) {
@@ -2145,7 +2166,8 @@ public class StaffDailyProgressService {
             Long itemId,
             LocalDateTime openedAt,
             LocalDateTime addedAt,
-            boolean accountBlocked
+            boolean accountBlocked,
+            StaffTaskDeadlines.Timing timing
     ) {
     }
 
@@ -2157,6 +2179,7 @@ public class StaffDailyProgressService {
             LocalDateTime addedAt,
             LocalDateTime doneAt,
             long durationSeconds,
+            LocalDateTime due,
             boolean overdue
     ) {
     }

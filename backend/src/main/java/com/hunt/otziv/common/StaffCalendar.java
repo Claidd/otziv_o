@@ -21,6 +21,14 @@ public final class StaffCalendar {
                 .map(LocalDate::parse).collect(Collectors.toUnmodifiableSet());
     }
 
+    public static LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+
+    public static Set<LocalDate> daysOff() {
+        return DAYS_OFF;
+    }
+
     public static boolean isDayOff(LocalDate date) {
         return date != null && DAYS_OFF.contains(date);
     }

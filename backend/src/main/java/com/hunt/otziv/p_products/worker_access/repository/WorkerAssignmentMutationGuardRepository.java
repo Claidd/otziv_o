@@ -17,6 +17,14 @@ public interface WorkerAssignmentMutationGuardRepository
         extends Repository<Worker, Long> {
 
     @Query(value = """
+            SELECT COUNT(*) FROM staff_order_releases rel
+            JOIN orders o ON o.order_id = rel.order_id AND o.order_status = rel.status_id
+             AND o.order_worker = rel.worker_id AND o.order_status_changed_at = rel.entered_at
+            WHERE rel.order_id = :orderId AND rel.available_from > :today AND o.order_waiting_for_client = 0
+            """, nativeQuery = true)
+    long countUnreleased(@Param("orderId") long orderId, @Param("today") java.time.LocalDate today);
+
+    @Query(value = """
             SELECT orders.order_id
             FROM reviews review
             JOIN order_details detail

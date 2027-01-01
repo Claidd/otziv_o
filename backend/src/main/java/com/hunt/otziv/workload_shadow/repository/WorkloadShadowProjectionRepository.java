@@ -302,6 +302,7 @@ public interface WorkloadShadowProjectionRepository
                            AS lifecycle_excluded,
                        tracked_order.exclusion_reason AS lifecycle_exclusion_reason,
                         COALESCE(
+                            TIMESTAMP(rel.available_from),
                             CASE
                                 WHEN orders.order_status_changed_at <= :observedAt
                                 THEN orders.order_status_changed_at
@@ -314,11 +315,15 @@ public interface WorkloadShadowProjectionRepository
                         ) AS available_at
                 FROM orders
                 JOIN order_statuses status ON status.order_status_id = orders.order_status
+                LEFT JOIN staff_order_releases rel ON rel.order_id = orders.order_id
+                  AND rel.worker_id = orders.order_worker AND rel.status_id = orders.order_status
+                  AND rel.entered_at = orders.order_status_changed_at
                 LEFT JOIN order_status_audit status_audit
                   ON status_audit.order_id = orders.order_id
                 LEFT JOIN worker_work_item_lifecycle tracked_order
                   ON tracked_order.work_item_key = CONCAT('order:', orders.order_id)
                 WHERE orders.order_worker IN (:workerIds)
+                  AND (rel.available_from IS NULL OR rel.available_from <= DATE(:observedAt))
                   AND (tracked_order.created_at IS NULL
                        OR tracked_order.created_at <= :observedAt)
                   AND COALESCE(orders.order_complete, FALSE) = FALSE

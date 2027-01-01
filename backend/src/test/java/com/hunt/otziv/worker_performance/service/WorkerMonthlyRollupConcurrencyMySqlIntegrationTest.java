@@ -3,6 +3,7 @@ package com.hunt.otziv.worker_performance.service;
 import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.workload_shadow.service.WorkloadShadowProgressReadService;
 import java.time.LocalDate;
+import com.hunt.otziv.common.StaffCalendar;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -75,6 +76,30 @@ class WorkerMonthlyRollupConcurrencyMySqlIntegrationTest {
         jdbc.execute("CREATE TABLE worker_activity_events(id BIGINT AUTO_INCREMENT PRIMARY KEY,worker_user_id BIGINT,action VARCHAR(64),created_at DATETIME(6),INDEX idx_worker_activity_action_created(action,created_at)) ENGINE=InnoDB");
         jdbc.update("INSERT INTO worker_daily_performance(progress_date,worker_id,worker_user_id,completed_count,total_count) VALUES(?,7,17,10,10)", month);
         jdbc.execute("INSERT INTO worker_activity_events(worker_user_id,action,created_at) VALUES(17,'REVIEW_BOT_CHANGE','2026-11-01 12:00:00')");
+    }
+
+    @Test void holidayOnlyMonthResetsStaleAggregateAndFirstWorkingDayIsNotDiluted() {
+        service.rebuildMonthlyAggregates(month, false);
+        try (var calendar = org.mockito.Mockito.mockStatic(StaffCalendar.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            calendar.when(StaffCalendar::daysOff).thenReturn(java.util.Set.of(month));
+            service.rebuildMonthlyAggregates(month, false);
+            assertThat(jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM worker_performance_monthly
+                    WHERE worker_id=7 AND working_days=0 AND completed_count=0 AND bot_change_count=0
+                    """, Integer.class)).isEqualTo(1);
+            jdbc.update("""
+                    INSERT INTO worker_daily_performance(progress_date,worker_id,worker_user_id,
+                         completed_count,total_count,efficiency_score,reached_100)
+                    VALUES(?,7,17,3,3,97,1)
+                    """, month.plusDays(1));
+            for (boolean closed : List.of(false, true)) {
+                service.rebuildMonthlyAggregates(month, closed);
+                assertThat(jdbc.queryForObject("""
+                        SELECT COUNT(*) FROM worker_performance_monthly WHERE worker_id=7 AND working_days=1
+                          AND completed_count=3 AND average_efficiency_score=97 AND reached_100_days=1
+                        """, Integer.class)).isEqualTo(1);
+            }
+        }
     }
 
     @Test void accountAuditAndMonthlyRollupBothCommitWhileTheWorkerRowIsLocked() throws Exception {
