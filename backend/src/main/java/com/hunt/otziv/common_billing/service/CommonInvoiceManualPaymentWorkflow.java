@@ -990,12 +990,10 @@ public class CommonInvoiceManualPaymentWorkflow {
         invoiceDelivery.ensureCommonInvoiceNotNeedsAttention(invoice);
     }
 
-    /**
-     * Recording money the client paid is never held by an automatic reminder that still waits for the
-     * autoresponder: the payment makes it obsolete, so it is retired first (invoice locked by the caller).
-     */
+    // A receipt takes precedence over a waiting reminder. A leased or uncertain
+    // operation still fails the normal in-progress check below.
     void ensurePaymentMayBeRecorded(CommonInvoice invoice) {
-        invoiceDelivery.retireWaitingReminder(invoice, "manual_payment_recorded");
+        settlementService.retireReminderForPayment(invoice);
         ensureCommonInvoiceNotNeedsAttention(invoice);
     }
 

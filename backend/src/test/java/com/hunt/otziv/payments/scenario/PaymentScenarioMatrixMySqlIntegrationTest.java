@@ -1899,6 +1899,42 @@ class PaymentScenarioMatrixMySqlIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("26 Оплата общего счёта при ожидающем ручном напоминании, откат и повтор")
+    void s26_receiptAndRetirementOfAnUndispatchedManualReminderCommitTogether() {
+        Person anna = world.specialist("Анна Специалист");
+        world.payable(anna, ContractorRole.SPECIALIST, 10_000_00);
+        CommonInvoiceSeed invoice = world.commonInvoice("Связь",
+                world.order(world.company("Кафе"), anna, 2_000_00, STATUS_PUBLISHED));
+        issue(invoice);
+        login(world.manager);
+        var recipient = candidate(invoice, anna.specialistProfileId);
+        int sentBefore = clientMessages.size();
+        billing.sendManualReminder(invoice.invoiceId());
+        String operation = (String) invoice(invoice).get("payment_message_operation_id");
+        when(clientChat.hasNoRecordedOperation(operation)).thenReturn(true);
+        assertThat(queueRow(operation)).containsEntry("state", "QUEUED").containsEntry("dispatch_started_at", null);
+
+        var wrongAmount = receipt("Неверная сумма", row("r1", recipient, 1_999_00));
+        assertThatThrownBy(() -> billing.markPaidWithAttributions(invoice.invoiceId(), wrongAmount, world.manager.auth()))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(queueRow(operation)).containsEntry("state", "QUEUED").containsEntry("reviewed_at", null);
+        assertThat(invoice(invoice)).containsEntry("status", "INVOICED")
+                .containsEntry("payment_message_operation_id", operation).containsEntry("last_error", "message_send_in_progress");
+
+        var confirmed = receipt("Перевод на карту получателя", row("r1", recipient, 2_000_00));
+        billing.markPaidWithAttributions(invoice.invoiceId(), confirmed, world.manager.auth());
+        billing.markPaidWithAttributions(invoice.invoiceId(), confirmed, world.manager.auth());
+        deliverQueuedClientMessages();
+        assertThat(queueRow(operation)).containsEntry("state", "SUPERSEDED")
+                .containsEntry("error_code", "manual_payment_recorded").containsEntry("dispatch_started_at", null);
+        Map<String, Object> paid = invoice(invoice);
+        assertThat(paid).containsEntry("status", "PAID").containsEntry("payment_message_operation_id", null)
+                .containsEntry("last_error", null).containsEntry("next_reminder_at", null);
+        assertThat(num(paid, "paid_kopecks")).isEqualTo(2_000_00);
+        assertThat(clientMessages).hasSize(sentBefore);
+    }
+
     /** The automatic reminder falls due outside the business window: queued, held by the worker, not sent. */
     private String heldReminder(CommonInvoiceSeed invoice) {
         jdbc.update("UPDATE common_invoices SET next_reminder_at = ? WHERE invoice_id = ?",

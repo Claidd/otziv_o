@@ -4,6 +4,9 @@ import com.hunt.otziv.client_messages.api.BackgroundDispatchBudget;
 import com.hunt.otziv.client_messages.api.ClientMessageDelivery;
 import com.hunt.otziv.client_messages.dto.ClientMessageSendResult;
 import java.util.Optional;
+import com.hunt.otziv.common.StaffCalendar;
+import java.time.LocalDate;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,6 +21,62 @@ class CommonInvoiceBadReviewDispatchTest {
     private final CommonInvoiceMessageWorker worker = new CommonInvoiceMessageWorker(queue, invoices, delivery);
     private final PreparedCommonInvoiceMessage notice = new PreparedCommonInvoiceMessage(374L, null, "sender", "group",
             "Обновлённый счёт", null, false, false, false, "bad-review-invoice:374:2", false, null, 340000);
+
+    @ParameterizedTest
+    @ValueSource(strings = {"outside_business_window", "daily_limit", "rate_limited", "automation_paused"})
+    void holidayManualReminderResumesOnlyWithBudget(String hold) {
+        var holiday = LocalDate.of(2027, 1, 1);
+        var reminder = new PreparedCommonInvoiceMessage(439L, null, "sender", "group", "Напоминание", null,
+                true, true, false, "invoice-message:439:op", false, null, 200000);
+        var first = new CommonInvoiceMessageQueue.Claim(reminder.operationId(), 439L, "QUEUED", 0, "first");
+        var second = new CommonInvoiceMessageQueue.Claim(reminder.operationId(), 439L, "RETRYABLE", 0, "second");
+        ReflectionTestUtils.setField(worker, "dispatchBudget", budget);
+        try (var calendar = mockStatic(StaffCalendar.class)) {
+            calendar.when(StaffCalendar::todayOff).thenReturn(true);
+            worker.tick();
+            verifyNoInteractions(queue, invoices, delivery, budget);
+            calendar.when(StaffCalendar::todayOff).thenReturn(false);
+            calendar.when(StaffCalendar::daysOff).thenReturn(Set.of(holiday));
+            calendar.when(StaffCalendar::today).thenReturn(holiday.plusDays(6));
+            when(queue.claim()).thenReturn(Optional.of(first), Optional.empty(), Optional.of(second), Optional.empty());
+            when(queue.snapshot(reminder.operationId())).thenReturn(reminder);
+            when(queue.preparedAt(reminder.operationId())).thenReturn(holiday.atTime(19, 19));
+            when(invoices.messageDeliveryEnabled()).thenReturn(true);
+            when(invoices.queuedMessageMayDispatch(reminder)).thenReturn(true);
+            var slot = holiday.plusDays(6).atTime(10, 0);
+            when(budget.reserveForSender(BackgroundDispatchBudget.Purpose.PAYMENT_REMINDER, "COMMON_INVOICE",
+                    439L, reminder.chatCompany(), "sender"))
+                    .thenReturn(new BackgroundDispatchBudget.Admission(false, hold, hold, slot),
+                            BackgroundDispatchBudget.Admission.allow());
+            worker.tick();
+            verify(queue, never()).markDispatchStarted(any());
+            verify(invoices, never()).sendPreparedPaymentMessage(any());
+            verify(invoices).finishQueuedMessage(eq(first), eq(reminder), argThat(r -> hold.equals(r.errorCode())), eq(true), eq(slot));
+            worker.tick();
+            verify(queue).markDispatchStarted(second);
+            verify(invoices).sendPreparedPaymentMessage(reminder);
+        }
+    }
+
+    @Test
+    void ordinaryManualReminderAfterHolidayStillSendsImmediately() {
+        var date = LocalDate.of(2027, 1, 7);
+        var manual = new PreparedCommonInvoiceMessage(439L, null, "sender", "group", "Напоминание", null,
+                true, true, false, "invoice-message:439:new", false, null, 200000);
+        var item = new CommonInvoiceMessageQueue.Claim(manual.operationId(), 439L, "QUEUED", 0, "new");
+        try (var calendar = mockStatic(StaffCalendar.class)) {
+            calendar.when(StaffCalendar::today).thenReturn(date);
+            calendar.when(StaffCalendar::daysOff).thenReturn(Set.of(date.minusDays(1)));
+            when(queue.claim()).thenReturn(Optional.of(item), Optional.empty());
+            when(queue.snapshot(manual.operationId())).thenReturn(manual);
+            when(queue.preparedAt(manual.operationId())).thenReturn(date.atTime(11, 0));
+            when(invoices.messageDeliveryEnabled()).thenReturn(true);
+            when(invoices.queuedMessageMayDispatch(manual)).thenReturn(true);
+            worker.tick();
+            verify(invoices).sendPreparedPaymentMessage(manual);
+            verifyNoInteractions(budget);
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"automation_paused", "outside_business_window", "daily_limit", "rate_limited"})

@@ -40,7 +40,10 @@ public class CommonInvoiceMessageWorker {
                     if (result == null || (!result.sent() && !ClientMessageDelivery.isKnownUnsent(result))) {
                         result = delivery.recoverRecordedOutcomeFromChat(claim.operationId(), queue.preparedAt(claim.operationId()));
                     }
-                } else if (StaffCalendar.todayOff() || !invoices.messageDeliveryEnabled()
+                } else if (StaffCalendar.todayOff()) {
+                    paused = true;
+                    result = ClientMessageSendResult.failed("staff_day_off", "Delivery deferred until a working day");
+                } else if (!invoices.messageDeliveryEnabled()
                         || (prepared.automaticRecovery() && !invoices.invoiceRecoveryEnabled())) {
                     paused = true;
                     result = ClientMessageSendResult.failed("live_disabled", "Delivery paused");
@@ -70,11 +73,25 @@ public class CommonInvoiceMessageWorker {
         }
     }
 
+    private boolean carriedAcrossDayOff(String operationId) {
+        if (StaffCalendar.daysOff().isEmpty()) return false;
+        var created = queue.preparedAt(operationId);
+        if (created == null) return true;
+        var today = StaffCalendar.today();
+        return StaffCalendar.daysOff().stream().anyMatch(day ->
+                !day.isBefore(created.toLocalDate()) && !day.isAfter(today));
+    }
+
     private com.hunt.otziv.client_messages.api.BackgroundDispatchBudget.Admission automaticMessageAdmission(
             PreparedCommonInvoiceMessage prepared) {
         if (prepared == null || prepared.alreadyConfirmed() || prepared.invoiceId() == null) return null;
         boolean repricing = prepared.badReviewNotice();
-        if (!repricing && !prepared.automaticRecovery() && (!prepared.reminder() || prepared.manual())) return null;
+        if (!repricing && !prepared.automaticRecovery()) {
+            if (!prepared.reminder()) return null;
+            // A manual reminder normally goes out immediately. Once carried across a staff
+            // holiday it is background work, including on every later retry of the same ID.
+            if (prepared.manual() && !carriedAcrossDayOff(prepared.operationId())) return null;
+        }
         if (dispatchBudget == null) return new com.hunt.otziv.client_messages.api.BackgroundDispatchBudget.Admission(
                 false, "automation_paused", "Правила автоответчика недоступны", null);
         return dispatchBudget.reserveForSender(

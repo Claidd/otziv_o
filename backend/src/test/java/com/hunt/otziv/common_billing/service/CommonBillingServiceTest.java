@@ -374,11 +374,12 @@ class CommonBillingServiceTest {
             CommonInvoiceAfterCommitSender.Request request = (CommonInvoiceAfterCommitSender.Request) event;
             service.sendInvoiceAutomatically(request.invoiceId(), request.manual());
         });
+        var waitingReminders = new CommonInvoiceWaitingReminders(messageQueue, messageSender);
         CommonInvoiceSettlementService settlement = new CommonInvoiceSettlementService(
                 transactionManager, entityManager, accountRepository, invoiceRepository,
                 invoiceOrderRepository, paymentRefRepository, paymentNotificationOutboxRepository,
                 orderRepository, orderAggregateMutationLockService, paymentLinkRepository,
-                new com.hunt.otziv.payments.service.StandalonePaymentStateService(paymentLinkRepository), afterCommitSender,
+                new com.hunt.otziv.payments.service.StandalonePaymentStateService(paymentLinkRepository), afterCommitSender, waitingReminders,
                 manualPaymentTaskService, paymentIssueReminderService, orderStatusService, badReviewTaskService, paymentInvoiceRetryScheduler,
                 manualPaymentAutoConfirmationService, appSettingService, contractorPaymentShadowService,
                 commonManualPaymentAttributionCoordinator, paymentProfileService, tokenSigner,
@@ -394,7 +395,7 @@ class CommonBillingServiceTest {
         ReflectionTestUtils.setField(service, "invoicePresenter", presenter);
         ReflectionTestUtils.setField(service, "invoiceCancellation", cancellation);
         CommonInvoiceInitializationService initialization = new CommonInvoiceInitializationService(
-                messageQueue, invoiceRouteSelector, presenter, settlement, entityManager,
+                messageQueue, waitingReminders, invoiceRouteSelector, presenter, settlement, entityManager,
                 invoiceRepository, invoiceOrderRepository, paymentRefRepository, paymentLinkRepository,
                 paymentIssueReminderService, contractorPaymentLiveRoutingService, contractorPaymentShadowService,
                 taskReceiptIntegrationService, runtimeSettingsService, paymentProfileService, properties,
@@ -1311,6 +1312,60 @@ class CommonBillingServiceTest {
         lenient().when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(false, false, WAITING_REMINDER));
         lenient().when(messageQueue.retireWaitingUndispatched(eq(10L), eq(WAITING_REMINDER), anyString())).thenReturn(true);
         return invoice;
+    }
+
+    @Test
+    void bankClosureAlsoRetiresTheWaitingReminderAndClearsTheSchedule() {
+        var invoice = invoiceWithWaitingReminder();
+        invoice.setNextReminderAt(LocalDateTime.now().plusDays(1));
+        when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(true, false, WAITING_REMINDER));
+        when(messageSender.hasNoRecordedOperation(WAITING_REMINDER)).thenReturn(true);
+        var settlement = (CommonInvoiceSettlementService) ReflectionTestUtils.getField(service, "settlementService");
+        settlement.markInvoicePaidClosed(invoice);
+        verify(messageQueue).retireWaitingUndispatched(10L, WAITING_REMINDER, "invoice_paid_before_dispatch");
+        assertNull(invoice.getPaymentMessageOperationId());
+        assertNull(invoice.getNextReminderAt());
+        assertNull(invoice.getLastError());
+        assertEquals(CommonInvoiceStatus.PAID, invoice.getStatus());
+    }
+
+    @Test
+    void recordReceiptRetiresUnsentManualReminderForTheSameInvoice() {
+        var invoice = invoiceWithWaitingReminder();
+        invoice.setStatus(CommonInvoiceStatus.INVOICED);
+        when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(true, false, WAITING_REMINDER));
+        when(messageSender.hasNoRecordedOperation(WAITING_REMINDER)).thenReturn(true);
+        manualPayments().ensurePaymentMayBeRecorded(invoice);
+        verify(messageQueue).retireWaitingUndispatched(10L, WAITING_REMINDER, "manual_payment_recorded");
+        assertNull(invoice.getPaymentMessageOperationId());
+        assertNull(invoice.getPaymentMessageOperationKind());
+        assertNull(invoice.getLastError());
+        assertEquals(CommonInvoiceStatus.INVOICED, invoice.getStatus());
+        assertNull(invoice.getPaidAt());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"provider", "unreadable", "lease", "dispatch", "revision", "route", "different"})
+    void receiptCannotRetireUncertainOrDifferentManualReminder(String risk) {
+        var invoice = invoiceWithWaitingReminder();
+        var reminder = waitingReminderSnapshot(true, false, WAITING_REMINDER);
+        lenient().when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(reminder);
+        lenient().when(messageSender.hasNoRecordedOperation(WAITING_REMINDER)).thenReturn(!risk.equals("provider"));
+        when(messageQueue.status(WAITING_REMINDER)).thenReturn(
+                new com.hunt.otziv.client_messages.api.DeliveryOperation(WAITING_REMINDER, "QUEUED", 0, null));
+        switch (risk) {
+            case "unreadable" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenThrow(new IllegalStateException());
+            case "lease" -> when(messageQueue.retireWaitingUndispatched(10L, WAITING_REMINDER, "manual_payment_recorded")).thenReturn(false);
+            case "dispatch" -> when(messageQueue.isWaitingUndispatched(10L, WAITING_REMINDER)).thenReturn(false);
+            case "revision" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(reminder.asReviewedUpdate());
+            case "route" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(reminder.asPaymentRouteChanged("new details"));
+            case "different" -> when(messageQueue.snapshot(WAITING_REMINDER)).thenReturn(waitingReminderSnapshot(true, false, "other"));
+            default -> { }
+        }
+        var refusal = assertThrows(ResponseStatusException.class, () -> manualPayments().ensurePaymentMayBeRecorded(invoice));
+        assertEquals(409, refusal.getStatusCode().value());
+        assertEquals(WAITING_REMINDER, invoice.getPaymentMessageOperationId());
+        if (!risk.equals("lease")) verify(messageQueue, never()).retireWaitingUndispatched(anyLong(), anyString(), anyString());
     }
 
     private static PreparedCommonInvoiceMessage waitingReminderSnapshot(boolean manual, boolean routeChanged, String operation) {

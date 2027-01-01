@@ -787,11 +787,6 @@ public class CommonInvoiceDeliveryService {
         invoiceInitialization.ensureNoOperationInProgress(invoice);
     }
 
-    /** See {@link CommonInvoiceInitializationService#retireWaitingReminder}; the invoice must be locked. */
-    boolean retireWaitingReminder(CommonInvoice invoice, String reason) {
-        return invoiceInitialization.retireWaitingReminder(invoice, reason);
-    }
-
     void ensureCommonInvoiceCanSendPaymentMessages(CommonInvoice invoice) {
         if (invoice == null) {
             return;
