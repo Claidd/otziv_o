@@ -5,6 +5,33 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { loadAlloyProof, validateAlloyProof, matchingAlloyFindings, effectiveAlloySummary } from './alloy-daemon-adjudication.mjs';
 import { validateObservedBinary } from './go-binary-inspection.mjs';
 import { summarizeReport } from './scan.mjs';
+import { readFile } from 'node:fs/promises';
+import { adjudicateAlloyImage } from './ssl-refresh.mjs';
+import { combinedScanSummary } from './scan-verdict.mjs';
+
+nodeTest('C77 cannot inherit a daemon review and keeps all raw findings', async () => {
+  const path = new URL('./proofs/c77-alloy/publication/vulnerabilities.json.gz', import.meta.url);
+  const report = JSON.parse(gunzipSync(await readFile(path)));
+  const id = report.Metadata.ImageID;
+  const check = () => adjudicateAlloyImage(report, Buffer.from(JSON.stringify(report)), id);
+  await assert.rejects(loadAlloyProof(new Date('2026-09-11T00:00:00Z'), id), /alloy_review_image_changed/);
+  const clean = await check();
+  assert.equal(clean.status, 'NOT_APPLICABLE');
+  assert.deepEqual(clean.decisions, []);
+  assert.equal(combinedScanSummary(summarizeReport(report), { alloy: clean }).result, 'PASS');
+  report.Results.find(row => row.Type === 'gobinary').Vulnerabilities = [
+    { VulnerabilityID: 'CVE-2026-41567', Severity: 'HIGH', FixedVersion: '1' },
+    { VulnerabilityID: 'CVE-2026-42306', Severity: 'CRITICAL' },
+  ];
+  const alloy = await check();
+  assert.deepEqual(alloy.decisions, []);
+  const verdict = combinedScanSummary(summarizeReport(report), { alloy });
+  assert.equal(verdict.effectiveBlockingFixedHighOrCritical, 1);
+  assert.equal(verdict.effectiveUnfixedHighOrCritical, 1);
+  assert.equal(verdict.result, 'FAIL');
+  delete report.Metadata.ImageID;
+  assert.equal((await check()).status, 'REJECTED');
+});
 
 for (const [scope, configId, expectedScan] of [
   ['C7', undefined, '0ed6934afd2fce73be9eff9ecbfd2ee69c92ab4f210b06e88ca71315dbc8beec'],
@@ -19,6 +46,10 @@ const info = files.get('reviewed-buildinfo.txt').toString('utf8');
 const inspected = { Config: { Labels: report.Metadata.ImageConfig.config.Labels }, RootFS: { Layers: report.Metadata.ImageConfig.rootfs.diff_ids } };
 const adjudication = decisions => ({ status: 'EXACT_BINARY_AFFECTED_CODE_ABSENT', decisions });
 const hash = b => createHash('sha256').update(b).digest('hex');
+
+test('the matching review still fails on its exact expiry date', async () => {
+  await assert.rejects(loadAlloyProof(new Date(review.validUntil), review.imageConfigId), /alloy_review_expired/);
+});
 
 test('actual reviewed image has two exact daemon-only findings and retains all raw findings', () => {
   assert.equal(hash(raw), expectedScan);

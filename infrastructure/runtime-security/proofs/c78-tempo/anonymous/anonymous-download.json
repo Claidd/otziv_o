@@ -1,0 +1,74 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "tempo",
+  "commit": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+  "run": "53066232167",
+  "attempt": "1",
+  "manifestSet": "c78-tempo",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c78-tempo.json",
+  "runner": "GitHub Actions 1000047976",
+  "startedAt": "2027-01-01T01:03:58.091Z",
+  "sourcePublicationSha256": "1b0bde766bce4c89e78415aba0b33950224589348e7797657dd688c320b5f5fc",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:87a9c93719365c36076a2357bb6af37a58ab8b18065be27985041522f9db17e0",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:55ed3388986743a9659dfc2e3c915cfce9422b60f1f67915469bc83b3170a540",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:87a9c93719365c36076a2357bb6af37a58ab8b18065be27985041522f9db17e0",
+        "size": 856
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:55ed3388986743a9659dfc2e3c915cfce9422b60f1f67915469bc83b3170a540",
+        "size": 865
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:ac2d4d457ea79d638a11673132d5d51385a049b645543dcec9fc6f5dc7aa1d90",
+        "size": 2767
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:352191492691bf242d3d2441c4bf6e30cadb4ac211f2d05d5621c7f135b600bd",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:05366d89b745c26ca1bb1e23820ca887a4fd8b9e665b7fd3c8a3f8edc14e21cd",
+        "size": 1220188
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:16d0a25198e9b4a319e04bbb5343434501da5bab279ad388d907f0120d03cb97",
+        "size": 19073
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:ac2d4d457ea79d638a11673132d5d51385a049b645543dcec9fc6f5dc7aa1d90",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.compact.source": "sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c",
+    "com.otziv.publication.revision": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "tempo",
+    "org.opencontainers.image.revision": "f0f3ed59197bfe9f54f3b0f8015ccca112f9e544",
+    "org.opencontainers.image.source": "https://github.com/grafana/tempo",
+    "org.opencontainers.image.version": "2.10.8-otziv.5"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2027-01-01T01:04:10.404Z"
+}

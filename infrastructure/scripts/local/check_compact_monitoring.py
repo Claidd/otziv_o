@@ -13,6 +13,9 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[3]
 PROJECT = "otziv-prod-local"
 PLATFORM = "linux/amd64"
+# Local previews with a published compact counterpart have their own manifest.
+PUBLISHED = {"grafana": "c76", "alloy": "c77", "prometheus": "c78", "loki": "c78", "tempo": "c78"}
+LAYER_LIMITS = {"grafana": 4, "alloy": 3, "prometheus": 4, "loki": 3, "tempo": 3}
 
 
 def docker(*args):
@@ -108,16 +111,21 @@ def verify_alloy(a, b, prior_components, new_components, binary_digest):
 
 def compare(component, max_layers, published=False, pull=False):
     base = ROOT / "infrastructure/runtime-security"
-    generation = {"alloy": "c77", "grafana": "c76"}[component]
-    filename = f"reviewed-images-{generation}-{component}.json"
-    manifest = json.loads((base / filename).read_bytes())
-    source = manifest["images"][0]["candidateBaseRef"]
-    refs = [source]
-    if published:
-        active = json.loads((base / "reviewed-image-activations.json").read_bytes())
-        entry, = (e for e in active["images"] if e["component"] == component)
+    active = json.loads((base / "reviewed-image-activations.json").read_bytes())
+    entry, = (e for e in active["images"] if e["component"] == component)
+    if component in PUBLISHED:
+        generation = PUBLISHED[component]
+        filename = f"reviewed-images-{generation}-{component}.json"
         if entry["manifest"]["path"] != f"infrastructure/runtime-security/{filename}":
             raise ValueError(f"Expected the {generation} activation for {component}")
+        manifest = json.loads((base / filename).read_bytes())
+        source = manifest["images"][0]["candidateBaseRef"]
+    else:
+        if published:
+            raise ValueError(f"No published compact image for {component}")
+        source = entry["reference"]
+    refs = [source]
+    if published:
         refs.append(entry["reference"])
     for ref in refs:
         if not re.fullmatch(r"ghcr\.io/claidd/otziv-security@sha256:[0-9a-f]{64}", ref):
@@ -154,10 +162,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--published", action="store_true", help="Check the CI digests in the activation manifest")
     parser.add_argument("--pull", action="store_true", help="Fetch the pinned registry inputs before comparing")
-    parser.add_argument("--component", choices=("grafana", "alloy"), help="Check a single component")
+    parser.add_argument("--component", choices=LAYER_LIMITS, help="Check a single component")
     args = parser.parse_args()
+    if args.published and args.component and args.component not in PUBLISHED:
+        parser.error(f"No published compact image for {args.component}")
     check_local_engine()
-    # BuildKit records Grafana's WORKDIR as a fourth layer (4 KiB on Desktop).
-    for service, limit in (("grafana", 4), ("alloy", 3)):
+    for service in (PUBLISHED if args.published else LAYER_LIMITS):
         if args.component in (None, service):
-            print(json.dumps(compare(service, limit, args.published, args.pull)), flush=True)
+            print(json.dumps(compare(service, LAYER_LIMITS[service], args.published, args.pull)), flush=True)

@@ -27,7 +27,9 @@ export async function readMonitoringSource(component) {
 
 export function isPublishedMonitoringOverlayManifest(component, selected) {
   assert.ok(COMPONENTS.has(component), 'monitoring_component_invalid');
-  return (component === 'alloy' && selected === 'infrastructure/runtime-security/reviewed-images-c77-alloy.json') ||
+  return (['prometheus', 'loki', 'tempo'].includes(component) &&
+    selected === `infrastructure/runtime-security/reviewed-images-c78-${component}.json`) ||
+    (component === 'alloy' && selected === 'infrastructure/runtime-security/reviewed-images-c77-alloy.json') ||
     (component === 'grafana' && selected === 'infrastructure/runtime-security/reviewed-images-c76-grafana.json') ||
     selected === `infrastructure/runtime-security/reviewed-images-c72-${component}.json` ||
     selected === `infrastructure/runtime-security/reviewed-images-c71-${component}.json` ||

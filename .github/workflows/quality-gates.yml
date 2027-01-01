@@ -169,6 +169,7 @@ on:
           - c72-grafana
           - c76-grafana
           - c72-loki
+          - c78-loki
           - c72-mc
           - c72-minio
           - c72-mysql
@@ -179,7 +180,9 @@ on:
           - c75-phpmyadmin
           - c72-postgres
           - c72-prometheus
+          - c78-prometheus
           - c72-tempo
+          - c78-tempo
           - c48-alloy
   pull_request:
   push:

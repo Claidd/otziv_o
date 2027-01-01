@@ -1,0 +1,83 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "prometheus",
+  "commit": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+  "run": "53066226564",
+  "attempt": "1",
+  "manifestSet": "c78-prometheus",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c78-prometheus.json",
+  "runner": "GitHub Actions 1000047978",
+  "startedAt": "2027-01-01T01:04:21.933Z",
+  "sourcePublicationSha256": "892d6d24b5c2c568bb4c2326c1bae5eee55cfb28aa8c1e7fb0eae770b67d1007",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:6a746fffe050a40001841c404dab9f27d40035c1d598eabdc14c97579d8ade8a",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:f4d6240407b9c0a2d7f539fc80842baf6379927713eea0a9edc36a2e3827c5d6",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:6a746fffe050a40001841c404dab9f27d40035c1d598eabdc14c97579d8ade8a",
+        "size": 857
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:f4d6240407b9c0a2d7f539fc80842baf6379927713eea0a9edc36a2e3827c5d6",
+        "size": 1054
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:074d50b80e30eb6e34317d6b287e27fdba89f0ad1553cd2665cbc132df712131",
+        "size": 4248
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:8ca2c40738e5f674f9637cbeca4a48840025a9b026b31938e09640f18958f795",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:453dd239d50343ed83f49a49d539f7df95480f41f98ffb96e570af92f6c97a82",
+        "size": 697692
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:58602e1a9561fb1c27cc112e23d31af968b9891ecc230d1955a1200392cd123f",
+        "size": 19710
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:074d50b80e30eb6e34317d6b287e27fdba89f0ad1553cd2665cbc132df712131",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.compact.source": "sha256:180ed836e007086b4a368571b1312ed1ac503dc638a9c230d09b6d8f51f85681",
+    "com.otziv.publication.revision": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "prometheus",
+    "io.prometheus.image.variant": "busybox",
+    "maintainer": "The Prometheus Authors <prometheus-developers@googlegroups.com>",
+    "org.opencontainers.image.authors": "The Prometheus Authors",
+    "org.opencontainers.image.description": "The Prometheus monitoring system and time series database",
+    "org.opencontainers.image.documentation": "https://prometheus.io/docs",
+    "org.opencontainers.image.licenses": "Apache License 2.0",
+    "org.opencontainers.image.revision": "b273ae3adeb64ad630d65ef7f16440df95658410",
+    "org.opencontainers.image.source": "https://github.com/prometheus/prometheus",
+    "org.opencontainers.image.title": "Prometheus",
+    "org.opencontainers.image.url": "https://github.com/prometheus/prometheus",
+    "org.opencontainers.image.vendor": "Prometheus",
+    "org.opencontainers.image.version": "3.13.3-otziv.3"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2027-01-01T01:04:34.341Z"
+}

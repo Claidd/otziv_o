@@ -1,10 +1,17 @@
 # Runtime security and CI evidence
 
-## Local compact Grafana and Alloy builds
+## Local compact monitoring builds
 
-The `build-local` profile of `otziv-prod-local` includes two additional build
-targets with zero replicas. Grafana copies the visible C72 filesystem into
-a new image, with its executable and UI in separate layers. Alloy C77 uses
+The `build-local` profile of `otziv-prod-local` includes five monitoring
+targets with zero replicas. Prometheus, Loki and Tempo use the files visible
+in their reviewed C72 images. Each build puts the two current executables
+in separate layers and excludes them from the base filesystem copy.
+This keeps promtool, both readiness helpers, the original licenses and the
+build records. Compose uses the published C78 digests. The build-local
+profile can reproduce these three images for verification.
+
+Grafana copies the visible C72 filesystem into a new image, with its
+executable and UI in separate layers. Alloy C77 uses
 the same approach for the OS. CI compiles its executable and module records
 from pinned sources with the Snowflake v2 exporter and cAdvisor on the Moby
 client. The local preview uses the published C77 digest directly to avoid
@@ -16,37 +23,43 @@ running local stack.
 
 ```sh
 export DOCKER_DEFAULT_PLATFORM=linux/amd64
-docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile build-local build preview-grafana preview-alloy
+docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile build-local build \
+  preview-grafana preview-alloy preview-prometheus preview-loki preview-tempo
 python3 -B infrastructure/scripts/local/check_compact_monitoring.py --pull
 ```
 
-To compare the published Grafana C76 and Alloy C77 digests against C72, run
+To compare all five published digests against their C72 inputs, run
 `python3 -B infrastructure/scripts/local/check_compact_monitoring.py --published --pull`.
-Omit `--pull` if all digests are already present. Alloy C76 is ineligible
-for activation. Its executable contains superseded dependencies.
+Use `--component prometheus`, `--component loki` or `--component tempo` to check
+a single component in either mode. Omit `--pull` if all digests are
+already present. Alloy C76 is ineligible for activation. Its executable
+contains superseded dependencies.
 
 The checker compares startup settings and streams both container exports to
 check file hashes, ownership, modes, links and extended attributes. For these
 inputs it requires less than half the original unpacked size, at most four
-Grafana layers (including `WORKDIR`) and three Alloy layers. Alloy must retain
-the same component imports. Only its version, the verified executable and
+layers for Grafana and Prometheus (including `WORKDIR`) and three layers for
+each other service. Alloy must retain the same component imports.
+Only its version, the verified executable and
 its generated module records may differ. Docker Desktop can count compressed
 content too. The two size figures are alternative measurements.
 
-Start the monitoring dependencies if needed, then load the local candidates.
-The application, database and Docker observer can keep running during the switch.
+On a running local stack, use the override for all five previews. Keep the
+same `LOCAL_MYSQL_VOLUME` as the running application. The application,
+database and Docker observer can keep running during the switch.
 
 ```sh
 docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
-  --profile observability up -d --wait --no-deps --no-build prometheus tempo loki
-docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml \
   -f infrastructure/scripts/local/compose.compact-monitoring.yml \
-  --profile observability up -d --wait --no-deps --no-build --pull never grafana alloy
+  --profile observability up -d --wait --no-deps --no-build --pull never \
+  prometheus loki tempo grafana alloy
 ```
 
 Open `http://127.0.0.1:3001/grafana/` (or use the configured `LOCAL_GRAFANA_PORT`).
 To switch from previews to the published images on the same local volumes,
 omit the second `-f` and use `--pull missing` in the last command.
+To exercise only Prometheus, Loki and Tempo, select those three services
+in both Compose commands and run the checker once per component.
 
 Keep the local tags out of release manifests. A new production digest
 needs its own scan, publication evidence and activation review. When updating

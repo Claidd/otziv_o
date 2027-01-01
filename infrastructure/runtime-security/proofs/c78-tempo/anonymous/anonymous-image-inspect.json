@@ -1,0 +1,80 @@
+[
+    {
+        "Id": "sha256:ac2d4d457ea79d638a11673132d5d51385a049b645543dcec9fc6f5dc7aa1d90",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:87a9c93719365c36076a2357bb6af37a58ab8b18065be27985041522f9db17e0"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2027-01-01T01:03:07.158422508Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "10001:10001",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+            ],
+            "Cmd": null,
+            "Healthcheck": {
+                "Test": [
+                    "CMD",
+                    "/usr/bin/http-ready",
+                    "http://127.0.0.1:3200/ready"
+                ],
+                "Interval": 10000000000,
+                "Timeout": 3000000000,
+                "StartPeriod": 40000000000,
+                "Retries": 12
+            },
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/tempo"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.compact.source": "sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c",
+                "com.otziv.publication.revision": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "tempo",
+                "org.opencontainers.image.revision": "f0f3ed59197bfe9f54f3b0f8015ccca112f9e544",
+                "org.opencontainers.image.source": "https://github.com/grafana/tempo",
+                "org.opencontainers.image.version": "2.10.8-otziv.5"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 129142634,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/4e67af600e5769c85fd273c19290850651620735d952a1f076ef4a535dd55821/diff:/var/lib/docker/overlay2/b9925ce596eeca9b65c9165dcc32d2f9fe474370014bc431ebc821e4de2f4195/diff",
+                "MergedDir": "/var/lib/docker/overlay2/b7d3968b0fac8fd0b1c80ea21621bcccef2df8c2e43861aa094632a525690a32/merged",
+                "UpperDir": "/var/lib/docker/overlay2/b7d3968b0fac8fd0b1c80ea21621bcccef2df8c2e43861aa094632a525690a32/diff",
+                "WorkDir": "/var/lib/docker/overlay2/b7d3968b0fac8fd0b1c80ea21621bcccef2df8c2e43861aa094632a525690a32/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:7ab6c7500dc7eeb5437da50873a16205c26e5139ce2a7514d102c5b812ebfb92",
+                "sha256:b427dd9b5256df1b8d7b836885d6d4b2f703f8a463bfc67aed00460e79be7f07",
+                "sha256:907575cdc39606871af829fcdfecb50085ff4587e3f997f3798089e7e3c88f08"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
 const digest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+const c78Roots = {
+  prometheus: 'sha256:180ed836e007086b4a368571b1312ed1ac503dc638a9c230d09b6d8f51f85681',
+  loki: 'sha256:84a800603bb06f66834f0a340ec396a5e646703f8894a9604a787f5b1a0031bc',
+  tempo: 'sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c',
+};
+export function isCompactC78(name, set) {
+  return Object.hasOwn(c78Roots, name) && set === 'c78-' + name;
+}
+
 const roots = {
   grafana: 'sha256:7cc537a7d527c877a2deb450127fa41961b47d13cec443a78e3937d94118502a',
   alloy: 'sha256:35c84066c65a3c7fc85d2c68d61524aaabef36a431d315b9cf98620d7d311094',
@@ -17,9 +26,10 @@ function runtime({ Labels, ArgsEscaped, Env, ...rest }) {
 
 export async function validateCompactMonitoring(image, publication, read) {
   const name = image.component;
-  const source = roots[name];
+  const c78 = isCompactC78(name, publication.manifestSet);
+  const source = c78 ? c78Roots[name] : roots[name];
   const rebuild = name === 'alloy' && publication.manifestSet === 'c77-alloy';
-  assert.ok(source && (rebuild || publication.manifestSet === 'c76-' + name), 'compact_component');
+  assert.ok(source && (c78 || rebuild || publication.manifestSet === 'c76-' + name), 'compact_component');
   assert.equal(image.candidateBaseRef, 'ghcr.io/claidd/otziv-security@' + source, 'compact_base');
   const dir = generation => 'infrastructure/runtime-security/proofs/' + generation + '-' + name + '/publication/';
   async function config(generation, indexDigest) {
@@ -38,7 +48,7 @@ export async function validateCompactMonitoring(image, publication, read) {
       bytes: manifest.layers.reduce((total, m) => total + m.size, 0) };
   }
   const old = await config('c72', source);
-  const next = await config(rebuild ? 'c77' : 'c76', publication.reference.split('@')[1]);
+  const next = await config(c78 ? 'c78' : rebuild ? 'c77' : 'c76', publication.reference.split('@')[1]);
   assert.equal(next.config.Labels['com.otziv.compact.source'], source, 'compact_source');
   const expected = runtime(old.config);
   if (rebuild) {
@@ -52,11 +62,11 @@ export async function validateCompactMonitoring(image, publication, read) {
     assert.equal(next.config.Labels['com.otziv.security.proof'], undefined, 'compact_stale_proof');
   }
   assert.deepEqual(runtime(next.config), expected, 'compact_runtime');
-  const limit = name === 'grafana' ? 4 : (rebuild ? 3 : 2);
+  const limit = ['grafana', 'prometheus'].includes(name) ? 4 : (rebuild || c78 ? 3 : 2);
   assert.ok(next.layers <= limit && next.bytes > 0 && next.bytes * 2 < old.bytes,
     'compact_layer_regression');
-  // C77 is rebuilt. Its raw scan must pass without any binary-specific exceptions.
-  if (rebuild) return;
+  // C77 and C78 require raw scans without binary-specific exceptions.
+  if (rebuild || c78) return;
   const receipt = async generation => {
     const proof = JSON.parse(await read(dir(generation) + 'vulnerabilities.adjudications.json'));
     return name === 'alloy' ? proof.alloy : proof;

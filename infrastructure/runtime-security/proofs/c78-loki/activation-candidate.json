@@ -1,0 +1,19 @@
+{
+  "component": "loki",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:6275e5e539b4a628cd5691e5ab9548a2869f57671603c380b3401a82a1175819",
+  "commit": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+  "run": "53066229323",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c78-loki.json",
+    "sha256": "9d886a5172867a2fce446e2190d77acb6b136e7bd3e5e11d469ddb7757742547"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c78-loki/publication/publication.json",
+    "sha256": "13084c3fc41963eec6e2f580abeae09975b2afd58005db2b96104eeda5107bbe"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c78-loki/anonymous/anonymous-download.json",
+    "sha256": "c75ef32dcf033c67ca7d45df6beb5f2ff72286985a5801d8b98706faa9add854"
+  }
+}

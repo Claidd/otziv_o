@@ -200,6 +200,30 @@ binlog никогда не удаляется, поэтому заданный �
 26-часового окна догоняющего бэкапа; аргумент compose не меняется, чтобы не пересоздавать
 контейнер MySQL ради уже действующего значения.
 
+В выпуске C78 новые транзакции в binlog сжимаются алгоритмом Zstandard на уровне 3.
+Настройки хранятся в томе MySQL. При замене тома после восстановления из SQL-дампа
+проверьте и при необходимости повторите команды в административном подключении.
+
+```sql
+SET PERSIST binlog_transaction_compression_level_zstd = 3;
+SET PERSIST binlog_transaction_compression = ON;
+```
+
+В новом подключении проверьте глобальные значения и значения текущего сеанса.
+
+```sql
+SELECT @@GLOBAL.binlog_transaction_compression, @@SESSION.binlog_transaction_compression,
+       @@GLOBAL.binlog_transaction_compression_level_zstd, @@SESSION.binlog_transaction_compression_level_zstd;
+SELECT * FROM performance_schema.binary_log_transaction_compression_stats;
+```
+
+Действующие сеансы получают новые значения при переподключении. Старые файлы
+остаются до плановой ротации. Для возврата к исходным значениям C72 на этом сервере
+отключите сжатие командой `SET GLOBAL binlog_transaction_compression = OFF` и уберите
+обе сохранённые настройки через `RESET PERSIST IF EXISTS` для каждой переменной.
+Уровень 3 совпадает со штатным значением. Для чтения смешанной истории используйте
+совместимую версию mysqlbinlog с поддержкой сжатых транзакций.
+
 Состояние и результат последнего запуска: `/var/lib/otziv-disk-maintenance/state.json`,
 послевыпускной очистки — `post-deploy.json` там же.
 Если безопасного мусора недостаточно, предупреждения о заполнении остаются включены.

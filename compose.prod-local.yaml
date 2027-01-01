@@ -775,7 +775,7 @@ services:
       - internal_net
 
   prometheus:
-    image: ghcr.io/claidd/otziv-security@sha256:180ed836e007086b4a368571b1312ed1ac503dc638a9c230d09b6d8f51f85681
+    image: ghcr.io/claidd/otziv-security@sha256:6a746fffe050a40001841c404dab9f27d40035c1d598eabdc14c97579d8ade8a
     profiles: ["observability"]
     restart: unless-stopped
     logging: *default-logging
@@ -803,7 +803,7 @@ services:
       - observer_metrics_net
 
   loki:
-    image: ghcr.io/claidd/otziv-security@sha256:84a800603bb06f66834f0a340ec396a5e646703f8894a9604a787f5b1a0031bc
+    image: ghcr.io/claidd/otziv-security@sha256:6275e5e539b4a628cd5691e5ab9548a2869f57671603c380b3401a82a1175819
     profiles: ["observability"]
     restart: unless-stopped
     logging: *default-logging
@@ -821,7 +821,7 @@ services:
       - internal_net
 
   tempo:
-    image: ghcr.io/claidd/otziv-security@sha256:f71147941ccbd585408a45c96ca9000aa3547321a220cc7ace8ab32047653c9c
+    image: ghcr.io/claidd/otziv-security@sha256:87a9c93719365c36076a2357bb6af37a58ab8b18065be27985041522f9db17e0
     stop_grace_period: 30s
     profiles: ["observability"]
     restart: unless-stopped
@@ -948,4 +948,28 @@ services:
     network_mode: none
     build:
       context: ./infrastructure/runtime-security/builds/c77-local-alloy
+      platforms: [linux/amd64]
+
+  preview-prometheus:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-prometheus
+      platforms: [linux/amd64]
+
+  preview-loki:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-loki
+      platforms: [linux/amd64]
+
+  preview-tempo:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-tempo
       platforms: [linux/amd64]

@@ -293,3 +293,7 @@ infrastructure/runtime-security/*c77* text eol=lf
 infrastructure/runtime-security/builds/c77-*/** text eol=lf
 infrastructure/runtime-security/proofs/c77-*/** -text
 infrastructure/runtime-security/proofs/c77-*/publication/vulnerabilities.scanner.log whitespace=-blank-at-eof
+
+infrastructure/runtime-security/*c78* text eol=lf
+infrastructure/runtime-security/proofs/c78-*/** -text
+infrastructure/runtime-security/proofs/c78-*/publication/vulnerabilities.scanner.log whitespace=-blank-at-eof
