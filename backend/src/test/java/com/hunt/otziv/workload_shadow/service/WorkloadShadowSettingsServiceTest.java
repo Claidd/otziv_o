@@ -57,6 +57,15 @@ class WorkloadShadowSettingsServiceTest {
     }
 
     @Test
+    void holidayPlanningUsesConfiguredLimitsAndAtLeastOneExtraMinute() {
+        when(appSettingService.getInt("workload.shadow.holiday-extra-minutes", 60)).thenReturn(35, 0);
+        when(appSettingService.getInt(AppSettingService.NAGUL_LOOKAHEAD_DAYS, 14)).thenReturn(21);
+        assertThat(service.holidayExtraMinutes()).isEqualTo(35);
+        assertThat(service.holidayExtraMinutes()).isEqualTo(1);
+        assertThat(service.holidayWalkLookaheadDays()).isEqualTo(21);
+    }
+
+    @Test
     void currentLoadsTheWholeNamespaceWithOneRepositoryCallAndUsesDefaults() {
         WorkloadShadowSettingsResponse result = service.current();
 

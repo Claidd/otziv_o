@@ -1,7 +1,6 @@
 package com.hunt.otziv.worker_performance.service;
 
 import com.hunt.otziv.common.StaffCalendar;
-import com.hunt.otziv.config.settings.service.AppSettingService;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
@@ -9,7 +8,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 class StaffTaskDeadlinesTest {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 31);
@@ -17,11 +15,7 @@ class StaffTaskDeadlinesTest {
     private static final LocalDate BACK = StaffCalendar.nextWorkingDate(DAY.plusDays(1));
 
     private StaffTaskDeadlines policy(LocalDate date, boolean enabled) {
-        AppSettingService settings = mock(AppSettingService.class);
-        when(settings.getBoolean("workload.shadow.observation-enabled", true)).thenReturn(enabled);
-        when(settings.getString("workload.shadow.shift-end", "")).thenReturn("22:00");
-        when(settings.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22)).thenReturn(22);
-        return new StaffTaskDeadlines(settings, date);
+        return new StaffTaskDeadlines(date, enabled, LocalTime.of(22, 0), ignored -> "");
     }
 
     @ParameterizedTest

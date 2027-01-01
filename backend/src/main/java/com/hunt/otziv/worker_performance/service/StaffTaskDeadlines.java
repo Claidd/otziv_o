@@ -1,7 +1,6 @@
 package com.hunt.otziv.worker_performance.service;
 
 import com.hunt.otziv.common.StaffCalendar;
-import com.hunt.otziv.config.settings.service.AppSettingService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -9,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
@@ -20,7 +20,7 @@ final class StaffTaskDeadlines {
     private record Decision(boolean late, LocalDateTime lastSeen) {}
     record Timing(LocalDateTime due, boolean deferred) {}
 
-    private final AppSettingService settings;
+    private final Function<LocalDate, String> extensionFor;
     private final LocalDate day;
     private final boolean observing;
     private final LocalTime cutoff;
@@ -28,14 +28,11 @@ final class StaffTaskDeadlines {
     private final Map<Task, LocalDateTime> lateReleases = new HashMap<>();
     private final Map<LocalDate, String> extensions = new HashMap<>();
 
-    StaffTaskDeadlines(AppSettingService settings, LocalDate day) {
-        this.settings = settings;
+    StaffTaskDeadlines(LocalDate day, boolean observing, LocalTime cutoff, Function<LocalDate, String> extensionFor) {
         this.day = day;
-        observing = settings.getBoolean("workload.shadow.observation-enabled", true);
-        int hour = settings.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22);
-        LocalTime configured = LocalTime.of(Math.clamp(hour, 0, 23), 0);
-        String shiftEnd = observing ? settings.getString("workload.shadow.shift-end", "") : "";
-        cutoff = shiftEnd == null || shiftEnd.isBlank() ? configured : LocalTime.parse(shiftEnd);
+        this.observing = observing;
+        this.cutoff = cutoff;
+        this.extensionFor = extensionFor;
     }
 
     void readDecisions(NamedParameterJdbcTemplate jdbc, List<Long> workers) {
@@ -121,8 +118,7 @@ final class StaffTaskDeadlines {
         if (late && !dueDate.isAfter(arrived)) {
             dueDate = arrived.plusDays(1);
         }
-        String extension = extensions.computeIfAbsent(dueDate,
-                date -> settings.getString("worker.progress.deadline-extension." + date, ""));
+        String extension = extensions.computeIfAbsent(dueDate, extensionFor);
         LocalDateTime adjusted = StaffDailyProgressService.incidentAdjustedDeadline(
                 dueDate.atTime(END_OF_DAY), extension);
         LocalDateTime due = StaffCalendar.nextWorkingDate(adjusted.toLocalDate()).atTime(adjusted.toLocalTime());

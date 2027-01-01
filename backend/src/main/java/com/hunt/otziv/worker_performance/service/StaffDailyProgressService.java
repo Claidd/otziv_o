@@ -292,7 +292,7 @@ public class StaffDailyProgressService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        StaffTaskDeadlines deadlines = new StaffTaskDeadlines(appSettingService, safeDate);
+        StaffTaskDeadlines deadlines = taskDeadlines(safeDate);
         deadlines.readDecisions(jdbc, workerIds);
         List<ActiveWorkItem> activeItems = activeItems(workerIds, safeDate, deadlines);
         if (ignoreOpenedAtOrAfter != null) {
@@ -827,6 +827,16 @@ public class StaffDailyProgressService {
                 0,
                 false
         );
+    }
+
+    private StaffTaskDeadlines taskDeadlines(LocalDate date) {
+        boolean observing = appSettingService.getBoolean(WORKLOAD_SHADOW_OBSERVATION_ENABLED, true);
+        String shiftEnd = observing ? appSettingService.getString("workload.shadow.shift-end", "") : "";
+        LocalTime cutoff = shiftEnd == null || shiftEnd.isBlank()
+                ? LocalTime.of(clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22)), 0)
+                : LocalTime.parse(shiftEnd);
+        return new StaffTaskDeadlines(date, observing, cutoff,
+                due -> appSettingService.getString("worker.progress.deadline-extension." + due, ""));
     }
 
     private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date, StaffTaskDeadlines deadlines) {

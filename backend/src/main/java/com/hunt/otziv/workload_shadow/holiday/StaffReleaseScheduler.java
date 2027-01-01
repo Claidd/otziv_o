@@ -3,7 +3,6 @@ package com.hunt.otziv.workload_shadow.holiday;
 import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.scheduler.service.SchedulerLeaseService;
 import java.time.Duration;
-import com.hunt.otziv.config.settings.service.AppSettingService;
 import com.hunt.otziv.workload_shadow.dto.WorkloadShadowSettingsResponse;
 import com.hunt.otziv.workload_shadow.holiday.StaffReleasePlanner.Order;
 import com.hunt.otziv.workload_shadow.holiday.StaffReleasePlanner.Slot;
@@ -32,7 +31,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class StaffReleaseScheduler {
     private final NamedParameterJdbcTemplate jdbc;
     private final WorkloadShadowSettingsService workload;
-    private final AppSettingService settings;
     private final TransactionTemplate transactions;
     private final SchedulerLeaseService leases;
 
@@ -114,7 +112,7 @@ public class StaffReleaseScheduler {
         int horizon = Math.max(3, java.util.Collections.max(sizes.values()));
         List<LocalDate> days = StaffReleasePlanner.dates(window.back(), StaffCalendar.daysOff(), horizon);
         reserveWork(params, days.getLast(), rates, baseline);
-        int extra = Math.max(1, settings.getInt("workload.shadow.holiday-extra-minutes", 60));
+        int extra = workload.holidayExtraMinutes();
         var changes = StaffReleasePlanner.plan(orders, baseline, days, workers.size(), extra);
         List<MapSqlParameterSource> updates = new ArrayList<>();
         changes.forEach((order, day) -> {
@@ -138,7 +136,7 @@ public class StaffReleaseScheduler {
 
     private void reserveWork(MapSqlParameterSource params, LocalDate last, WorkloadShadowSettingsResponse rates,
                              Map<Slot, Long> baseline) {
-        int lookahead = settings.getInt(AppSettingService.NAGUL_LOOKAHEAD_DAYS, 14);
+        int lookahead = workload.holidayWalkLookaheadDays();
         params.addValue("last", last).addValue("end", last.plusDays(lookahead))
                 .addValue("lookahead", lookahead).addValue("publish", rates.publishMinutesPerCard())
                 .addValue("walk", rates.walkMinutesPerCard()).addValue("bad", rates.badMinutesPerTask())
