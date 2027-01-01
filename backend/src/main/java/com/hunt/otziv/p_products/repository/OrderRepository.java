@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.repository;
 
+import com.hunt.otziv.workload_shadow.holiday.StaffOrderRelease;
 import com.hunt.otziv.c_companies.model.Company;
 import com.hunt.otziv.client_messages.model.ClientMessageScenario;
 import com.hunt.otziv.client_messages.model.ScheduledMessageStateStatus;
@@ -510,6 +511,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         FROM Order o
         WHERE o.worker.id IN :workerIds
           AND o.status.title = :status
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY o.worker.id
     """)
     List<Object[]> countByWorkerIdsAndStatus(@Param("workerIds") List<Long> workerIds,
@@ -523,6 +525,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
           AND o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND s.title IN :statuses
         GROUP BY s.id, s.title
     """)
@@ -542,6 +545,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
           AND o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.status.title = :status
         ORDER BY o.changed ASC, o.id ASC
     """)
@@ -562,6 +566,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
           AND o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.status.title = :status
         ORDER BY o.changed ASC, o.id ASC
     """)
@@ -582,6 +587,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
           AND o.changed IS NOT NULL
           AND o.status.title = 'Новый'
           AND (o.changed <= :cutoff OR o.waitingForClient = true)
+        """ + StaffOrderRelease.BY_CUTOFF + """
         ORDER BY o.changed ASC, o.id ASC
     """)
     List<Order> findManagerControlWorkerNewOrdersForControl(@Param("workerIds") Collection<Long> workerIds,
@@ -1119,6 +1125,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         LEFT JOIN o.status s
         WHERE o.waitingForClient = false
           AND s.title IN :liveStatuses
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY s.id, s.title
     """)
     List<Object[]> countGroupedByActionableStatus(@Param("liveStatuses") Collection<String> liveStatuses);
@@ -1130,6 +1137,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND COALESCE(s.title, '') NOT IN :excludedStatuses
         GROUP BY s.id, s.title
     """)
@@ -1143,6 +1151,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.manager = :manager
           AND COALESCE(s.title, '') NOT IN :excludedStatuses
         GROUP BY s.id, s.title
@@ -1158,6 +1167,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.manager = :manager
           AND COALESCE(s.title, '') NOT IN :excludedStatuses
           AND NOT EXISTS (
@@ -1375,6 +1385,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                 WHERE o.complete = false
                   AND o.changed IS NOT NULL
                   AND o.changed <= :cutoff
+                """ + StaffOrderRelease.BY_CUTOFF + """
                   AND o.manager = :manager
                   AND COALESCE(s.title, '') NOT IN :excludedStatuses
                   AND (:status = 'Все' OR COALESCE(s.title, '') = :status)
@@ -1580,6 +1591,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                 WHERE o.complete = false
                   AND o.changed IS NOT NULL
                   AND o.changed <= :cutoff
+                """ + StaffOrderRelease.BY_CUTOFF + """
                   AND o.manager = :manager
                   AND COALESCE(s.title, '') NOT IN :excludedStatuses
                   AND (:status = 'Все' OR COALESCE(s.title, '') = :status)
@@ -1807,6 +1819,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.manager IN :managers
           AND COALESCE(s.title, '') NOT IN :excludedStatuses
         GROUP BY s.id, s.title
@@ -1822,6 +1835,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.complete = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND o.worker = :worker
           AND COALESCE(s.title, '') NOT IN :excludedStatuses
         GROUP BY s.id, s.title
@@ -1857,6 +1871,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.manager = :manager
           AND o.waitingForClient = false
           AND s.title IN :liveStatuses
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY s.id, s.title
     """)
     List<Object[]> countGroupedByActionableStatusAndManager(@Param("manager") Manager manager,
@@ -1889,6 +1904,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.manager IN :managers
           AND o.waitingForClient = false
           AND s.title IN :liveStatuses
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY s.id, s.title
     """)
     List<Object[]> countGroupedByActionableStatusAndManagers(@Param("managers") Set<Manager> managers,
@@ -1912,6 +1928,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         WHERE o.worker = :worker
           AND o.waitingForClient = false
           AND s.title IN :liveStatuses
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY s.id, s.title
     """)
     List<Object[]> countGroupedByActionableStatusAndWorker(@Param("worker") Worker worker,
@@ -1925,6 +1942,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
           AND o.waitingForClient = false
           AND o.changed IS NOT NULL
           AND o.changed <= :cutoff
+        """ + StaffOrderRelease.BY_CUTOFF + """
           AND COALESCE(s.title, '') IN :statuses
         GROUP BY s.id, s.title
     """)
@@ -1967,7 +1985,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     int countByManagersAndStatusTitle(@Param("managers") Set<Manager> managers,
                                       @Param("status") String status);
 
-    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.worker = :worker AND o.status.title = :status")
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.worker = :worker AND o.status.title = :status"
+            + StaffOrderRelease.TODAY)
     int countByWorkerAndStatus(@Param("worker") Worker worker,
                                @Param("status") String status);
 
@@ -1976,6 +1995,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         FROM Order o
         WHERE o.worker.id IN :workerIds
           AND o.status.title = :status
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY o.worker.id
     """)
     List<Object[]> countByWorkerIdsAndStatus(@Param("workerIds") Collection<Long> workerIds,
@@ -1992,6 +2012,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         LEFT JOIN w.user wu
         WHERE wu.fio IS NOT NULL
           AND o.status.title IN :statuses
+        """ + StaffOrderRelease.TODAY + """
         GROUP BY wu.fio
 
         UNION ALL

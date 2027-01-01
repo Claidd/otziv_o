@@ -91,6 +91,14 @@ public interface WorkloadTransferGraphRepository extends Repository<Worker, Long
               ON company.company_id = relevant.company_id
             LEFT JOIN company_status
               ON company_status.company_status_id = company.company_status
+            WHERE NOT EXISTS (
+                SELECT 1 FROM orders pending
+                JOIN staff_order_releases rel ON rel.order_id = pending.order_id
+                  AND rel.worker_id = pending.order_worker AND rel.status_id = pending.order_status
+                  AND rel.entered_at = pending.order_status_changed_at
+                WHERE pending.order_company = company.company_id AND pending.order_complete = FALSE
+                  AND pending.order_waiting_for_client = FALSE AND rel.available_from > CURRENT_DATE()
+            )
             """, nativeQuery = true)
     List<SourceCompanyProjection> findSourceCompanies(
             @Param("sourceWorkerIds") Collection<Long> sourceWorkerIds

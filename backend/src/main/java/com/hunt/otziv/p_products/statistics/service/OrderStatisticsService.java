@@ -176,10 +176,14 @@ public class OrderStatisticsService {
     }
 
     public int countOrdersByWorkerAndStatus(Worker worker, String status) {
+        if (("Новый".equals(status) || "Коррекция".equals(status)) && com.hunt.otziv.common.StaffCalendar.todayOff()) {
+            return 0;
+        }
         return orderRepository.countByWorkerAndStatus(worker, status);
     }
 
     public Map<String, Pair<Long, Long>> getNewOrderAll(String statusNew, String statusCorrect) {
+        if (com.hunt.otziv.common.StaffCalendar.todayOff()) return Map.of();
         List<Object[]> results = orderRepository.findAllIdByNewOrderAllStatus(
                 statusNew,
                 statusCorrect,

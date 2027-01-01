@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.board.service;
 
+import com.hunt.otziv.workload_shadow.holiday.StaffOrderRelease;
 import com.hunt.otziv.common.BoardLiveSlice;
 import com.hunt.otziv.client_messages.model.ClientMessageScenario;
 import com.hunt.otziv.client_messages.model.ScheduledMessageStateStatus;
@@ -36,6 +37,21 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class OrderBoardQueryService {
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    /** Apply to both the page and its count, without filtering the manager's own orders or billing. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public <T> T releasedOrders(LocalDate date, java.util.function.Supplier<T> query) {
+        var session = entityManager.unwrap(org.hibernate.Session.class);
+        session.enableFilter(StaffOrderRelease.BOARD_FILTER).setParameter("staffDate", date);
+        try {
+            return query.get();
+        } finally {
+            session.disableFilter(StaffOrderRelease.BOARD_FILTER);
+        }
+    }
 
     private final OrderRepository orderRepository;
     private final OrderDtoMapper orderDtoMapper;

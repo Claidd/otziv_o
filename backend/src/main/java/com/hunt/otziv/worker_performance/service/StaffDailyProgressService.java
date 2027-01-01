@@ -475,6 +475,7 @@ public class StaffDailyProgressService {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", visibleWorkerIds)
                 .addValue("from", monthStart)
+                .addValue("daysOff", monthlyDaysOff(monthStart))
                 .addValue("to", safeThroughDate.plusDays(1));
 
         Map<Long, Long> result = new LinkedHashMap<>();
@@ -484,6 +485,7 @@ public class StaffDailyProgressService {
                 WHERE worker_id IN (:workerIds)
                   AND progress_date >= :from
                   AND progress_date < :to
+                  AND progress_date NOT IN (:daysOff)
                 GROUP BY worker_id
                 """, params).forEach(row -> result.put(
                 longValue(row.get("worker_id")),
@@ -850,10 +852,15 @@ public class StaffDailyProgressService {
                            'order' AS item_type,
                            o.order_id AS item_id,
                            NULL AS bot_id,
-                           COALESCE(o.order_status_changed_at, TIMESTAMP(o.order_created) + INTERVAL 10 HOUR) AS opened_at
+                           COALESCE(TIMESTAMP(rel.available_from), o.order_status_changed_at,
+                                    TIMESTAMP(o.order_created) + INTERVAL 10 HOUR) AS opened_at
                     FROM orders o
                     JOIN order_statuses s ON s.order_status_id = o.order_status
+                    LEFT JOIN staff_order_releases rel ON rel.order_id = o.order_id
+                      AND rel.worker_id = o.order_worker AND rel.status_id = o.order_status
+                      AND rel.entered_at = o.order_status_changed_at
                     WHERE o.order_worker IN (:workerIds)
+                      AND (rel.available_from IS NULL OR rel.available_from <= :today)
                       AND COALESCE(o.order_complete, 0) = 0
                       AND s.order_status_title IN ('Новый', 'Коррекция')
                       AND o.order_waiting_for_client = FALSE
@@ -1028,7 +1035,8 @@ public class StaffDailyProgressService {
                 SELECT completed_items.worker_id,
                        completed_items.item_type,
                        completed_items.item_id,
-                       completed_items.opened_at,
+                       GREATEST(completed_items.opened_at,
+                                COALESCE(TIMESTAMP(rel.available_from), completed_items.opened_at)) AS opened_at,
                        completed_items.done_at,
                        COALESCE(lifecycle.available_at, lifecycle.opened_at, completed_items.opened_at) AS added_at,
                        lifecycle.created_at AS first_seen_at,
@@ -1132,6 +1140,9 @@ public class StaffDailyProgressService {
                       AND t.review_recovery_task_status = 'DONE'
                       AND t.review_recovery_task_completed_date = :date
                 ) completed_items
+                LEFT JOIN staff_order_releases rel ON completed_items.item_type = 'order'
+                  AND rel.order_id = completed_items.item_id AND rel.worker_id = completed_items.worker_id
+                  AND rel.entered_at <= completed_items.done_at AND rel.available_from <= DATE(completed_items.done_at)
                 LEFT JOIN worker_work_item_lifecycle lifecycle
                   ON lifecycle.work_item_key = CONCAT(completed_items.item_type, ':', completed_items.item_id)
                 WHERE completed_items.worker_id IS NOT NULL
@@ -1720,6 +1731,13 @@ public class StaffDailyProgressService {
                 """, params);
     }
 
+    // JDBC collection binding requires a nonempty list. The fallback is outside the queried month.
+    private static List<LocalDate> monthlyDaysOff(LocalDate first) {
+        List<LocalDate> dates = StaffCalendar.daysOff().stream()
+                .filter(day -> !day.isBefore(first) && day.isBefore(first.plusMonths(1))).toList();
+        return dates.isEmpty() ? List.of(first.minusDays(1)) : dates;
+    }
+
     private void rebuildMonthly(LocalDate monthStart, boolean closed) {
         if (!appSettingService.getBoolean(AppSettingService.WORKER_PROGRESS_MONTHLY_AGGREGATE_ENABLED, true)) {
             return;
@@ -1727,6 +1745,7 @@ public class StaffDailyProgressService {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("monthStart", monthStart)
                 .addValue("nextMonth", monthStart.plusMonths(1))
+                .addValue("daysOff", monthlyDaysOff(monthStart))
                 .addValue("closed", closed);
         // INSERT ... SELECT in MySQL REPEATABLE READ takes shared locks on
         // workers/activity rows, reversing the account-command lock order. Read
@@ -1742,9 +1761,9 @@ public class StaffDailyProgressService {
         };
         List<MapSqlParameterSource> rows = jdbc.query("""
                 SELECT :monthStart,
-                       d.worker_id,
-                       MAX(d.worker_user_id),
-                       COUNT(*),
+                       roster.worker_id,
+                       MAX(roster.worker_user_id),
+                       COUNT(d.progress_date),
                        SUM(d.completed_count),
                        SUM(d.active_count),
                        SUM(d.total_count),
@@ -1762,8 +1781,10 @@ public class StaffDailyProgressService {
                        CASE WHEN :closed THEN SUM(d.publish_completed_count) ELSE (
                            SELECT COUNT(*)
                            FROM reviews monthly_review
-                           WHERE monthly_review.review_worker = d.worker_id
+                           WHERE monthly_review.review_worker = roster.worker_id
                              AND monthly_review.review_publish = 1
+                             AND COALESCE(DATE(monthly_review.review_published_marked_at),
+                                          monthly_review.review_changed) NOT IN (:daysOff)
                              AND ((monthly_review.review_published_marked_at >= :monthStart
                                    AND monthly_review.review_published_marked_at < :nextMonth)
                                OR (monthly_review.review_published_marked_at IS NULL
@@ -1777,9 +1798,10 @@ public class StaffDailyProgressService {
                        CASE WHEN :closed THEN SUM(d.recovery_created_count) ELSE (
                            SELECT COUNT(*)
                            FROM review_recovery_tasks monthly_recovery
-                           WHERE monthly_recovery.review_recovery_task_worker = d.worker_id
+                           WHERE monthly_recovery.review_recovery_task_worker = roster.worker_id
                              AND monthly_recovery.review_recovery_task_created_at >= :monthStart
                              AND monthly_recovery.review_recovery_task_created_at < :nextMonth
+                             AND DATE(monthly_recovery.review_recovery_task_created_at) NOT IN (:daysOff)
                        ) END,
                        SUM(d.order_overdue_count),
                        SUM(d.total_overdue_count),
@@ -1797,9 +1819,10 @@ public class StaffDailyProgressService {
                            FROM workers monthly_worker
                            JOIN worker_activity_events monthly_change
                              ON monthly_change.worker_user_id = monthly_worker.user_id
-                           WHERE monthly_worker.worker_id = d.worker_id
+                           WHERE monthly_worker.worker_id = roster.worker_id
                              AND monthly_change.created_at >= :monthStart
                              AND monthly_change.created_at < :nextMonth
+                             AND DATE(monthly_change.created_at) NOT IN (:daysOff)
                              AND monthly_change.action IN ('REVIEW_BOT_CHANGE', 'BAD_TASK_BOT_CHANGE', 'RECOVERY_TASK_BOT_CHANGE')
                        ) END,
                        CASE WHEN :closed THEN SUM(d.bot_block_count) ELSE (
@@ -1807,26 +1830,33 @@ public class StaffDailyProgressService {
                            FROM workers monthly_worker
                            JOIN worker_activity_events monthly_block
                              ON monthly_block.worker_user_id = monthly_worker.user_id
-                           WHERE monthly_worker.worker_id = d.worker_id
+                           WHERE monthly_worker.worker_id = roster.worker_id
                              AND monthly_block.created_at >= :monthStart
                              AND monthly_block.created_at < :nextMonth
+                             AND DATE(monthly_block.created_at) NOT IN (:daysOff)
                              AND monthly_block.action = 'REVIEW_BOT_DEACTIVATE'
                        ) END,
                        SUM(d.load_score),
                        AVG(d.efficiency_score),
                        :closed
-                 FROM worker_daily_performance d
+                 FROM (
+                    SELECT worker_id, MAX(worker_user_id) worker_user_id FROM worker_daily_performance
+                    WHERE progress_date >= :monthStart AND progress_date < :nextMonth GROUP BY worker_id
+                 ) roster
+                 LEFT JOIN worker_daily_performance d
+                        ON d.worker_id = roster.worker_id AND d.progress_date >= :monthStart
+                       AND d.progress_date < :nextMonth AND d.progress_date NOT IN (:daysOff)
                  LEFT JOIN workload_shadow_worker_daily shadow_daily
                         ON shadow_daily.progress_date = d.progress_date
-                       AND shadow_daily.worker_id = d.worker_id
-                 WHERE d.progress_date >= :monthStart
-                  AND d.progress_date < :nextMonth
-                GROUP BY d.worker_id
-                ORDER BY d.worker_id
+                       AND shadow_daily.worker_id = roster.worker_id
+                GROUP BY roster.worker_id
+                ORDER BY roster.worker_id
                 """, params, (row, index) -> {
             MapSqlParameterSource values = new MapSqlParameterSource();
             for (int column = 0; column < columns.length; column++) {
-                values.addValue(columns[column], row.getObject(column + 1));
+                // Replace a stale holiday-only aggregate with a real zero-day row.
+                Object value = row.getObject(column + 1);
+                values.addValue(columns[column], value == null && column >= 3 ? 0 : value);
             }
             return values;
         });

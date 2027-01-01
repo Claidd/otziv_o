@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.model;
 
+import com.hunt.otziv.workload_shadow.holiday.StaffOrderRelease;
 import com.hunt.otziv.c_companies.model.Company;
 import com.hunt.otziv.c_companies.model.Filial;
 import com.hunt.otziv.u_users.model.Manager;
@@ -26,6 +27,10 @@ import java.util.Objects;
 @AllArgsConstructor
 @Builder
 @Table(name = "orders")
+@org.hibernate.annotations.FilterDef(name = StaffOrderRelease.BOARD_FILTER,
+        parameters = @org.hibernate.annotations.ParamDef(name = "staffDate", type = LocalDate.class))
+@org.hibernate.annotations.Filter(name = StaffOrderRelease.BOARD_FILTER,
+        condition = StaffOrderRelease.VISIBLE, deduceAliasInjectionPoints = false)
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

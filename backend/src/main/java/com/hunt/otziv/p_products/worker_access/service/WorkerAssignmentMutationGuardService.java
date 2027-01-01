@@ -1,5 +1,6 @@
 package com.hunt.otziv.p_products.worker_access.service;
 
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.manager.service.ManagerAccessService;
 import com.hunt.otziv.p_products.review.service.OrderAggregateMutationLockService;
 import com.hunt.otziv.p_products.worker_access.repository.WorkerAssignmentMutationGuardRepository;
@@ -50,6 +51,7 @@ public class WorkerAssignmentMutationGuardService {
                 ? repository.lockOwnedOrder(orderId, authentication.getName()).isPresent()
                 : repository.countOwnedOrder(orderId, authentication.getName()) == 1L;
         assertOwned(owned ? 1L : 0L, authentication);
+        requireReleased(orderId);
     }
 
     /** Returns the current relationship only after the actor check and canonical parent/child locks. */
@@ -100,6 +102,14 @@ public class WorkerAssignmentMutationGuardService {
                             + "обратитесь к менеджеру для исправления.");
         }
         assertOwned(owned ? 1L : 0L, authentication);
+        requireReleased(orderId);
+    }
+
+    // A bookmarked task must respect the same release date as the worker board.
+    private void requireReleased(Long orderId) {
+        if (orderId != null && repository.countUnreleased(orderId, StaffCalendar.today()) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Заказ ещё не выдан в работу");
+        }
     }
 
     private boolean ownsPublishedReview(long reviewId, Authentication authentication) {

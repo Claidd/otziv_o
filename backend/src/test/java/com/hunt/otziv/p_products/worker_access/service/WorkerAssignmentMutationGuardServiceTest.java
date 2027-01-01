@@ -37,6 +37,19 @@ class WorkerAssignmentMutationGuardServiceTest {
     @Mock
     private OrderAggregateMutationLockService orderAggregateMutationLockService;
 
+    @Test
+    void sameOwnerCannotChangeAnOrderOrItsReviewBeforeRelease() {
+        authenticateWorker("worker");
+        when(repository.countOwnedOrder(11L, "worker")).thenReturn(1L);
+        when(repository.findOrderIdByReviewId(17L)).thenReturn(Optional.of(11L));
+        when(repository.countOwnedReview(17L, "worker")).thenReturn(1L);
+        when(repository.countUnreleased(11L, com.hunt.otziv.common.StaffCalendar.today())).thenReturn(1L);
+        assertThat(assertThrows(ResponseStatusException.class, () -> service().assertOrder(11L)).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(assertThrows(ResponseStatusException.class, () -> service().assertReview(17L)).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+    }
+
     @AfterEach
     void cleanupThreadState() {
         SecurityContextHolder.clearContext();
