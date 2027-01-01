@@ -318,6 +318,47 @@ class StaffDailyProgressServiceTest {
     }
 
     @Test
+    void latePublicationDoesNotReduceDisciplineAtCloseOrWhenCompletedNextDay() {
+        LocalDate day = LocalDate.of(2026, 11, 23);
+        LocalDateTime added = day.atTime(23, 14);
+        LocalDateTime done = day.plusDays(1).atTime(18, 30);
+        AppSettingService settings = mock(AppSettingService.class);
+        when(settings.getBoolean(AppSettingService.WORKER_PROGRESS_ENABLED, true)).thenReturn(true);
+        when(settings.getBoolean("workload.shadow.observation-enabled", true)).thenReturn(true);
+        when(settings.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22)).thenReturn(22);
+        for (boolean closed : List.of(false, true)) {
+            NamedParameterJdbcTemplate local = mock(NamedParameterJdbcTemplate.class);
+            when(local.queryForList(anyString(), any(MapSqlParameterSource.class))).thenAnswer(call -> {
+                String sql = call.getArgument(0);
+                if (sql.contains(") active_items") && !closed) {
+                    return List.of(activeItem(7L, "review_publish", 21L, added));
+                }
+                if (!sql.contains(") completed_items")) return List.of();
+                if (!closed) return List.of(completedItem(7L, 11L, day.atTime(10, 0),
+                        day.atTime(10, 0), day.atTime(11, 0)));
+                var row = completedItem(7L, 21L, day.atTime(10, 0), added, done);
+                row.put("item_type", "review_publish");
+                return List.of(row);
+            });
+            var calculator = new StaffDailyProgressService(local, settings, mock(WorkloadShadowProgressReadService.class));
+            var response = calculator.workerProgressBySubjects(List.of(
+                    new StaffDailyProgressService.WorkerProgressSubject(7L, 15L, "Тест")), closed ? done.toLocalDate() : day).get(7L);
+            assertEquals(1, response.completed());
+            assertEquals(0, response.active());
+            assertEquals(0, response.totalOverdueCount());
+            assertEquals(100, response.disciplineScore());
+            assertEquals(100, response.percent());
+            var batch = ArgumentCaptor.forClass(SqlParameterSource[].class);
+            verify(local).batchUpdate(anyString(), batch.capture());
+            var publication = java.util.Arrays.stream(batch.getValue())
+                    .filter(row -> "review_publish:21".equals(row.getValue("workItemKey"))).findFirst().orElseThrow();
+            assertEquals(!closed, publication.getValue("active"));
+            assertEquals(false, publication.getValue("overdue"));
+            assertEquals(done.toLocalDate().atTime(23, 59, 59, 999_999_000), publication.getValue("dueAt"));
+        }
+    }
+
+    @Test
     void legacyDayCloseExcludesOnlyTheCardWaitingForAnAccount() {
         LocalDate date = LocalDate.of(2026, 12, 20);
         NamedParameterJdbcTemplate localJdbc = mock(NamedParameterJdbcTemplate.class);

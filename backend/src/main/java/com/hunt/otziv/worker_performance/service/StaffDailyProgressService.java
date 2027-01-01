@@ -292,14 +292,16 @@ public class StaffDailyProgressService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        List<ActiveWorkItem> activeItems = activeItems(workerIds, safeDate);
+        StaffTaskDeadlines deadlines = new StaffTaskDeadlines(appSettingService, safeDate);
+        deadlines.readDecisions(jdbc, workerIds);
+        List<ActiveWorkItem> activeItems = activeItems(workerIds, safeDate, deadlines);
         if (ignoreOpenedAtOrAfter != null) {
             activeItems = activeItems.stream()
                     .filter(item -> includedInEndOfDay(item.addedAt(), ignoreOpenedAtOrAfter))
                     .toList();
         }
         Map<Long, WorkerActiveStats> active = activeStats(activeItems, safeDate);
-        Map<Long, WorkerCompletionStats> completed = completionStats(workerIds, safeDate);
+        Map<Long, WorkerCompletionStats> completed = completionStats(workerIds, safeDate, deadlines);
         Map<Long, WorkerActivityStats> activity = activityStats(workerUserIds, safeDate);
         Map<Long, WorkerAuxStats> aux = auxStats(workerIds, workerUserIds, workerUserIdByWorkerId, safeDate);
         Map<Long, Reached100State> reached100States = reached100States(workerIds, safeDate);
@@ -827,7 +829,7 @@ public class StaffDailyProgressService {
         );
     }
 
-    private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date) {
+    private List<ActiveWorkItem> activeItems(List<Long> workerIds, LocalDate date, StaffTaskDeadlines deadlines) {
         if (StaffCalendar.isDayOff(date)) return List.of();
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", workerIds)
@@ -983,14 +985,15 @@ public class StaffDailyProgressService {
                 LEFT JOIN worker_work_item_lifecycle lifecycle
                   ON lifecycle.work_item_key = CONCAT(active_items.item_type, ':', active_items.item_id)
                 WHERE active_items.worker_id IS NOT NULL
-                """, params).forEach(row -> result.add(new ActiveWorkItem(
-                longValue(row.get("worker_id")),
-                stringValue(row.get("item_type")),
-                longValue(row.get("item_id")),
-                toLocalDateTime(row.get("opened_at")),
-                effectiveAddedAt(row, observedAt),
-                booleanValue(row.get("account_blocked"))
-        )));
+                """, params).forEach(row -> {
+            long worker = longValue(row.get("worker_id"));
+            String type = stringValue(row.get("item_type"));
+            long id = longValue(row.get("item_id"));
+            LocalDateTime opened = toLocalDateTime(row.get("opened_at"));
+            LocalDateTime added = effectiveAddedAt(row, observedAt);
+            result.add(new ActiveWorkItem(worker, type, id, opened, added,
+                    booleanValue(row.get("account_blocked")), deadlines.timing(worker, type, id, opened, added)));
+        });
         return result;
     }
 
@@ -1008,8 +1011,10 @@ public class StaffDailyProgressService {
                     stats.accountBlocked++;
                     continue;
                 }
+                // Retain the lifecycle record even when this item is outside today's goal.
+                if (item.timing().deferred()) continue;
                 stats.active++;
-                LocalDateTime dueAt = dueAt(item.itemType(), laterOf(item.openedAt(), item.addedAt()));
+                LocalDateTime dueAt = item.timing().due();
                 if (dueAt != null && evaluationAt.isAfter(dueAt)) {
                     stats.totalOverdue++;
                     if (TYPE_ORDER.equals(item.itemType())) {
@@ -1023,7 +1028,8 @@ public class StaffDailyProgressService {
         return result;
     }
 
-    private Map<Long, WorkerCompletionStats> completionStats(List<Long> workerIds, LocalDate date) {
+    private Map<Long, WorkerCompletionStats> completionStats(
+            List<Long> workerIds, LocalDate date, StaffTaskDeadlines deadlines) {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("workerIds", workerIds)
                 .addValue("from", date.atStartOfDay())
@@ -1151,16 +1157,12 @@ public class StaffDailyProgressService {
             LocalDateTime doneAt = toLocalDateTime(row.get("done_at"));
             LocalDateTime addedAt = effectiveCompletedAddedAt(row, doneAt);
             LocalDateTime workStartedAt = laterOf(openedAt, addedAt);
-            CompletedItem item = new CompletedItem(
-                        longValue(row.get("worker_id")),
-                        stringValue(row.get("item_type")),
-                        longValue(row.get("item_id")),
-                        openedAt,
-                        addedAt,
-                        doneAt,
-                        effectiveSeconds(workStartedAt, doneAt),
-                        isOverdue(stringValue(row.get("item_type")), workStartedAt, doneAt)
-                );
+            long worker = longValue(row.get("worker_id"));
+            String type = stringValue(row.get("item_type"));
+            long id = longValue(row.get("item_id"));
+            LocalDateTime due = deadlines.timing(worker, type, id, openedAt, addedAt, doneAt).due();
+            CompletedItem item = new CompletedItem(worker, type, id, openedAt, addedAt, doneAt,
+                    effectiveSeconds(workStartedAt, doneAt), due, due != null && doneAt.isAfter(due));
             // A completed action belongs to its done_at calendar day. The
             // 22:00 cutoff shifts only unfinished work; filtering completions
             // here would lose work finished after 22:00 from both days.
@@ -1472,6 +1474,7 @@ public class StaffDailyProgressService {
                         item.itemId(),
                         item.openedAt(),
                         item.addedAt(),
+                        item.timing().due(),
                         null,
                         true,
                         0,
@@ -1491,6 +1494,7 @@ public class StaffDailyProgressService {
                             item.itemId(),
                             item.openedAt(),
                             item.addedAt(),
+                            item.due(),
                             item.doneAt(),
                             false,
                             item.durationSeconds(),
@@ -1574,6 +1578,7 @@ public class StaffDailyProgressService {
             Long itemId,
             LocalDateTime openedAt,
             LocalDateTime availableAt,
+            LocalDateTime due,
             LocalDateTime closedAt,
             boolean active,
             long effectiveCloseSeconds,
@@ -1590,7 +1595,7 @@ public class StaffDailyProgressService {
                 .addValue("itemId", itemId)
                 .addValue("openedAt", safeOpenedAt)
                 .addValue("availableAt", safeAvailableAt)
-                .addValue("dueAt", dueAt(itemType, laterOf(safeOpenedAt, safeAvailableAt)))
+                .addValue("dueAt", due)
                 .addValue("closedAt", closedAt)
                 .addValue("effectiveCloseSeconds", Math.max(0, effectiveCloseSeconds))
                 .addValue("active", active)
@@ -1997,30 +2002,6 @@ public class StaffDailyProgressService {
         return Math.max(0, seconds);
     }
 
-    private boolean isOverdue(String itemType, LocalDateTime openedAt, LocalDateTime checkedAt) {
-        LocalDateTime dueAt = dueAt(itemType, openedAt);
-        return dueAt != null && checkedAt != null && checkedAt.isAfter(dueAt);
-    }
-
-    private LocalDateTime dueAt(String itemType, LocalDateTime openedAt) {
-        if (openedAt == null) {
-            return null;
-        }
-        int lateTaskHour = clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_HOUR, 22));
-        int lateDeadlineHour = clampHour(appSettingService.getInt(AppSettingService.WORKER_PROGRESS_LATE_TASK_DEADLINE_HOUR, 12));
-        LocalDate dueDate = openedAt.toLocalDate();
-        LocalDateTime deadline;
-        if (TYPE_ORDER.equals(itemType) && openedAt.toLocalTime().getHour() >= lateTaskHour) {
-            dueDate = dueDate.plusDays(1);
-            deadline = dueDate.atTime(lateDeadlineHour, 0);
-        } else {
-            deadline = dueDate.plusDays(1).atStartOfDay().minusNanos(1);
-        }
-        deadline = incidentAdjustedDeadline(deadline, appSettingService.getString(
-                "worker.progress.deadline-extension." + dueDate, ""));
-        return StaffCalendar.nextWorkingDate(deadline.toLocalDate()).atTime(deadline.toLocalTime());
-    }
-
     static LocalDateTime incidentAdjustedDeadline(LocalDateTime deadline, String extendedDate) {
         if (deadline == null || extendedDate == null || extendedDate.isBlank()) {
             return deadline;
@@ -2175,7 +2156,8 @@ public class StaffDailyProgressService {
             Long itemId,
             LocalDateTime openedAt,
             LocalDateTime addedAt,
-            boolean accountBlocked
+            boolean accountBlocked,
+            StaffTaskDeadlines.Timing timing
     ) {
     }
 
@@ -2187,6 +2169,7 @@ public class StaffDailyProgressService {
             LocalDateTime addedAt,
             LocalDateTime doneAt,
             long durationSeconds,
+            LocalDateTime due,
             boolean overdue
     ) {
     }
