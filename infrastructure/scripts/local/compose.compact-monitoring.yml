@@ -1,6 +1,15 @@
 # Apply after compose.prod-local.yaml, only for the local observability profile.
-# These names are the outputs of the two build-local services.
+# These names are the outputs of the build-local services.
 services:
+  prometheus:
+    image: otziv-prod-local-preview-prometheus:latest
+    pull_policy: never
+  loki:
+    image: otziv-prod-local-preview-loki:latest
+    pull_policy: never
+  tempo:
+    image: otziv-prod-local-preview-tempo:latest
+    pull_policy: never
   grafana:
     image: otziv-prod-local-preview-grafana:latest
     pull_policy: never

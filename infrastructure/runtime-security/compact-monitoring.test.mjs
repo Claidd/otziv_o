@@ -10,6 +10,29 @@ const approved = JSON.parse(read('./reviewed-image-activations.json')).images;
 const local = read('../../compose.prod-local.yaml');
 const overlay = read('../scripts/local/compose.compact-monitoring.yml');
 
+for (const [component, binaries] of Object.entries({
+  prometheus: ['bin/prometheus', 'bin/promtool'],
+  loki: ['usr/bin/loki', 'usr/bin/http-ready'],
+  tempo: ['tempo', 'usr/bin/http-ready'],
+})) {
+  test(`local ${component} keeps the reviewed runtime and copies each executable once`, () => {
+    const { reference } = approved.find(entry => entry.component === component);
+    const path = `infrastructure/runtime-security/builds/compact-${component}`;
+    const recipe = read(`../../${path}/Dockerfile`);
+    assert.deepEqual(recipe.match(/^FROM .+$/gm), [`FROM ${reference} AS reviewed`, 'FROM scratch']);
+    assert.ok(recipe.includes(`com.otziv.compact.source="${reference.split('@')[1]}"`));
+    assert.doesNotMatch(recipe, /^(RUN|ADD)\s/im);
+    assert.deepEqual(recipe.match(/^COPY .+$/gm), [
+      'COPY --from=reviewed ' + binaries.map(name => '--exclude=' + name).join(' ') + ' / /',
+      ...binaries.map(name => `COPY --from=reviewed /${name} /${name}`),
+    ]);
+    assert.ok(local.includes(`  ${component}:\n    image: ${reference}\n`));
+    assert.ok(local.includes(`  preview-${component}:\n    profiles: ["build-local"]\n    scale: 0\n` +
+      `    network_mode: none\n    build:\n      context: ./${path}\n      platforms: [linux/amd64]`));
+    assert.ok(overlay.includes(`  ${component}:\n    image: otziv-prod-local-preview-${component}:latest\n    pull_policy: never`));
+  });
+}
+
 for (const component of ['grafana', 'alloy']) {
   test(`compact ${component} uses its reviewed source filesystem, without its layer history`, () => {
     const active = approved.find(entry => entry.component === component);

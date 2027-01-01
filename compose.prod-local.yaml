@@ -949,3 +949,27 @@ services:
     build:
       context: ./infrastructure/runtime-security/builds/c77-local-alloy
       platforms: [linux/amd64]
+
+  preview-prometheus:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-prometheus
+      platforms: [linux/amd64]
+
+  preview-loki:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-loki
+      platforms: [linux/amd64]
+
+  preview-tempo:
+    profiles: ["build-local"]
+    scale: 0
+    network_mode: none
+    build:
+      context: ./infrastructure/runtime-security/builds/compact-tempo
+      platforms: [linux/amd64]
