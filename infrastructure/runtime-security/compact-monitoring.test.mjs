@@ -16,7 +16,10 @@ for (const [component, binaries] of Object.entries({
   tempo: ['tempo', 'usr/bin/http-ready'],
 })) {
   test(`local ${component} keeps the reviewed runtime and copies each executable once`, () => {
-    const { reference } = approved.find(entry => entry.component === component);
+    const active = approved.find(entry => entry.component === component);
+    const { reference } = JSON.parse(read(`./proofs/c72-${component}/activation-candidate.json`));
+    const [image] = JSON.parse(read('../../' + active.manifest.path)).images;
+    assert.equal(image.candidateBaseRef, reference);
     const path = `infrastructure/runtime-security/builds/compact-${component}`;
     const recipe = read(`../../${path}/Dockerfile`);
     assert.deepEqual(recipe.match(/^FROM .+$/gm), [`FROM ${reference} AS reviewed`, 'FROM scratch']);
@@ -26,7 +29,7 @@ for (const [component, binaries] of Object.entries({
       'COPY --from=reviewed ' + binaries.map(name => '--exclude=' + name).join(' ') + ' / /',
       ...binaries.map(name => `COPY --from=reviewed /${name} /${name}`),
     ]);
-    assert.ok(local.includes(`  ${component}:\n    image: ${reference}\n`));
+    assert.ok(local.includes(`  ${component}:\n    image: ${active.reference}\n`));
     assert.ok(local.includes(`  preview-${component}:\n    profiles: ["build-local"]\n    scale: 0\n` +
       `    network_mode: none\n    build:\n      context: ./${path}\n      platforms: [linux/amd64]`));
     assert.ok(overlay.includes(`  ${component}:\n    image: otziv-prod-local-preview-${component}:latest\n    pull_policy: never`));
@@ -67,6 +70,32 @@ const basePath = 'infrastructure/runtime-security/';
 const baseline = await reader(basePath + 'reviewed-images.json');
 const entry = approved.find(e => e.component === 'grafana');
 const original = JSON.parse(baseline).images.find(e => e.component === 'grafana');
+
+for (const component of ['prometheus', 'loki', 'tempo']) {
+  test(`C78 ${component} preserves the complete C72 inventory and runtime`, async () => {
+    const current = approved.find(e => e.component === component);
+    const old = JSON.parse(baseline).images.find(e => e.component === component);
+    const candidate = JSON.parse(await reader(basePath + `proofs/c78-${component}/activation-candidate.json`));
+    assert.deepEqual(candidate, current);
+    assert.ok(isPublishedMonitoringOverlayManifest(component, current.manifest.path));
+    assert.equal(isPublishedMonitoringOverlayManifest('grafana', current.manifest.path), false);
+    assert.equal(await validateActivation(old, current, baseline, reader), current.reference);
+
+    const [image] = JSON.parse(await reader(current.manifest.path)).images;
+    const publication = JSON.parse(await reader(current.publication.path));
+    await assert.rejects(validateCompactMonitoring({ ...image, candidateBaseRef: current.reference },
+      publication, reader), /compact_base/);
+    await assert.rejects(validateCompactMonitoring(image, { ...publication, manifestSet: 'c76-' + component },
+      reader), /compact_component/);
+    await assert.rejects(validateUnadjudicatedActivationScan(publication, current.publication.path, async path => {
+      const bytes = await reader(path);
+      if (path !== basePath + `proofs/c72-${component}/publication/vulnerabilities.json`) return bytes;
+      const report = JSON.parse(bytes);
+      report.Results.find(row => row.Type === 'gobinary').Packages.pop();
+      return Buffer.from(JSON.stringify(report));
+    }), /c78_package_change/);
+  });
+}
 
 test('C76 Grafana replays its own publication, anonymous pull and fresh executable proof', async () => {
   const candidate = JSON.parse(await reader(basePath + 'proofs/c76-grafana/activation-candidate.json'));

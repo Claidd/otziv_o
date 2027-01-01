@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PROJECT = "otziv-prod-local"
 PLATFORM = "linux/amd64"
 # Local previews with a published compact counterpart have their own manifest.
-PUBLISHED = {"grafana": "c76", "alloy": "c77"}
+PUBLISHED = {"grafana": "c76", "alloy": "c77", "prometheus": "c78", "loki": "c78", "tempo": "c78"}
 LAYER_LIMITS = {"grafana": 4, "alloy": 3, "prometheus": 4, "loki": 3, "tempo": 3}
 
 

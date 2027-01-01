@@ -1,0 +1,74 @@
+{
+  "schema": "otziv-anonymous-download-v1",
+  "component": "loki",
+  "commit": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+  "run": "53066229323",
+  "attempt": "1",
+  "manifestSet": "c78-loki",
+  "manifestPath": "infrastructure/runtime-security/reviewed-images-c78-loki.json",
+  "runner": "GitHub Actions 1000047977",
+  "startedAt": "2027-01-01T01:03:55.752Z",
+  "sourcePublicationSha256": "13084c3fc41963eec6e2f580abeae09975b2afd58005db2b96104eeda5107bbe",
+  "result": "PASS",
+  "accountCredentialsUsed": false,
+  "dockerCredentialHelpersAvailable": false,
+  "dockerTransport": "unix:///var/run/docker.sock",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:6275e5e539b4a628cd5691e5ab9548a2869f57671603c380b3401a82a1175819",
+  "imageAbsentBeforePull": true,
+  "daemonVersion": "\"28.0.4\"",
+  "attestationEvidence": {
+    "schema": "otziv-registry-evidence-v1",
+    "imageManifestDigest": "sha256:0945fc327eb6550e615bc5370e8485494b6e4952910ebf5041559f1a7533b7e4",
+    "predicates": [
+      "https://slsa.dev/provenance/v1",
+      "https://spdx.dev/Document"
+    ],
+    "artifacts": [
+      {
+        "file": "registry-index.json",
+        "digest": "sha256:6275e5e539b4a628cd5691e5ab9548a2869f57671603c380b3401a82a1175819",
+        "size": 856
+      },
+      {
+        "file": "registry-amd64-manifest.json",
+        "digest": "sha256:0945fc327eb6550e615bc5370e8485494b6e4952910ebf5041559f1a7533b7e4",
+        "size": 866
+      },
+      {
+        "file": "registry-amd64-config.json",
+        "digest": "sha256:d5eeae351340b76f6d5519496f832e0b6a0523ebf07faf160835cd3afe6ec3cb",
+        "size": 3167
+      },
+      {
+        "file": "registry-attestation-0.json",
+        "digest": "sha256:d1b6f5f2f0b3bf823c3e223cc5b8c24191ff73ce44ce9a0370c96859e2a10bd8",
+        "size": 1111
+      },
+      {
+        "file": "registry-attestation-0-payload-0.json",
+        "digest": "sha256:6b66e4aa68606150fac10744f36c49cb3d60329d0f14daf8d68b2538d9d9b3e2",
+        "size": 1222109
+      },
+      {
+        "file": "registry-attestation-0-payload-1.json",
+        "digest": "sha256:b9be6d422302e7e57d174b96d690d91c16ca31cd1a2cd1c05b02a370cabb6df9",
+        "size": 19351
+      }
+    ],
+    "sourceBinding": "LOCAL_GIT_METADATA_CHECKED_AGAINST_CLEAN_CHECKOUT_NOT_INDEPENDENT_SOURCE_AUTHENTICATION"
+  },
+  "pullExitCode": 0,
+  "imageId": "sha256:d5eeae351340b76f6d5519496f832e0b6a0523ebf07faf160835cd3afe6ec3cb",
+  "platform": "linux/amd64",
+  "labels": {
+    "com.otziv.compact.source": "sha256:84a800603bb06f66834f0a340ec396a5e646703f8894a9604a787f5b1a0031bc",
+    "com.otziv.publication.revision": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+    "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+    "com.otziv.reviewed-component": "loki",
+    "org.opencontainers.image.revision": "7a40404f32b3e6464c9cfc6cc7dd75a40f3931da",
+    "org.opencontainers.image.source": "https://github.com/grafana/loki",
+    "org.opencontainers.image.version": "3.7.7-otziv.4"
+  },
+  "publicDownloadReadiness": "VERIFIED_ANONYMOUS_DIGEST_PULL",
+  "finishedAt": "2027-01-01T01:04:07.019Z"
+}

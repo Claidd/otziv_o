@@ -7,7 +7,8 @@ targets with zero replicas. Prometheus, Loki and Tempo use the files visible
 in their reviewed C72 images. Each build puts the two current executables
 in separate layers and excludes them from the base filesystem copy.
 This keeps promtool, both readiness helpers, the original licenses and the
-build records. These three builds are local previews only.
+build records. Compose uses the published C78 digests. The build-local
+profile can reproduce these three images for verification.
 
 Grafana copies the visible C72 filesystem into a new image, with its
 executable and UI in separate layers. Alloy C77 uses
@@ -27,10 +28,10 @@ docker compose --env-file "$LOCAL_ENV" -f compose.prod-local.yaml --profile buil
 python3 -B infrastructure/scripts/local/check_compact_monitoring.py --pull
 ```
 
-To compare the published Grafana C76 and Alloy C77 digests against C72, run
+To compare all five published digests against their C72 inputs, run
 `python3 -B infrastructure/scripts/local/check_compact_monitoring.py --published --pull`.
 Use `--component prometheus`, `--component loki` or `--component tempo` to check
-one local preview against its active digest. Omit `--pull` if all digests are
+a single component in either mode. Omit `--pull` if all digests are
 already present. Alloy C76 is ineligible for activation. Its executable
 contains superseded dependencies.
 

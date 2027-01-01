@@ -1,0 +1,86 @@
+[
+    {
+        "Id": "sha256:d5eeae351340b76f6d5519496f832e0b6a0523ebf07faf160835cd3afe6ec3cb",
+        "RepoTags": [],
+        "RepoDigests": [
+            "ghcr.io/claidd/otziv-security@sha256:6275e5e539b4a628cd5691e5ab9548a2869f57671603c380b3401a82a1175819"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2027-01-01T01:02:56.98783907Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "10001",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "3100/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
+            ],
+            "Cmd": [
+                "-config.file=/etc/loki/local-config.yaml"
+            ],
+            "Healthcheck": {
+                "Test": [
+                    "CMD",
+                    "/usr/bin/http-ready",
+                    "http://127.0.0.1:3100/ready"
+                ],
+                "Interval": 10000000000,
+                "Timeout": 3000000000,
+                "StartPeriod": 40000000000,
+                "Retries": 12
+            },
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "/usr/bin/loki"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "com.otziv.compact.source": "sha256:84a800603bb06f66834f0a340ec396a5e646703f8894a9604a787f5b1a0031bc",
+                "com.otziv.publication.revision": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+                "com.otziv.publication.source": "https://github.com/Claidd/otziv_o",
+                "com.otziv.reviewed-component": "loki",
+                "org.opencontainers.image.revision": "7a40404f32b3e6464c9cfc6cc7dd75a40f3931da",
+                "org.opencontainers.image.source": "https://github.com/grafana/loki",
+                "org.opencontainers.image.version": "3.7.7-otziv.4"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 159329983,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/2b6d75cd97f73299c65e099ace4e0a67371cc9257715e2a5dc23ca24145d1e46/diff:/var/lib/docker/overlay2/865528be5f5c1aa79aafe76975440f7bb826c87de3e6efc54da80dbee9d8751a/diff",
+                "MergedDir": "/var/lib/docker/overlay2/393d7ea9d64bdb9ed756af9da727e4100ba1f45ddb3a3d5773294aa5e93a54f0/merged",
+                "UpperDir": "/var/lib/docker/overlay2/393d7ea9d64bdb9ed756af9da727e4100ba1f45ddb3a3d5773294aa5e93a54f0/diff",
+                "WorkDir": "/var/lib/docker/overlay2/393d7ea9d64bdb9ed756af9da727e4100ba1f45ddb3a3d5773294aa5e93a54f0/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:0b5abfdcd3b2f290579c64506d1a4cd98f9099953695aa2e4384bdb2132ce990",
+                "sha256:398c52be849c229d7b99f28b12430039cecf32da38dc6e76880f16b1e5e4c7d8",
+                "sha256:ffeb946d257e37f4f9b6a1fdbb6761dba7b4a79d4dca4f2f9d251b149af5ddca"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

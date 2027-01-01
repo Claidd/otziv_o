@@ -1,0 +1,19 @@
+{
+  "component": "tempo",
+  "reference": "ghcr.io/claidd/otziv-security@sha256:87a9c93719365c36076a2357bb6af37a58ab8b18065be27985041522f9db17e0",
+  "commit": "596023e29ff67a6f2a0542d3545b78a80357d50f",
+  "run": "53066232167",
+  "attempt": "1",
+  "manifest": {
+    "path": "infrastructure/runtime-security/reviewed-images-c78-tempo.json",
+    "sha256": "647ba897a2d6a50b08de5497773653094a0df0665b1a71724eba7560e51d31b5"
+  },
+  "publication": {
+    "path": "infrastructure/runtime-security/proofs/c78-tempo/publication/publication.json",
+    "sha256": "1b0bde766bce4c89e78415aba0b33950224589348e7797657dd688c320b5f5fc"
+  },
+  "anonymous": {
+    "path": "infrastructure/runtime-security/proofs/c78-tempo/anonymous/anonymous-download.json",
+    "sha256": "6ae3b019af23eb98b5a6252d8a7f44106ac77c2e349ec34772e55369ab0e3f6c"
+  }
+}
