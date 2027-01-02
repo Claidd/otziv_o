@@ -2,7 +2,9 @@ package com.hunt.otziv.common_billing.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hunt.otziv.client_messages.api.DeliveryOperation;
+import com.hunt.otziv.common.StaffCalendar;
 import com.hunt.otziv.security.credentials.CredentialCipher;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -45,17 +47,34 @@ public class CommonInvoiceMessageQueue implements com.hunt.otziv.client_messages
     @Override public String queueName() { return "common_invoice"; }
     @Override @Transactional(readOnly = true, timeout = 3)
     public List<Row> deliveryQueueHealth() {
-        // A message held by the schedule is on time until its re-check falls due, so its age runs from
-        // next_attempt_at. A dead worker stops re-arming that time, so the age still grows and alerts.
-        // A NULL error_code (never tried) falls to created_at like every other row.
-        Object[] scheduleHolds = SCHEDULE_HOLD_CODES.toArray();
-        // Only "?" placeholders are joined in; the values are bound from the constant SCHEDULE_HOLD_CODES.
-        return jdbc.query("SELECT state,COUNT(*),GREATEST(0,MAX(TIMESTAMPDIFF(SECOND,CASE WHEN state IN ('QUEUED','RETRYABLE') AND error_code IN (" // sql-guard: allow -- bound placeholders only
-                + String.join(",", java.util.Collections.nCopies(scheduleHolds.length, "?"))
-                + ") THEN next_attempt_at ELSE created_at END,CURRENT_TIMESTAMP(6)))),"
-                + "SUM(CASE WHEN lease_until<CURRENT_TIMESTAMP(6) THEN 1 ELSE 0 END) FROM common_invoice_message_queue "
-                + "WHERE replacement_operation_id IS NULL AND state IN ('QUEUED','SENDING','RETRYABLE','UNKNOWN','FAILED') GROUP BY state",
-                (rs, n) -> new Row(State.valueOf(rs.getString(1)), rs.getLong(2), rs.getDouble(3), rs.getLong(4)), scheduleHolds);
+        // A planned wait uses the staff calendar. A gateway failure, disabled sender,
+        // expired lease or missing receipt must still be visible during a holiday.
+        Object[] holds = SCHEDULE_HOLD_CODES.toArray();
+        String placeholders = String.join(",", java.util.Collections.nCopies(holds.length, "?"));
+        String sql = """
+                SELECT state, COUNT(*), CURRENT_TIMESTAMP(6),
+                       MIN(scheduled_at), MIN(IF(scheduled_at IS NULL, created_at, NULL)),
+                       SUM(IF(lease_until < CURRENT_TIMESTAMP(6), 1, 0))
+                FROM (
+                    SELECT state, created_at, lease_until,
+                           CASE WHEN state IN ('QUEUED','RETRYABLE') AND error_code IN (%s) THEN next_attempt_at
+                                WHEN state='QUEUED' AND attempts=0 AND error_code IS NULL
+                                     AND dispatch_started_at IS NULL THEN created_at END AS scheduled_at
+                    FROM common_invoice_message_queue
+                    WHERE replacement_operation_id IS NULL
+                      AND state IN ('QUEUED','SENDING','RETRYABLE','UNKNOWN','FAILED')
+                ) delivery
+                GROUP BY state
+                """.formatted(placeholders); // sql-guard: allow -- placeholders for bound constant codes only
+        return jdbc.query(sql, (rs, n) -> new Row(State.valueOf(rs.getString(1)), rs.getLong(2),
+                oldestSeconds(rs.getObject(3, LocalDateTime.class), rs.getObject(4, LocalDateTime.class),
+                        rs.getObject(5, LocalDateTime.class)), rs.getLong(6)), holds);
+    }
+
+    static long oldestSeconds(LocalDateTime now, LocalDateTime scheduled, LocalDateTime other) {
+        long planned = scheduled == null ? 0 : StaffCalendar.elapsed(scheduled, now).toSeconds();
+        long actual = other == null ? 0 : java.time.Duration.between(other, now).toSeconds();
+        return Math.max(0, Math.max(planned, actual));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

@@ -31,6 +31,31 @@ import static org.mockito.ArgumentMatchers.*;
 @ExtendWith(MockitoExtension.class)
 class ClientChatMessageSenderTest {
 
+    @Test
+    void sandboxRequiresAnExplicitlyEmptyReceiptBeforeRetiringAnOperation() {
+        String url = "http://paper-invoice-fixture:8099";
+        String operation = "invoice-message:439:sandbox";
+        var env = new org.springframework.mock.env.MockEnvironment()
+                .withProperty("paper-invoices.fixture-url", url);
+        env.setActiveProfiles("payment-sandbox", "paper-invoice-fixture");
+        try (var ignored = org.mockito.Mockito.mockConstruction(org.springframework.web.client.RestTemplate.class,
+                (rest, context) -> when(rest.postForObject(url + "/delivery-receipt",
+                        java.util.Map.of("operationId", operation), java.util.Map.class))
+                        .thenReturn(java.util.Map.of())
+                        .thenReturn(java.util.Map.of("messageId", "accepted"))
+                        .thenReturn(java.util.Map.of("rejected", true))
+                        .thenReturn(null)
+                        .thenThrow(new IllegalStateException("unavailable")))) {
+            var sender = new LocalPaperInvoiceDeliveryConfiguration().localPaperInvoiceMessageSender(env);
+            assertFalse(sender.hasNoRecordedOperation(""));
+            assertTrue(sender.hasNoRecordedOperation(operation));
+            assertFalse(sender.hasNoRecordedOperation(operation));
+            assertFalse(sender.hasNoRecordedOperation(operation));
+            assertFalse(sender.hasNoRecordedOperation(operation));
+            assertFalse(sender.hasNoRecordedOperation(operation));
+        }
+    }
+
     @Mock private WhatsAppService whatsAppService;
     @Mock private TelegramService telegramService;
     @Mock private MaxBotClient maxBotClient;

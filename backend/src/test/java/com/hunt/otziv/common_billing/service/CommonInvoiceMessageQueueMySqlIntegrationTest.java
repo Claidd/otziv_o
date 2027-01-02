@@ -369,7 +369,7 @@ class CommonInvoiceMessageQueueMySqlIntegrationTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"outside_business_window", "daily_limit", "rate_limited"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"outside_business_window", "daily_limit", "rate_limited", "staff_day_off"})
     void scheduleHoldIsNotDelayedWhileItsReCheckIsAhead(String code) {
         waitedTenHoursWith(code, true);
         var row = healthOf(DeliveryQueueHealth.State.RETRYABLE);
@@ -392,6 +392,21 @@ class CommonInvoiceMessageQueueMySqlIntegrationTest {
     void pauseSwitchAndGatewayWaitsStillCountFromCreation(String code, boolean held) {
         waitedTenHoursWith(code, held);
         assertThat(healthOf(DeliveryQueueHealth.State.RETRYABLE).oldestSeconds()).isGreaterThanOrEqualTo(36_000.0);
+    }
+
+    @Test void holidayWaitStillCountsJobsAndDoesNotMaskGatewayTrouble() {
+        tx.executeWithoutResult(status -> queue.enqueue(draft("original")));
+        jdbc.update("UPDATE common_invoice_message_queue SET created_at=TIMESTAMPADD(HOUR,-10,CURRENT_TIMESTAMP(6))");
+        try (var calendar = org.mockito.Mockito.mockStatic(com.hunt.otziv.common.StaffCalendar.class)) {
+            calendar.when(() -> com.hunt.otziv.common.StaffCalendar.elapsed(
+                    org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(java.time.Duration.ZERO);
+            assertThat(healthOf(DeliveryQueueHealth.State.QUEUED).oldestSeconds()).isZero();
+            jdbc.update("INSERT INTO common_invoice_message_queue(operation_id,invoice_id,envelope_ciphertext,state,error_code,created_at) "
+                    + "VALUES('failed-gateway',11,'fixture','QUEUED','gateway_not_ready',TIMESTAMPADD(SECOND,-900,CURRENT_TIMESTAMP(6)))");
+            var health = healthOf(DeliveryQueueHealth.State.QUEUED);
+            assertThat(health.jobs()).isEqualTo(2);
+            assertThat(health.oldestSeconds()).isBetween(900.0, 1000.0);
+        }
     }
 
     @Test void freshQueuedMessageWithoutCodeStillCountsFromCreation() {

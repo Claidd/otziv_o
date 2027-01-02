@@ -206,6 +206,7 @@ public class CommonInvoiceSettlementService implements com.hunt.otziv.common_bil
     private final StandalonePaymentState standalonePaymentState;
 
     private final CommonInvoiceAfterCommitSender commonInvoiceAfterCommitSender;
+    private final CommonInvoiceWaitingReminders waitingReminders;
 
     private final ManualPaymentTaskService manualPaymentTaskService;
 
@@ -1756,7 +1757,13 @@ public class CommonInvoiceSettlementService implements com.hunt.otziv.common_bil
         paymentNotificationOutboxRepository.enqueueRecipients(invoice.getId());
     }
 
+    void retireReminderForPayment(CommonInvoice invoice) {
+        waitingReminders.retireForPayment(invoice, "manual_payment_recorded");
+    }
+
     void markInvoicePaidClosed(CommonInvoice invoice) {
+        // Confirmed bank receipts can bypass the manual workflow.
+        waitingReminders.retireForPayment(invoice, "invoice_paid_before_dispatch");
         if (invoice.getStatus() != CommonInvoiceStatus.PAID && invoice.getPreviousStatus() == null) {
             invoice.setPreviousStatus(invoice.getStatus() == null ? null : invoice.getStatus().name());
         }

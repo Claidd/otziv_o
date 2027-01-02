@@ -14,7 +14,7 @@ public interface CommonInvoiceDeliveryWait {
 
     /** Queue codes of a send the autoresponder postponed before dispatch. */
     Set<String> AUTORESPONDER_HOLD_CODES = Set.of(
-            "outside_business_window", "daily_limit", "rate_limited", "automation_paused", "live_disabled");
+            "outside_business_window", "daily_limit", "rate_limited", "staff_day_off", "automation_paused", "live_disabled");
 
     /**
      * Holds set by the autoresponder's schedule (business window, shared daily limit, sending
@@ -22,7 +22,7 @@ public interface CommonInvoiceDeliveryWait {
      * its re-check is overdue. Pause and the live switch are left out: nothing lifts them without
      * a person, so a message waiting behind them is still reported as delayed.
      */
-    Set<String> SCHEDULE_HOLD_CODES = Set.of("outside_business_window", "daily_limit", "rate_limited");
+    Set<String> SCHEDULE_HOLD_CODES = Set.of("outside_business_window", "daily_limit", "rate_limited", "staff_day_off");
 
     /**
      * @param reasonCode the hold code, or empty while the message is queued and not yet tried

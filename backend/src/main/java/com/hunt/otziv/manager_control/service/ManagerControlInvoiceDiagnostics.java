@@ -502,6 +502,7 @@ public class ManagerControlInvoiceDiagnostics {
 
     static String autoresponderHoldLabel(String code) {
         return switch (code == null ? "" : code) {
+            case "staff_day_off" -> "выходной по календарю";
             case "outside_business_window" -> "вне рабочего окна";
             case "daily_limit" -> "исчерпан дневной лимит";
             case "rate_limited" -> "интервал между сообщениями";

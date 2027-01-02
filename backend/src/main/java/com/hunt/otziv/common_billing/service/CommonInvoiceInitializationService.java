@@ -84,6 +84,7 @@ import static com.hunt.otziv.config.metrics.R0ObservabilityMetrics.TransactionFl
 public class CommonInvoiceInitializationService {
 
     private final CommonInvoiceMessageQueue messageQueue;
+    private final CommonInvoiceWaitingReminders waitingReminders;
 
     private final com.hunt.otziv.payments.service.CommonInvoiceRouteSelector invoiceRouteSelector;
 
@@ -1054,52 +1055,16 @@ public class CommonInvoiceInitializationService {
         invoiceRepository.save(invoice);
     }
 
-    /**
-     * The invoice's only unconfirmed message is an automatic reminder that still waits for the autoresponder
-     * and never reached the messenger. It repeats the payment page and the requisites the client already
-     * received with the delivered invoice, so it must not hold a payment, a change of the payment method or the
-     * manager's own message: those actions retire it (see {@link #retireWaitingReminder}).
-     */
+    // Changes of route, new messages and client payment initiation still require
+    // reconciliation of a manual command. Only recording a payment may retire it.
     boolean hasRetirableWaitingReminder(CommonInvoice invoice) {
-        if (invoice == null || invoice.getId() == null || invoice.isPaymentMessageConfirmed() || invoice.getSentAt() == null
-                || !"REMINDER".equals(invoice.getPaymentMessageOperationKind())
-                || !MESSAGE_SEND_IN_PROGRESS.equals(normalize(invoice.getLastError()))) {
-            return false;
-        }
-        String operation = normalize(invoice.getPaymentMessageOperationId());
-        if (operation.isBlank() || !messageQueue.isWaitingUndispatched(invoice.getId(), operation)) {
-            return false;
-        }
-        try {
-            PreparedCommonInvoiceMessage prepared = messageQueue.snapshot(operation);
-            return prepared.reminder() && !prepared.manual() && !prepared.paymentRouteChanged()
-                    && !prepared.alreadyConfirmed() && !prepared.badReviewNotice() && !prepared.automaticRecovery();
-        } catch (RuntimeException unreadable) {
-            return false;
-        }
+        return waitingReminders.automatic(invoice);
     }
 
-    /**
-     * Retires a waiting automatic reminder under the invoice lock. The next automatic reminder follows the
-     * usual interval from now. False when the reminder is not retirable or a worker took it meanwhile.
-     */
     boolean retireWaitingReminder(CommonInvoice invoice, String reason) {
-        if (!hasRetirableWaitingReminder(invoice)) {
-            return false;
-        }
-        String operation = invoice.getPaymentMessageOperationId();
-        if (!messageQueue.retireWaitingUndispatched(invoice.getId(), operation, reason)) {
-            return false;
-        }
-        invoice.setPaymentMessageOperationId(null);
-        invoice.setPaymentMessageOperationKind(null);
-        invoice.setPaymentMessageConfirmed(false);
-        invoice.setPaymentMessageChannel(null);
-        invoice.setLastError(null);
+        if (!waitingReminders.retireAutomatic(invoice, reason)) return false;
         invoice.setNextReminderAt(settlementService.nextAutomaticPaymentReminderAt(LocalDateTime.now()));
         invoiceRepository.save(invoice);
-        log.info("Waiting automatic reminder of a common invoice retired: invoiceId={}, operationId={}, reason={}",
-                invoice.getId(), operation, reason);
         return true;
     }
 

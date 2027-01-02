@@ -75,14 +75,18 @@ public class LocalPaperInvoiceDeliveryConfiguration {
                 }
                 return recordedOutcome(operation);
             }
-            @Override public boolean confirmsUnsentGatewayRejection(String operation) {
+            @Override public boolean hasNoRecordedOperation(String operation) {
                 if (!sandbox || operation == null || operation.isBlank()) return false;
-                // Simulate a reachable gateway with NOT_FOUND. The production caller still requires
-                // a locked FAILED/gateway_not_ready command with no dispatch marker and no lease.
+                // The isolated fixture owns all sandbox receipts. Only its explicit empty
+                // result proves absence. Unavailable, refused or delivered are not empty.
                 try {
-                    var response=rest.postForObject("http://paper-invoice-fixture:8099/delivery-receipt",Map.of("operationId",operation),Map.class);
-                    return response != null && response.isEmpty();
+                    var record = fixtureRecord(operation);
+                    return record != null && record.isEmpty();
                 } catch (RuntimeException unavailable) { return false; }
+            }
+            @Override public boolean confirmsUnsentGatewayRejection(String operation) {
+                // Simulate a reachable gateway with NOT_FOUND. The caller still checks the queue.
+                return hasNoRecordedOperation(operation);
             }
             @Override public boolean hasSettledUncertainOperation(String operation) {return false;}
             @Override public boolean publicationProgressEnabled(Long company) {return false;}
